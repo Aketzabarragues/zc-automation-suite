@@ -6,6 +6,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Added
 
+- 2026-11-19 — Nivel de log propio `OK` (26) en el núcleo y `normalizar_nivel`: el evento `log` publica un `nivel` cerrado (`info`, `success`, `warning`, `error`) y el trabajo terminado se registra en `OK`, que la consola web pinta en verde.
 - 2026-11-17 — Módulo común de sincronización en `areas/alimentacion/sincronizacion_comun.py`: estado de transacciones, `compilar_con_aviso`, `datos_compilacion`, `mensaje_corto` y `localizar_xml`, reutilizados por los cuatro FB.
 
 ### Changed
@@ -19,6 +20,9 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Fixed
 
+- 2026-11-19 — Los errores de compilación de TIA se registran en nivel `error` y llevan en `detalle` todos los mensajes de cada bloque: antes la consola web solo recibía un resumen en ámbar con el primer mensaje de cada bloque, y el resto se perdía en el DEBUG que el bus no publica.
+- 2026-11-19 — La consola web vuelve a tener colores: el verde, el ámbar y el rojo salían de un nivel `success` que el backend ya no publicaba.
+- 2026-11-19 — Los avisos del Excel maestro y el aviso de cancelación se pintan en ámbar en vez de en neutro.
 - 2026-11-19 — Los textos de la SPA ya no mandan al operario a pulsar un botón "Actualizar" que no existe: el Excel se sube al elegir el fichero en "Carga excel" (Definición programación, Procesos) y la referencia de UI se alinea.
 - 2026-11-17 — La tarjeta "Crear proceso" de Procesos hace scroll vertical; el botón de aplicar es alcanzable a 900 y 1080 px y las tablas no se aplastan.
 - 2026-11-17 — La compilación de Crear proceso solo se muestra cuando falla; en caso contrario ya no aparece el detalle técnico.

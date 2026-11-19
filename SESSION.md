@@ -45,6 +45,37 @@ F, G, I). La rama `rewrite/arquitectura-simple` esta pusheada; sin merge a
   `match`, `pattern`).
 - `ALMACEN` y las demas piezas del contrato del area: sin cambios.
 
+## Consola web sin colores: RESUELTO
+
+Diagnostico (smoke V21 del 2026-11-16/17): el frontend
+`ConsolaLogs.vue:66-71` colorea por `nivel` (`success` verde, `warning`
+ambar, `error` rojo, `info` neutro), pero el backend publicaba
+`record.levelname.lower()` y **ninguna ruta emitia `success`**. En `main`
+existian niveles custom `WEB=25`/`OK=26` con `Logger.ok()` y
+`log_web_bridge._map_level` los traducía a `success`/`warning`/`error`
+(`main:core/infrastructure/log/log_web_bridge.py:50-53,128-141`).
+
+Resuelto en 6 commits (`29c9e76` a `b146895`):
+
+- `nucleo/tia/eventos.py`: nivel propio `OK` (26) y `normalizar_nivel`, que
+  deja el `nivel` del evento `log` en un vocabulario cerrado (`info`,
+  `success`, `warning`, `error`). `_detalle` prioriza el texto explicito
+  del emisor (`extra={"detalle": ...}`) sobre el traceback.
+- `nucleo/tia/job.py`: el trabajo terminado se registra en `OK` (verde en la
+  web, `[OK]` en el fichero) y `Job.log` normaliza su nivel, asi que el
+  `aviso` llega como `warning` (ambar).
+- `areas/alimentacion/sincronizacion_comun.py`: los errores de compilacion
+  se registran en `error` y los avisos de TIA en `warning`, con **todos** los
+  mensajes de cada bloque en el `detalle` (antes solo el primero, y el resto
+  se perdia en el DEBUG que el bus no publica).
+- `frontend`: el desplegable dice "ver detalle" y no "ver traceback".
+- El umbral del bus se queda en INFO: en `main` era 25 y la consola salia
+  escasa. Aqui se mantiene el detalle por paso, que en `main` no se veia.
+
+Pendiente Known: el trabajo que termina con errores de compilacion registra
+despues su linea verde de "terminado"; el Job no sabe de los `logger.error`
+del area (el dominio no puede recibir el `job`).
+
 ## Pendientes
 
 - Lotes H (hallazgos 4 y 9) y J (hallazgo 10): APLAZADOS por decision del
@@ -55,6 +86,9 @@ F, G, I). La rama `rewrite/arquitectura-simple` esta pusheada; sin merge a
   por eso NO se anade `test_ninguna_funcion_supera_las_100_lineas`.
 - Smoke en V21 de las fases 4.4/4.5/4.6 y empaquetado del `.exe`.
 - `target_folder_path=""` en Dispositivos/Entidades: no tocar sin V21.
+- Smoke en V21 del cambio de niveles del log: falta ver en la consola web el
+  verde del trabajo terminado, el ambar de los avisos y el rojo de los
+  errores de compilacion con su detalle.
 
 ## Siguiente paso inmediato
 

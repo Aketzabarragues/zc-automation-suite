@@ -56,6 +56,10 @@ con PyInstaller.
   (fin de trabajo), `log` (linea de log), `tia` (estado de la conexion).
   Al conectarse el cliente recibe de inmediato el ultimo `progress` y el
   ultimo `tia`.
+- El `nivel` del evento `log` es un vocabulario cerrado: `info`, `success`,
+  `warning`, `error`. El nucleo lo traduce y el trabajo terminado se registra
+  en el nivel propio `OK` (26), que la consola pinta en verde. El `detalle`
+  es opcional: lo que el emisor ponga, o el traceback de la excepcion.
 
 ## Estructura y nombres
 
