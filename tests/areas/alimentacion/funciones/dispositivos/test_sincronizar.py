@@ -210,8 +210,9 @@ def test_el_aviso_trae_el_mensaje_de_tia(
         evento = entorno_sync.sincronizar()
 
     assert evento["estado"] == "ok", evento.get("error")
+    # Los errores de TIA se registran en error (la consola los pinta en rojo).
     aviso = "\n".join(
-        record.getMessage() for record in caplog.records if record.levelname == "WARNING"
+        record.getMessage() for record in caplog.records if record.levelname == "ERROR"
     )
     nombre = bloques[0].get_name()
     assert f"{nombre} (Interface > Data type Boo is unknown.)" in aviso
@@ -325,16 +326,17 @@ def test_la_compilacion_con_errores_no_tumba_y_fija_su_dict(
     compilacion = evento["resultado"]["compilacion"]
     assert compilacion == "compile=WARN"
     aviso = "\n".join(
-        record.getMessage() for record in caplog.records if record.levelname == "WARNING"
+        record.getMessage() for record in caplog.records if record.levelname == "ERROR"
     )
-    avisos_compilacion = [
+    # Es un fallo, no un aviso: el error lleva el cuerpo exacto.
+    errores_compilacion = [
         record.getMessage()
         for record in caplog.records
-        if record.levelname == "WARNING"
+        if record.levelname == "ERROR"
         and record.getMessage().startswith("Compilacion con errores")
     ]
-    assert len(avisos_compilacion) == 1, avisos_compilacion
-    aviso = avisos_compilacion[0]
+    assert len(errores_compilacion) == 1, errores_compilacion
+    aviso = errores_compilacion[0]
     assert aviso.startswith(
         "Compilacion con errores (los cambios ya estan aplicados): "
         "TIA reporta errores de compilacion: "

@@ -496,16 +496,16 @@ def test_la_compilacion_con_errores_no_tumba_y_fija_su_dict(
     # El fallo de compilacion no revierte las transacciones.
     for transaccion in evento["resultado"]["transacciones"]:
         assert transaccion["estado"] == ESTADO_CONFIRMADA, transaccion
-    # El aviso lleva el cuerpo exacto: el bloque con el mensaje recortado y
+    # El error lleva el cuerpo exacto: el bloque con el mensaje recortado y
     # la cola final de los procesos (singular: ese bloque).
-    avisos = [
+    errores = [
         record.getMessage()
         for record in caplog.records
-        if record.levelname == "WARNING"
+        if record.levelname == "ERROR"
         and record.getMessage().startswith("Compilacion con errores")
     ]
-    assert len(avisos) == 1, avisos
-    aviso = avisos[0]
+    assert len(errores) == 1, errores
+    aviso = errores[0]
     assert aviso.startswith(
         "Compilacion con errores (los cambios ya estan aplicados): "
         "TIA reporta errores de compilacion: "
@@ -538,13 +538,14 @@ def test_si_la_compilacion_lanza_los_cambios_se_quedan(
     assert evento["estado"] == "ok", evento.get("error")
     # El detalle del paso es un string; la excepcion solo va al log.
     assert evento["resultado"]["compilacion"] == "compile=WARN"
-    avisos = [
+    # Es un fallo, no un aviso: nivel error.
+    errores = [
         record.getMessage()
         for record in caplog.records
-        if record.levelname == "WARNING"
+        if record.levelname == "ERROR"
         and record.getMessage().startswith("La compilacion fallo")
     ]
-    assert avisos == [
+    assert errores == [
         "La compilacion fallo (los cambios ya estan aplicados): TIA no deja compilar"
     ]
     # El sync se quedo: las transacciones siguen confirmadas.
