@@ -8,9 +8,13 @@ crear) se copian entre si, en un solo sitio:
   exacto que va al final del mensaje de fallo.
 - **La compilacion fuera de transaccion**: :func:`datos_compilacion` hace
   todo el flujo: llama al compilador (los FB lo lanzan fuera de la
-  transaccion, porque TIA no la admite dentro), registra los avisos en el
+  transaccion, porque TIA no la admite dentro), registra el resultado en el
   log y devuelve los **datos** de la compilacion (``ok``, ``error`` y
-  ``detalle``). Un fallo **no** tumba el trabajo.
+  ``detalle``). Un fallo **no** tumba el trabajo. Los errores y la excepcion
+  del compilador se registran en nivel ``error`` y los avisos de TIA en
+  ``warning``; el registro lleva ``extra={"detalle": ...}`` con
+  :func:`detalle_compilacion` (todos los mensajes de TIA, no solo el
+  primero), para que la consola lo muestre completo.
   :func:`compilar_con_aviso` es su envoltorio que solo devuelve el detalle,
   para los FB que no necesitan mas.
 - **Las operaciones de N_MAX** que hay que aplicar en linea:
@@ -150,6 +154,44 @@ def compilar_con_aviso(
     )["detalle"]
 
 
+def texto_avisos_compilacion(resultado: dict[str, object]) -> str:
+    """El cuerpo del aviso de una compilacion que solo trae avisos de TIA.
+
+    Mismo criterio que :func:`texto_errores_compilacion`: el bloque y su
+    primer aviso, sin la cola final (la pone el llamador).
+    """
+    detalles: list[str] = []
+    for compilado in resultado["compilados"]:
+        avisos = compilado.get("avisos") or []
+        if avisos:
+            detalles.append(
+                f"{compilado['nombre']} ({mensaje_corto(str(avisos[0]))})"
+            )
+    return (
+        "TIA reporta avisos de compilacion: "
+        f"{len(detalles)} bloque(s) con avisos: " + ", ".join(detalles)
+    )
+
+
+def detalle_compilacion(resultado: dict[str, object]) -> str:
+    """El detalle completo de una compilacion, una linea por mensaje de TIA.
+
+    ``resultado`` es lo que devuelve ``tia_ops.compilar_bloques``. Lleva
+    **todos** los mensajes, no solo el primero: los errores de cada bloque
+    con errores, los avisos de cada bloque y la excepcion de cada bloque que
+    ``compile()`` lanzo (``errores``). Sin nada que detallar, devuelve ``""``
+    (el evento de log no lleva ``detalle``).
+    """
+    lineas: list[str] = []
+    for compilado in resultado["compilados"]:
+        for clave in ("mensajes", "avisos"):
+            for mensaje in compilado.get(clave) or []:
+                lineas.append(f"{compilado['nombre']}: {mensaje}")
+    for fallo in resultado["errores"]:
+        lineas.append(f"{fallo['nombre']}: {fallo['error']}")
+    return "\n".join(lineas)
+
+
 def datos_compilacion(
     *,
     compilador: Callable[[], dict[str, object]],
@@ -165,6 +207,11 @@ def datos_compilacion(
     fallo **no** tumba el trabajo: los cambios ya estan aplicados y el
     operario tiene que ver el aviso, no perder el sync.
 
+    Nivel del registro: los errores de TIA y la excepcion del compilador van
+    a ``logger.error`` (la consola los pinta en rojo) y los avisos de TIA
+    sin errores van a ``logger.warning``; todos llevan el
+    ``extra={"detalle": ...}`` completo para la consola.
+
     Args:
         compilador: lo que compila: devuelve el resultado de
             ``tia_ops.compilar_bloques`` o lanza.
@@ -178,14 +225,25 @@ def datos_compilacion(
     try:
         resultado = compilador()
     except Exception as exc:
-        logger.warning("La compilacion fallo (los cambios ya estan aplicados): %s", exc)
+        # Es un fallo del compilador, no un aviso: nivel error.
+        logger.error(
+            "La compilacion fallo (los cambios ya estan aplicados): %s", exc
+        )
         return {"ok": False, "error": str(exc), "detalle": "compile=WARN"}
     if resultado["n_compilados_error"] or resultado["n_errores"]:
         error = texto_errores_compilacion(resultado) + cola
-        logger.warning(
-            "Compilacion con errores (los cambios ya estan aplicados): %s", error
+        logger.error(
+            "Compilacion con errores (los cambios ya estan aplicados): %s",
+            error,
+            extra={"detalle": detalle_compilacion(resultado)},
         )
         return {"ok": False, "error": error, "detalle": "compile=WARN"}
+    if any((c.get("avisos") or []) for c in resultado["compilados"]):
+        logger.warning(
+            "Compilacion con avisos: %s",
+            texto_avisos_compilacion(resultado),
+            extra={"detalle": detalle_compilacion(resultado)},
+        )
     return {
         "ok": True,
         "error": None,

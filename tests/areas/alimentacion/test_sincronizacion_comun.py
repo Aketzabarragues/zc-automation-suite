@@ -15,6 +15,8 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
     ESTADO_NO_EJECUTADA,
     ESTADO_REVIRTIDA,
     compilar_con_aviso,
+    datos_compilacion,
+    detalle_compilacion,
     estado_confirmada,
     estado_no_ejecutada,
     estado_revertida,
@@ -22,6 +24,7 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
     localizar_xml,
     mensaje_corto,
     resumen_transacciones,
+    texto_avisos_compilacion,
     texto_errores_compilacion,
 )
 
@@ -204,14 +207,20 @@ def _cola_prueba() -> str:
     )
 
 
-def _logger_con_registro() -> tuple[logging.Logger, list[str]]:
-    """Un logger con un handler que registra los mensajes formateados."""
-    registro: list[str] = []
+def _logger_con_registro() -> tuple[logging.Logger, list[dict[str, object]]]:
+    """Un logger con un handler que registra nivel, mensaje y detalle."""
+    registro: list[dict[str, object]] = []
     logger = logging.getLogger("prueba")
 
     class _Registro(logging.Handler):
         def emit(self, record: logging.LogRecord) -> None:
-            registro.append(record.getMessage())
+            registro.append(
+                {
+                    "nivel": record.levelname,
+                    "mensaje": record.getMessage(),
+                    "detalle": getattr(record, "detalle", None),
+                }
+            )
 
     logger.addHandler(_Registro())
     return logger, registro
@@ -232,8 +241,12 @@ def test_compilar_con_aviso_devuelve_el_detalle_ok() -> None:
     assert registro == []
 
 
-def test_compilar_con_aviso_con_errores_da_warn_y_la_cola_exacta() -> None:
-    """Errores de TIA: ``compile=WARN`` y el warning lleva el cuerpo mas la cola."""
+def test_compilar_con_aviso_con_errores_da_error_y_la_cola_exacta() -> None:
+    """Errores de TIA: ``compile=WARN`` y el error lleva el cuerpo y la cola.
+
+    El resumen no cambia (``texto_errores_compilacion``): solo el nivel
+    (error, no warning) y el ``extra`` con el detalle completo.
+    """
     logger, registro = _logger_con_registro()
     resultado = _resultado_compilar()
 
@@ -245,14 +258,23 @@ def test_compilar_con_aviso_con_errores_da_warn_y_la_cola_exacta() -> None:
 
     assert detalle == "compile=WARN"
     assert registro == [
-        "Compilacion con errores (los cambios ya estan aplicados): "
-        + texto_errores_compilacion(resultado)
-        + _cola_prueba()
+        {
+            "nivel": "ERROR",
+            "mensaje": (
+                "Compilacion con errores (los cambios ya estan aplicados): "
+                + texto_errores_compilacion(resultado)
+                + _cola_prueba()
+            ),
+            "detalle": detalle_compilacion(resultado),
+        }
     ]
 
 
-def test_compilar_con_aviso_si_lanza_da_warn_y_avisa() -> None:
-    """El compilador lanza: ``compile=WARN`` y el warning lleva la excepcion."""
+def test_compilar_con_aviso_si_lanza_da_error_y_avisa() -> None:
+    """El compilador lanza: ``compile=WARN`` y el error lleva la excepcion.
+
+    Es un fallo, no un aviso: nivel error, sin detalle.
+    """
     logger, registro = _logger_con_registro()
 
     def _compilador() -> dict[str, object]:
@@ -266,8 +288,151 @@ def test_compilar_con_aviso_si_lanza_da_warn_y_avisa() -> None:
 
     assert detalle == "compile=WARN"
     assert registro == [
-        "La compilacion fallo (los cambios ya estan aplicados): TIA no deja compilar"
+        {
+            "nivel": "ERROR",
+            "mensaje": (
+                "La compilacion fallo (los cambios ya estan aplicados): "
+                "TIA no deja compilar"
+            ),
+            "detalle": None,
+        }
     ]
+
+
+def _resultado_con_varios_errores_y_aviso() -> dict[str, object]:
+    """El doble del smoke en vivo: un bloque con tres errores, otro con un aviso.
+
+    ``FC100_ENV_TQ1_PRINCIPAL`` compilo con estado 20 y mas de diez errores
+    de la forma ``"Block "DB2000_ED" that is accessed has not been
+    compiled."``: aqui, tres, para comprobar que el detalle los trae todos.
+    """
+    return {
+        "compilados": [
+            {
+                "nombre": "FC100_ENV_TQ1_PRINCIPAL",
+                "tiene_errores": True,
+                "mensajes": [
+                    'Block "DB2000_ED" that is accessed has not been compiled.',
+                    'Block "DB2000_EA" that is accessed has not been compiled.',
+                    "Value of constant outside the permitted range.",
+                ],
+                "avisos": [],
+                "era_inconsistente": True,
+            },
+            {
+                "nombre": "DB2000_ED",
+                "tiene_errores": False,
+                "mensajes": [],
+                "avisos": [
+                    "Value of constant outside the permitted range."
+                ],
+                "era_inconsistente": True,
+            },
+        ],
+        "sin_cambios": ["DB2006_SA"],
+        "no_encontrados": [],
+        "errores": [{"nombre": "DB_FALLO", "error": "RuntimeError: TIA no deja compilar"}],
+        "con_errores": ["FC100_ENV_TQ1_PRINCIPAL"],
+        "n_compilados_ok": 1,
+        "n_compilados_error": 1,
+        "n_sin_cambios": 1,
+        "n_no_encontrados": 0,
+        "n_errores": 1,
+    }
+
+
+def test_el_detalle_compilacion_lleva_todos_los_mensajes() -> None:
+    """El detalle trae TODOS los mensajes: tres errores, un aviso y la excepcion."""
+    detalle = detalle_compilacion(_resultado_con_varios_errores_y_aviso())
+
+    assert detalle == (
+        'FC100_ENV_TQ1_PRINCIPAL: Block "DB2000_ED" that is accessed has not '
+        "been compiled.\n"
+        'FC100_ENV_TQ1_PRINCIPAL: Block "DB2000_EA" that is accessed has not '
+        "been compiled.\n"
+        "FC100_ENV_TQ1_PRINCIPAL: Value of constant outside the permitted range.\n"
+        "DB2000_ED: Value of constant outside the permitted range.\n"
+        "DB_FALLO: RuntimeError: TIA no deja compilar"
+    )
+
+
+def test_el_detalle_compilacion_sin_nada_que_detallar_es_vacio() -> None:
+    resultado = _resultado_compilar(con_errores=False)
+
+    assert detalle_compilacion(resultado) == ""
+
+
+def test_el_texto_avisos_lleva_el_bloque_y_el_primer_aviso() -> None:
+    resultado = _resultado_con_varios_errores_y_aviso()
+
+    assert texto_avisos_compilacion(resultado) == (
+        "TIA reporta avisos de compilacion: 1 bloque(s) con avisos: "
+        "DB2000_ED (Value of constant outside the permitted range.)"
+    )
+
+
+def test_compilar_con_aviso_solo_avisos_da_warn_con_detalle() -> None:
+    """Avisos de TIA sin errores: warning, resumen de avisos y detalle completo."""
+    logger, registro = _logger_con_registro()
+    resultado = _resultado_con_varios_errores_y_aviso()
+    resultado["compilados"] = [
+        compilado
+        for compilado in resultado["compilados"]
+        if not compilado["tiene_errores"]
+    ]
+    resultado["errores"] = []
+    resultado["con_errores"] = []
+    resultado["n_compilados_error"] = 0
+    resultado["n_errores"] = 0
+
+    detalle = compilar_con_aviso(
+        compilador=lambda: resultado,
+        cola=_cola_prueba(),
+        logger=logger,
+    )
+
+    assert detalle == "compile=OK (1 compilados, 1 sin cambios)"
+    assert registro == [
+        {
+            "nivel": "WARNING",
+            "mensaje": "Compilacion con avisos: " + texto_avisos_compilacion(resultado),
+            "detalle": "DB2000_ED: Value of constant outside the permitted range.",
+        }
+    ]
+
+
+def test_datos_compilacion_con_errores_lleva_el_detalle_en_el_error() -> None:
+    """El registro de errores lleva TODOS los mensajes de TIA, no solo el primero."""
+    logger, registro = _logger_con_registro()
+    resultado = _resultado_con_varios_errores_y_aviso()
+
+    datos = datos_compilacion(
+        compilador=lambda: resultado,
+        cola=_cola_prueba(),
+        logger=logger,
+    )
+
+    assert datos["ok"] is False
+    assert datos["error"] == texto_errores_compilacion(resultado) + _cola_prueba()
+    assert datos["detalle"] == "compile=WARN"
+    linea = registro[0]
+    assert linea["nivel"] == "ERROR"
+    assert linea["mensaje"] == (
+        "Compilacion con errores (los cambios ya estan aplicados): "
+        + texto_errores_compilacion(resultado)
+        + _cola_prueba()
+    )
+    detalle = linea["detalle"]
+    assert isinstance(detalle, str)
+    assert detalle
+    lineas = detalle.split("\n")
+    assert "FC100_ENV_TQ1_PRINCIPAL: " in lineas[0]
+    assert "has not been compiled." in lineas[0]
+    assert "has not been compiled." in lineas[1]
+    assert "Value of constant outside the permitted range." in lineas[2]
+    assert "Value of constant outside the permitted range." in lineas[3]
+    assert "RuntimeError: TIA no deja compilar" in lineas[4]
+    assert len(lineas) == 5
 
 
 # ── los helpers de texto y rutas ────────────────────────────────────────────
