@@ -249,7 +249,7 @@ Fuente: `areas/alimentacion/frontend/components/DefinicionProgramacion.js`, `Mai
 
 **Tarjeta de contenido**
 
-- Vacía: 📊 `La cache del excel está vacía.` / `Sube un Excel y pulsa "Actualizar".`
+- Vacía: 📊 `La cache del excel está vacía.` / `Sube un Excel con el selector de ficheros de "Carga excel".`
 - Cargada: pestañas grandes con icono y contador:
   `⚙️ Configuracion (1)` · `📟 Dispositivos (68)` · `📋 Procesos (4)` · `🗂️ Entidades (6)`.
   - **Configuración**: tabla de N_MAX por PLC: `PLC | N_MAX_DISP_EA | N_MAX_DISP_ED | … | N_MAX_ENTIDAD`.
@@ -317,7 +317,7 @@ Capturas: `22_procesos_sin_excel.png`, `23_procesos_seleccionado.png`,
 Fuente: `areas/alimentacion/frontend/components/Procesos.js`, `ProcesosCrearView.js`,
 `ProcesosSyncView.js`.
 
-- **Sin Excel**: aviso amarillo `⚠️ No hay Excel cargado. Sube un Excel y pulsa "Actualizar" en "Definición programación".`
+- **Sin Excel**: aviso amarillo `⚠️ No hay Excel cargado. Sube un Excel en "Definición programación".`
 - **Tarjeta PROCESO**: desplegable `Selecciona un proceso…` / `PR1 — Proceso 1` (código — nombre,
   monoespaciada).
 - **Tarjeta ¿Qué quieres hacer?**: dos tarjetas-botón (deshabilitadas sin proceso):

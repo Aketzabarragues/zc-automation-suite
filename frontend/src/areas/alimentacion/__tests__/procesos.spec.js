@@ -774,12 +774,12 @@ describe("Procesos", () => {
       const crear = wrapper.find('[data-testid="procesos-tarjeta-crear"]');
       expect(crear.attributes("disabled")).toBeDefined();
       expect(crear.attributes("title")).toBe(
-        "Carga primero el Excel y pulsa 'Actualizar' en 'Definición programación'.",
+        "Carga primero el Excel en 'Definición programación'.",
       );
       const comentarios = wrapper.find('[data-testid="procesos-tarjeta-comentarios"]');
       expect(comentarios.attributes("disabled")).toBeDefined();
       expect(comentarios.attributes("title")).toBe(
-        "Carga primero el Excel y pulsa 'Actualizar' en 'Definición programación'.",
+        "Carga primero el Excel en 'Definición programación'.",
       );
     });
 

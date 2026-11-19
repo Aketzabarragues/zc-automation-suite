@@ -83,6 +83,9 @@ describe("DefinicionProgramacion", () => {
     expect(wrapper.find('[data-testid="definicion-vacio"]').text()).toContain(
       "La cache del excel está vacía",
     );
+    expect(wrapper.find('[data-testid="definicion-vacio"]').text()).toContain(
+      'Sube un Excel con el selector de ficheros de "Carga excel".',
+    );
     expect(wrapper.find('[data-testid="definicion-pestanas"]').exists()).toBe(false);
   });
 

@@ -382,7 +382,7 @@ onMounted(() => {
           <div class="text-5xl mb-3 opacity-40" aria-hidden="true">📊</div>
           <p class="mb-2 font-semibold text-ink">La cache del excel está vacía.</p>
           <p class="text-xs text-ink-muted">
-            Sube un Excel y pulsa <span class="font-semibold text-accent">"Actualizar"</span>.
+            Sube un Excel con el selector de ficheros de <span class="font-semibold text-accent">"Carga excel"</span>.
           </p>
         </div>
       </div>

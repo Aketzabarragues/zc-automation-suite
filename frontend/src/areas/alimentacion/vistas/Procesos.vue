@@ -57,7 +57,7 @@ const tarjetasHabilitadas = computed(
 /** El motivo por el que las tarjetas no se habilitan, en el orden de comprobacion. */
 const motivoTarjetas = computed(() => {
   if (!excel.cargado) {
-    return "Carga primero el Excel y pulsa 'Actualizar' en 'Definición programación'.";
+    return "Carga primero el Excel en 'Definición programación'.";
   }
   if (!plc.seleccionado) return "Selecciona un PLC en el topbar.";
   if (!tia.conectado) return "Conecta a TIA Portal en el topbar.";
@@ -108,8 +108,8 @@ onMounted(() => {
       data-testid="procesos-banner"
     >
       <span v-if="!excel.cargado">
-        ⚠️ No hay Excel cargado. Sube un Excel y pulsa <strong class="text-accent">"Actualizar"</strong>
-        en "Definición programación".
+        ⚠️ No hay Excel cargado. Sube un Excel en
+        <strong class="text-accent">"Definición programación"</strong>.
       </span>
       <span v-else-if="!plc.seleccionado">
         ⚠️ Selecciona un PLC en el <strong class="text-accent">topbar</strong> para ver sus procesos.

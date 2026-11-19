@@ -19,6 +19,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Fixed
 
+- 2026-11-19 — Los textos de la SPA ya no mandan al operario a pulsar un botón "Actualizar" que no existe: el Excel se sube al elegir el fichero en "Carga excel" (Definición programación, Procesos) y la referencia de UI se alinea.
 - 2026-11-17 — La tarjeta "Crear proceso" de Procesos hace scroll vertical; el botón de aplicar es alcanzable a 900 y 1080 px y las tablas no se aplastan.
 - 2026-11-17 — La compilación de Crear proceso solo se muestra cuando falla; en caso contrario ya no aparece el detalle técnico.
 - 2026-11-17 — La nota de TIA V21 solo aparece cuando la versión conectada es anterior a V21.
