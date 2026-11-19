@@ -11,12 +11,15 @@ from typing import Any
 import pytest
 
 from zc_suite.nucleo.tia.eventos import (
+    NIVEL_OK,
+    NIVELES_LOG,
     BusCerradoError,
     BusEventos,
     HandlerEventos,
     SerializacionError,
     conectar_logging,
     desconectar_logging,
+    normalizar_nivel,
 )
 
 # ── publicacion ────────────────────────────────────────────────────────────
@@ -414,6 +417,115 @@ def test_un_log_sin_excepcion_tiene_detalle_none() -> None:
     evento = suscriptor.siguiente(timeout=1.0)
     assert evento is not None
     assert evento["detalle"] is None
+
+
+# ── normalizacion del nivel al vocabulario de la consola web ────────────────
+
+
+def test_normalizar_nivel_traduce_al_vocabulario_cerrado() -> None:
+    """El backend no inventa niveles: todo llega en NIVELES_LOG."""
+    assert normalizar_nivel("OK") == "success"
+    assert normalizar_nivel("ok") == "success"
+    assert normalizar_nivel("success") == "success"
+    assert normalizar_nivel("WARNING") == "warning"
+    assert normalizar_nivel("warn") == "warning"
+    assert normalizar_nivel("aviso") == "warning"
+    assert normalizar_nivel("ERROR") == "error"
+    assert normalizar_nivel("CRITICAL") == "error"
+    assert normalizar_nivel("EXCEPTION") == "error"
+    assert normalizar_nivel("INFO") == "info"
+    assert normalizar_nivel("debug") == "info"
+    assert normalizar_nivel("inventado") == "info"
+    assert normalizar_nivel("") == "info"
+    assert normalizar_nivel(None) == "info"
+    for resultado in (
+        normalizar_nivel("OK"),
+        normalizar_nivel("aviso"),
+        normalizar_nivel("CRITICAL"),
+        normalizar_nivel("INFO"),
+    ):
+        assert resultado in NIVELES_LOG
+
+
+def test_el_registro_de_nivel_ok_llega_como_success() -> None:
+    bus = BusEventos()
+    suscriptor = bus.suscribir()
+    logger_prueba = logging.getLogger("zc_suite.test_eventos_nivel_ok")
+    logger_prueba.propagate = False
+    logger_prueba.setLevel(logging.INFO)
+    handler = conectar_logging(bus, logger_prueba)
+    try:
+        logger_prueba.log(NIVEL_OK, "trabajo terminado bien")
+    finally:
+        desconectar_logging(logger_prueba, handler)
+
+    evento = suscriptor.siguiente(timeout=1.0)
+    assert evento is not None
+    assert evento["nivel"] == "success"
+    assert evento["mensaje"] == "trabajo terminado bien"
+
+
+def test_un_registro_critico_llega_como_error() -> None:
+    bus = BusEventos()
+    suscriptor = bus.suscribir()
+    logger_prueba = logging.getLogger("zc_suite.test_eventos_critico")
+    logger_prueba.propagate = False
+    logger_prueba.setLevel(logging.INFO)
+    handler = conectar_logging(bus, logger_prueba)
+    try:
+        logger_prueba.critical("se rompio de verdad")
+    finally:
+        desconectar_logging(logger_prueba, handler)
+
+    evento = suscriptor.siguiente(timeout=1.0)
+    assert evento is not None
+    assert evento["nivel"] == "error"
+
+
+def test_el_handler_publica_el_detalle_explicito_del_emisor() -> None:
+    """El detalle explicito viaja tal cual: no es un traceback."""
+    bus = BusEventos()
+    suscriptor = bus.suscribir()
+    logger_prueba = logging.getLogger("zc_suite.test_eventos_detalle_extra")
+    logger_prueba.propagate = False
+    logger_prueba.setLevel(logging.INFO)
+    handler = conectar_logging(bus, logger_prueba)
+    try:
+        logger_prueba.info(
+            "TIA no compilo",
+            extra={"detalle": "errores: [E1, E2]"},
+        )
+    finally:
+        desconectar_logging(logger_prueba, handler)
+
+    evento = suscriptor.siguiente(timeout=1.0)
+    assert evento is not None
+    assert evento["detalle"] == "errores: [E1, E2]"
+
+
+def test_el_detalle_explicito_gana_al_traceback() -> None:
+    bus = BusEventos()
+    suscriptor = bus.suscribir()
+    logger_prueba = logging.getLogger("zc_suite.test_eventos_detalle_gana")
+    logger_prueba.propagate = False
+    logger_prueba.setLevel(logging.INFO)
+    handler = conectar_logging(bus, logger_prueba)
+    try:
+        try:
+            raise ValueError("reventon")
+        except ValueError:
+            logger_prueba.error(
+                "fallo con detalle",
+                exc_info=True,
+                extra={"detalle": "lista de errores de TIA"},
+            )
+    finally:
+        desconectar_logging(logger_prueba, handler)
+
+    evento = suscriptor.siguiente(timeout=1.0)
+    assert evento is not None
+    assert evento["detalle"] == "lista de errores de TIA"
+    assert "Traceback" not in evento["detalle"]
 
 
 class BusQueRegistra(BusEventos):

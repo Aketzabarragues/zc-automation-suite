@@ -39,6 +39,31 @@ TIPOS = ("progress", "job", "log", "tia")
 #: eventos: el bus avisa cuando una cola se llena y se reventaria.
 NOMBRE_LOGGER = __name__
 
+#: Nivel de log propio: "el trabajo ha terminado bien". Queda entre INFO (20)
+#: y WARNING (30), igual que en main.
+NIVEL_OK: int = 26
+logging.addLevelName(NIVEL_OK, "OK")
+
+#: Niveles que la consola web sabe pintar. Es un vocabulario cerrado: el
+#: backend traduce cualquier otro nivel a uno de estos.
+NIVELES_LOG: tuple[str, ...] = ("info", "success", "warning", "error")
+
+
+def normalizar_nivel(nivel: str | None) -> str:
+    """Traduce un nivel de log al vocabulario cerrado de la consola web.
+
+    Contrato: ``NIVELES_LOG``. Todo lo que no se reconozca llega como
+    ``info``; no se inventan niveles nuevos.
+    """
+    n = (nivel or "").strip().lower()
+    if n in ("ok", "success"):
+        return "success"
+    if n in ("warning", "warn", "aviso"):
+        return "warning"
+    if n in ("error", "critical", "exception"):
+        return "error"
+    return "info"
+
 
 class BusCerradoError(Exception):
     """El bus se ha cerrado y ya no admite suscripciones."""
@@ -285,8 +310,10 @@ class BusEventos:
 class HandlerEventos(logging.Handler):
     """Handler de logging que publica cada linea en el bus.
 
-    El nivel viaja como ``nivel`` y el texto como ``mensaje``. Si el registro
-    trae excepcion, el traceback viaja como ``detalle``.
+    El nivel viaja como ``nivel`` normalizado al vocabulario cerrado
+    ``NIVELES_LOG`` (la consola web no pinta ningun otro), el texto viaja
+    como ``mensaje`` y el ``detalle`` que el registro traiga (un texto
+    explicito o el traceback de la excepcion) viaja como ``detalle``.
 
     Dos guardas de seguridad:
 
@@ -316,7 +343,7 @@ class HandlerEventos(logging.Handler):
         except Exception:
             mensaje = str(record.msg)
         carga: dict[str, Any] = {
-            "nivel": record.levelname.lower(),
+            "nivel": normalizar_nivel(record.levelname.lower()),
             "mensaje": mensaje,
             "detalle": self._detalle(record),
         }
@@ -330,10 +357,18 @@ class HandlerEventos(logging.Handler):
 
     @staticmethod
     def _detalle(record: logging.LogRecord) -> str | None:
-        """Traceback del registro, o ``None`` si no traia excepcion."""
-        if not record.exc_info:
-            return None
-        return "".join(traceback.format_exception(*record.exc_info))
+        """El detalle que el evento ``log`` lleva como ``detalle``.
+
+        Contrato, en orden: un ``detalle`` explicito puesto por el emisor con
+        ``extra={"detalle": ...}`` (puede ser la lista de errores de TIA, no
+        un traceback); si no, el traceback de la excepcion; si no, ``None``.
+        """
+        extra = getattr(record, "detalle", None)
+        if isinstance(extra, str) and extra:
+            return extra
+        if record.exc_info:
+            return "".join(traceback.format_exception(*record.exc_info))
+        return None
 
 
 def conectar_logging(bus: BusEventos, logger_objetivo: logging.Logger) -> HandlerEventos:
