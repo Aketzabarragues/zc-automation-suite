@@ -75,7 +75,7 @@ const ESCENARIO = [
     evento: {
       type: "log",
       nivel: "warning",
-      mensaje: "Demo: un aviso sin traceback.",
+      mensaje: "Demo: un aviso sin detalle.",
       detalle: null,
     },
   },
@@ -84,7 +84,7 @@ const ESCENARIO = [
     evento: {
       type: "log",
       nivel: "error",
-      mensaje: "Demo: un fallo con traceback, para ver el desplegable.",
+      mensaje: "Demo: un fallo con traceback en el detalle, para ver el desplegable.",
       detalle:
         "Traceback (most recent call last):\n" +
         '  File "demo.py", line 1, in <module>\n' +

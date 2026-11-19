@@ -2,8 +2,8 @@
  * Store de la consola de trazabilidad.
  *
  * Cada linea de log del backend llega por el evento `log`. Si el registro
- * traia excepcion, el traceback viaja en `detalle` y se muestra desplegado
- * bajo el mensaje.
+ * trae un detalle (un traceback, o cualquier texto que ponga el emisor), se
+ * muestra desplegado bajo el mensaje.
  */
 import { defineStore } from "pinia";
 
