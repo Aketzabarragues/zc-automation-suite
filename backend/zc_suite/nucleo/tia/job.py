@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from zc_suite.errores import ZCError
 from zc_suite.nucleo.tia.errores import CanceladoError, texto_error
+from zc_suite.nucleo.tia.eventos import NIVEL_OK, normalizar_nivel
 
 if TYPE_CHECKING:
     from zc_suite.nucleo.tia.servicio import ServicioTIA
@@ -239,7 +240,12 @@ class Job:
         self._terminado_at = _ahora()
         self._error = error
         if estado == OK:
-            logger.info("Trabajo '%s' (%s) terminado.", self._titulo, self._operacion)
+            logger.log(
+                NIVEL_OK,
+                "Trabajo '%s' (%s) terminado.",
+                self._titulo,
+                self._operacion,
+            )
         elif estado == CANCELADO:
             logger.warning(
                 "Trabajo '%s' (%s) cancelado: %s",
@@ -283,8 +289,14 @@ class Job:
     # ── publicacion ──────────────────────────────────────────────────────
 
     def log(self, mensaje: str, nivel: str = "info") -> None:
-        """Publica una linea de log del trabajo."""
-        self.tia.publicar("log", {"nivel": nivel, "mensaje": mensaje})
+        """Publica una linea de log del trabajo.
+
+        El nivel se normaliza al vocabulario cerrado de la consola web
+        (``NIVELES_LOG``): un "aviso" llega como ``warning`` y se pinta ambar.
+        """
+        self.tia.publicar(
+            "log", {"nivel": normalizar_nivel(nivel), "mensaje": mensaje}
+        )
 
     def _publicar_progreso(self) -> None:
         self.tia.publicar("progress", self.snapshot())

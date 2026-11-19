@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from zc_suite.nucleo.tia import servicio as tia
+from zc_suite.nucleo.tia.eventos import NIVEL_OK
 
 RAIZ = Path(__file__).resolve().parents[3]
 
@@ -186,6 +187,54 @@ def test_el_log_del_trabajo_se_publica(
 
     logs = eventos_de(eventos, "log")
     assert any(carga["mensaje"] == "mensaje de operario" for carga in logs)
+
+
+def test_el_log_del_trabajo_normaliza_el_nivel(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    eventos_de: Callable[..., Any],
+) -> None:
+    """El nivel publicado esta en el vocabulario cerrado de la consola web."""
+    servicio, _ts, eventos = entorno
+
+    def trabajo(job: Any) -> dict[str, Any]:
+        job.empezar("Trabajo", ["uno"])
+        job.log("todo bien", nivel="ok")
+        job.log("queda pendiente algo", nivel="aviso")
+        job.log("sin nivel")
+        with job.paso("uno"):
+            pass
+        return {}
+
+    job_id = servicio.lanzar(trabajo)
+    esperar_job(eventos, job_id)
+
+    niveles = {carga["mensaje"]: carga["nivel"] for carga in eventos_de(eventos, "log")}
+    assert niveles["todo bien"] == "success"
+    assert niveles["queda pendiente algo"] == "warning"
+    assert niveles["sin nivel"] == "info"
+
+
+def test_el_trabajo_ok_se_registra_en_nivel_ok(
+    entorno: Any,
+    caplog: pytest.LogCaptureFixture,
+    esperar_job: Callable[..., Any],
+    trabajo_con_pasos: Callable[..., Any],
+) -> None:
+    """El fichero de log muestra [OK] y la consola lo pinta en verde."""
+    servicio, _ts, eventos = entorno
+
+    with caplog.at_level(NIVEL_OK):
+        job_id = servicio.lanzar(trabajo_con_pasos)
+        esperar_job(eventos, job_id)
+
+    registros = [
+        r
+        for r in caplog.records
+        if r.name == "zc_suite.nucleo.tia.job" and "terminado." in r.getMessage()
+    ]
+    assert registros
+    assert all(r.levelno == NIVEL_OK for r in registros)
 
 
 def test_un_paso_fallido_deja_el_error_en_su_detail(
