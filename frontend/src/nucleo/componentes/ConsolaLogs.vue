@@ -3,7 +3,7 @@
  * Consola de trazabilidad.
  *
  * Pie de pagina con scroll vertical sobre las lineas de log. Las mas
- * recientes van arriba. Cuando la linea trae traceback, se despliega bajo el
+ * recientes van arriba. Cuando la linea trae detalle, se despliega bajo el
  * mensaje con un boton.
  */
 import { ref } from "vue";
@@ -11,10 +11,10 @@ import { useLogsStore } from "../stores/logs.js";
 
 const logs = useLogsStore();
 
-/** Ids de las lineas con el traceback desplegado. */
+/** Ids de las lineas con el detalle desplegado. */
 const desplegados = ref(new Set());
 
-/** Abre o cierra el traceback de una linea. */
+/** Abre o cierra el detalle de una linea. */
 function alternar(id) {
   const nuevo = new Set(desplegados.value);
   if (nuevo.has(id)) {
@@ -25,7 +25,7 @@ function alternar(id) {
   desplegados.value = nuevo;
 }
 
-/** `true` si el traceback de esa linea esta abierto. */
+/** `true` si el detalle de esa linea esta abierto. */
 function estaDesplegado(id) {
   return desplegados.value.has(id);
 }
@@ -79,7 +79,7 @@ function limpiar() {
           data-testid="consola-detalle"
           @click="alternar(mensaje.id)"
         >
-          {{ estaDesplegado(mensaje.id) ? "ocultar traceback" : "ver traceback" }}
+          {{ estaDesplegado(mensaje.id) ? "ocultar detalle" : "ver detalle" }}
         </button>
         <pre
           v-if="mensaje.detalle && estaDesplegado(mensaje.id)"

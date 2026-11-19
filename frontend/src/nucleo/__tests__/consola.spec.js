@@ -27,23 +27,38 @@ describe("ConsolaLogs", () => {
     expect(texto.indexOf("el segundo")).toBeLessThan(texto.indexOf("el primero"));
   });
 
-  it("el traceback se despliega al pulsar", async () => {
+  it("el detalle se despliega al pulsar", async () => {
     const logs = useLogsStore();
     logs.aplicar({
       nivel: "error",
       mensaje: "algo fallo",
-      detalle: "Traceback (most recent call last):\n  File ...",
+      detalle: "Block \"DB2000_ED\" that is accessed has not been compiled.",
     });
     const wrapper = mount(ConsolaLogs, { global: { plugins: [pinia] } });
 
+    expect(wrapper.find('[data-testid="consola-detalle"]').text()).toBe("ver detalle");
     expect(wrapper.find('[data-testid="consola-traceback"]').exists()).toBe(false);
     await wrapper.find('[data-testid="consola-detalle"]').trigger("click");
-    expect(wrapper.find('[data-testid="consola-traceback"]').text()).toContain("Traceback");
+    expect(wrapper.find('[data-testid="consola-traceback"]').text()).toContain(
+      "DB2000_ED",
+    );
   });
 
-  it("sin traceback no hay boton", () => {
+  it("el boton alterna a 'ocultar detalle' con el desplegado", async () => {
     const logs = useLogsStore();
-    logs.aplicar({ nivel: "info", mensaje: "sin traceback" });
+    logs.aplicar({ nivel: "error", mensaje: "algo fallo", detalle: "un detalle" });
+    const wrapper = mount(ConsolaLogs, { global: { plugins: [pinia] } });
+
+    const boton = wrapper.find('[data-testid="consola-detalle"]');
+    await boton.trigger("click");
+    expect(boton.text()).toBe("ocultar detalle");
+    await boton.trigger("click");
+    expect(boton.text()).toBe("ver detalle");
+  });
+
+  it("sin detalle no hay boton", () => {
+    const logs = useLogsStore();
+    logs.aplicar({ nivel: "info", mensaje: "sin detalle" });
     const wrapper = mount(ConsolaLogs, { global: { plugins: [pinia] } });
 
     expect(wrapper.find('[data-testid="consola-detalle"]').exists()).toBe(false);
