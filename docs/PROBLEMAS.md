@@ -185,6 +185,21 @@ Los resultados llegan por SSE, no en el body del POST. Si la vista espera el
 resultado de un `POST`, se queda esperando: el resultado esta en el evento
 `job`.
 
+### Los fallos de PLC no se ven en la vista
+
+Los fallos de buscar, seleccionar o escanear un PLC se acumulan en `plc.error`
+(store de PLC, `frontend/src/nucleo/stores/plc.js`), pero la vista `Plc.vue`
+solo pinta `tia.ultimo_error` en su bloque de error
+(`data-testid="plc-error"`): esos fallos son invisibles para el operario.
+
+Es comportamiento heredado de `main`, no una regresion: en la referencia el
+mensaje se calculaba y se descartaba (`store.js:614-622`) y `handleRefresh`
+tenia un catch vacio.
+
+**Receta de fix**: renderizar `plc.error` junto al bloque de error existente
+de `Plc.vue` (mismo estilo, sin clases nuevas) y anadir un test que cubra
+buscar, seleccionar y escanear con fallo.
+
 ## Empaquetado
 
 ### El `.exe` muere con ImportError al cargar Siemens
