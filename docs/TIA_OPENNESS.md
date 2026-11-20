@@ -91,6 +91,35 @@ Como se decide si hay errores:
 **Nunca `bool()` sobre el resultado de compilar.** Aplica a
 `backend/zc_suite/tia_ops/compilar.py` y a cualquier codigo nuevo que compile.
 
+## Editar propiedades de un bloque en SimaticSD
+
+`Title`, `Comment`, `Author` y `Version` no son propiedades del SDK: solo
+existen en el par `.s7dcl`/`.s7res` que exporta TIA (V21+). Editarlas es
+**offline**: exportar, editar el fichero en disco e importar.
+
+- La exportacion **debe** conservar la estructura de carpetas de TIA
+  (`keep_folder_structure=True`): al reimportar, TIA hace match UPDATE por
+  nombre conservando la ruta relativa; con la exportacion plana el bloque
+  acabaria en la raiz del PLC.
+- El reimport va **sin `target_folder_path`** (ver arriba) y en su **propia
+  transaccion**: el renombrado en linea (`set_property`) y el import de las
+  propiedades son dos transacciones distintas. Si la segunda falla, la primera
+  ya esta confirmada y no se deshace.
+- La exportacion va **por el nombre nuevo**: el bloque se renombra en linea
+  antes de exportar, y el fichero exportado lleva ya el nombre nuevo.
+- Solo se exportan los bloques con cambios offline: un lote con 100 bloques
+  en el editor y uno con `Title` editado exporta e importa uno.
+- `Title` y `Comment` son **identificadores MLC** (`S7_BlockTitle :=
+  "MLC_xxx"`): el texto va en el `.s7res`. Si la entrada MLC ya existe, se
+  reescribe su texto; si no, se crea una entrada nueva. `Author` y `Version`
+  son literales de la cabecera (`S7_Author`, `S7_Version`).
+- Editar el par es **edicion textual**: no se reserializa el YAML, para que el
+  resto del fichero quede byte a byte igual.
+
+Aplica a `backend/zc_suite/simatic/sd/propiedades.py` (lectura y escritura) y
+a `backend/zc_suite/nucleo/funciones/bloques/aplicar.py` (el FB que ordena las
+fases).
+
 ## `pythonnet` no hace falta
 
 El `.pyd` de `siemens_tia_scripting` es autonomo: trae su propia integracion
@@ -101,7 +130,10 @@ hiddenimports de PyInstaller.
 ## Encoding y saltos de linea de los ficheros exportados por TIA
 
 - `.s7res`: utf-8-sig (BOM).
-- `.s7dcl`, `.scl`, `.xml`: utf-8 puro (sin BOM).
+- `.s7dcl`: utf-8-sig (BOM) tambien. Los dos exportados por TIA llevan BOM:
+  verificado en `tests/fixtures/source/Bloques/DB2000_ED.s7dcl` y `.s7res`
+  (primeros bytes `ef bb bf`).
+- `.scl`, `.xml`: utf-8 puro (sin BOM).
 - **Los saltos de linea se fijan, no se heredan del sistema.** TIA exporta con
   CRLF y la paridad byte a byte con `main` depende de eso: los `.s7dcl` y los
   `.s7res` se escriben con `newline=SD_NEWLINE` (`\r\n`) en
