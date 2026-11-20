@@ -20,13 +20,21 @@ from zc_suite.simatic.sd.mlc import (
     mapa_mlc,
     siguiente_id_mlc,
 )
+from zc_suite.simatic.sd.propiedades import (
+    PROPIEDADES_OFFLINE,
+    editar_propiedades,
+    leer_propiedades,
+)
 
 __all__ = [
+    "PROPIEDADES_OFFLINE",
     "ResultadoArray",
     "comentarios_actuales",
     "confirmar_comentarios_array",
+    "editar_propiedades",
     "ids_mlc_existentes",
     "indices_de_array",
+    "leer_propiedades",
     "mapa_mlc",
     "siguiente_id_mlc",
 ]

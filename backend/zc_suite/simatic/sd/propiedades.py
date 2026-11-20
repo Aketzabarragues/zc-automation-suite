@@ -1,0 +1,359 @@
+"""zc_suite.simatic.sd.propiedades — propiedades de cabecera de bloques SimaticSD.
+
+Offline: lee y escribe en disco el par ``.s7dcl``/``.s7res`` que TIA exporta
+para un bloque, sin hablar con el portal. La edicion es textual: solo se
+toca la linea de cabecera y la entrada MLC correspondiente; el resto de los
+ficheros se conserva byte a byte, sin reserializar.
+
+Propiedad -> atributo de la cabecera (primer bloque ``{ ... }`` del
+``.s7dcl``):
+
+    Title   -> ``S7_BlockTitle``   (identificador MLC)
+    Comment -> ``S7_BlockComment`` (identificador MLC)
+    Author  -> ``S7_Author``       (literal)
+    Version -> ``S7_Version``      (literal)
+
+``Title`` y ``Comment`` se resuelven en el ``.s7res`` (``MultiLingualTexts``):
+si la cabecera apunta a un ``MLC_`` que ya existe, solo se reescribe el texto
+de esa entrada; si no (valor vacio, literal o MLC sin entrada) se genera un
+MLC nuevo con ``siguiente_id_mlc`` y se anade su entrada al ``.s7res``.
+
+Un valor vacio se escribe tal cual: la entrada MLC queda con texto vacio
+(creando un MLC nuevo si el bloque no traia el atributo); la entrada
+existente no se borra, porque otros bloques podrian referenciarla.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from zc_suite.errores import OperacionError
+from zc_suite.simatic.sd.mlc import (
+    ids_mlc_existentes,
+    mapa_mlc,
+    siguiente_id_mlc,
+)
+
+PROPIEDADES_OFFLINE: tuple[str, ...] = ("Title", "Comment", "Author", "Version")
+
+# TIA exporta el par en UTF-8 con BOM y saltos CRLF; se escribe siempre asi,
+# en cualquier sistema operativo.
+CODIGO = "utf-8-sig"
+SALTO = "\r\n"
+
+# Propiedad -> atributo de la cabecera.
+_CLAVES_CABECERA: dict[str, str] = {
+    "Title": "S7_BlockTitle",
+    "Comment": "S7_BlockComment",
+    "Author": "S7_Author",
+    "Version": "S7_Version",
+}
+
+#: Las que viajan como identificador MLC resuelto en el ``.s7res``.
+_MLC = frozenset({"Title", "Comment"})
+
+# Atributos de cabecera en el orden que exporta TIA; para los que el bloque
+# no traiga, la insercion conserva este orden.
+_ORDEN_CABECERA: tuple[str, ...] = (
+    "S7_Author",
+    "S7_BlockComment",
+    "S7_BlockNumber",
+    "S7_BlockTitle",
+    "S7_Family",
+    "S7_Optimized",
+    "S7_StandardRetain",
+    "S7_Version",
+)
+
+# Linea de cabecera: indentacion, clave, valor entre comillas (escapados
+# incluidos) y el punto y coma que TIA omite en el ultimo atributo.
+_LINEA_CABECERA = re.compile(
+    r'^(?P<esp>\s*)\w+\s*:=\s*"(?P<valor>(?:[^"\\]|\\.)*)"\s*(?P<punto>;?)\s*$'
+)
+
+
+def _escapar_valor(texto: str) -> str:
+    """El valor para la cabecera ``.s7dcl``: se escapan ``\\`` y ``"``."""
+    return texto.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _escapar_yaml(texto: str) -> str:
+    """El valor para la entrada ``es-ES`` del ``.s7res``.
+
+    Usa el mismo criterio que ``yaml.dump`` (el que escribe este repo en
+    ``comentarios_array``): plano si es seguro, comillas si no. Cadena vacia:
+    ``""`` explicito.
+    """
+    if not texto:
+        return '""'
+    import yaml
+
+    # width grande: el texto debe salir en una sola linea (el ancho por
+    # defecto de 80 partidas los comentarios largos y rompe la entrada).
+    linea = yaml.dump({"es-ES": texto}, allow_unicode=True, sort_keys=False, width=10**6)
+    return linea[len("es-ES:") :].strip()
+
+
+def _localizar(carpeta: Path, nombre: str) -> Path:
+    """El ``.s7dcl`` del bloque, buscando la estructura de carpetas de TIA.
+
+    TIA conserva la jerarquia de carpetas del proyecto al exportar, asi que
+    el fichero no esta necesariamente en la raiz de la carpeta.
+    """
+    for candidato in sorted(carpeta.rglob(f"{nombre}.s7dcl")):
+        if candidato.is_file():
+            return candidato
+    raise OperacionError(f"no se encontro {nombre}.s7dcl bajo {carpeta}")
+
+
+def _par_de_bloque(carpeta: str | Path, nombre: str) -> tuple[Path, Path]:
+    """El par ``.s7dcl``/``.s7res`` del bloque.
+
+    Raises:
+        OperacionError: si la carpeta no existe, si el bloque no esta en ella
+            o si falta el ``.s7res`` junto al ``.s7dcl``.
+    """
+    raiz = Path(carpeta)
+    if not raiz.is_dir():
+        raise OperacionError(f"la carpeta {raiz} no existe")
+    ruta_dcl = _localizar(raiz, nombre)
+    ruta_res = ruta_dcl.with_name(f"{nombre}.s7res")
+    if not ruta_res.is_file():
+        raise OperacionError(f"falta {ruta_res.name} junto a {ruta_dcl.name}")
+    return ruta_dcl, ruta_res
+
+
+def _cabeceras(texto_dcl: str) -> dict[str, str]:
+    """Las asignaciones ``CLAVE := "VALOR"`` de la cabecera (primer bloque).
+
+    Devuelve ``clave -> (valor tal cual, punto y coma)``; el valor lleva sus
+    escapados de cabecera intactos para reescribirlo sin perderlos.
+    """
+    salida: dict[str, tuple[str, str]] = {}
+    inicio = texto_dcl.find("{")
+    if inicio < 0:
+        return salida
+    fin = texto_dcl.find("}", inicio)
+    if fin < 0:
+        return salida
+    for linea in texto_dcl[inicio + 1 : fin].split("\n"):
+        coincidencia = _LINEA_CABECERA.match(linea)
+        if coincidencia:
+            clave = linea.split(":=", 1)[0].strip()
+            salida[clave] = (coincidencia.group("valor"), coincidencia.group("punto"))
+    return salida
+
+
+def _existe_en_res(texto_res: str, identificador: str) -> bool:
+    """Si la entrada ``identificador`` esta en el ``.s7res``, sin YAML.
+
+    La entrada MLC de TIA siempre tiene su campo ``es-ES`` en la linea
+    siguiente al ``id``; si no, no se da por existente (el llamador anade
+    la entrada nueva).
+    """
+    patron = re.compile(
+        rf"^\s*-\s*id\s*:\s*{re.escape(identificador)}[ \t]*\r?\n\s*es-ES\s*:",
+        re.MULTILINE,
+    )
+    return bool(patron.search(texto_res))
+
+
+def _reemplazar_cabecera(texto_dcl: str, clave: str, valor: str) -> bool:
+    """Reescribe la linea de ``clave`` de la cabecera con ``valor`` escapado.
+
+    La linea conserva su indentacion y su punto y coma (TIA lo omite en el
+    ultimo atributo del bloque). Devuelve ``False`` si la clave no esta en la
+    cabecera: entonces hay que insertarla.
+    """
+    patron = re.compile(
+        rf"^(?P<esp>\s*){clave}\s*:=\s*\"(?:[^\"\\]|\\.)*\"\s*(?P<punto>;?)\s*$",
+        re.MULTILINE,
+    )
+    coincidencia = patron.search(texto_dcl)
+    if coincidencia is None:
+        return False
+    nueva = (
+        f'{coincidencia.group("esp")}{clave} := "{_escapar_valor(valor)}"'
+        f'{coincidencia.group("punto")}'
+    )
+    return texto_dcl[: coincidencia.start()] + nueva + texto_dcl[coincidencia.end() :]
+
+
+def _insertar_cabecera(texto_dcl: str, clave: str, valor: str) -> str:
+    """Añade ``clave := "valor"`` al final de la cabecera.
+
+    Para bloques que no traen el atributo (un OB no trae ``S7_Author``). El
+    punto y coma se anade al ultimo atributo si no lo trae, y la nueva linea
+    va sin el, como el ultimo atributo de TIA.
+    """
+    inicio = texto_dcl.find("{")
+    if inicio < 0:
+        raise OperacionError("el .s7dcl no tiene cabecera; no se puede escribir la propiedad")
+    fin = texto_dcl.find("}", inicio)
+    if fin < 0:
+        raise OperacionError("la cabecera del .s7dcl no esta cerrada")
+    cuerpo = texto_dcl[inicio + 1 : fin]
+    lineas = cuerpo.split("\n")
+    for indice in range(len(lineas) - 1, -1, -1):
+        if lineas[indice].strip():
+            break
+    indentacion = lineas[indice][: len(lineas[indice]) - len(lineas[indice].lstrip())]
+    ultimo = lineas[indice]
+    if not ultimo.rstrip().endswith(";"):
+        lineas[indice] = ultimo.rstrip() + ";"
+    lineas.insert(indice + 1, f'{indentacion}{clave} := "{_escapar_valor(valor)}"')
+    return texto_dcl[: inicio + 1] + "\n".join(lineas) + texto_dcl[fin:]
+
+
+def _reemplazar_res(texto_res: str, identificador: str, valor: str) -> str | None:
+    """El texto ``es-ES`` de la entrada ``identificador`` del ``.s7res``.
+
+    Devuelve ``None`` si la entrada no existe (el llamador debe anadirla con
+    ``_anadir_res``).
+    """
+    patron = re.compile(
+        rf"^(?P<id>\s*-\s*id\s*:\s*){identificador}[ \t]*\r?\n"
+        rf"(?P<es>\s*es-ES\s*:\s*)(.+?)[ \t]*\r?\n",
+        re.MULTILINE,
+    )
+    coincidencia = patron.search(texto_res)
+    if coincidencia is None:
+        return None
+    return (
+        texto_res[: coincidencia.start()]
+        + f'{coincidencia.group("id")}{identificador}\n'
+        + f'{coincidencia.group("es")}{_escapar_yaml(valor)}\n'
+        + texto_res[coincidencia.end() :]
+    )
+
+
+def _anadir_res(texto_res: str, identificador: str, valor: str) -> str:
+    """Anade la entrada MLC al final de ``MultiLingualTexts``.
+
+    El ``.s7res`` de TIA es una lista YAML plana; la entrada nueva va al
+    final, con el mismo formato que las demas.
+    """
+    entrada = f"  - id: {identificador}\n    es-ES: {_escapar_yaml(valor)}"
+    if texto_res:
+        return texto_res.rstrip("\n") + "\n" + entrada + "\n"
+    return "MultiLingualTexts:\n" + entrada + "\n"
+
+
+def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]) -> None:
+    """Escribe en disco las propiedades de cabecera de un bloque exportado en SimaticSD.
+
+    Args:
+        carpeta: carpeta donde TIA exporto el bloque. Puede contener subcarpetas
+            con la estructura de carpetas de TIA.
+        nombre: nombre del bloque, sin extension. Los ficheros son
+            ``<nombre>.s7dcl`` y ``<nombre>.s7res``.
+        cambios: ``{"Title": ..., "Comment": ..., "Author": ..., "Version": ...}``.
+            Solo se aplican las claves presentes.
+
+    Raises:
+        OperacionError: si el bloque no esta en la carpeta, si falta el
+            ``.s7dcl`` o si un cambio no se puede escribir.
+    """
+    if not isinstance(cambios, dict):
+        raise OperacionError(f"los cambios deben ser un diccionario, no {type(cambios).__name__}")
+    para_cambiar: dict[str, str] = {}
+    for propiedad, valor in cambios.items():
+        if propiedad not in PROPIEDADES_OFFLINE:
+            raise OperacionError(
+                f"propiedad no soportada: {propiedad}; "
+                f"las validas son {', '.join(PROPIEDADES_OFFLINE)}"
+            )
+        para_cambiar[propiedad] = str(valor)
+
+    ruta_dcl, ruta_res = _par_de_bloque(carpeta, nombre)
+
+    texto_dcl = ruta_dcl.read_text(encoding=CODIGO)
+    texto_res = ruta_res.read_text(encoding=CODIGO)
+
+    cabecera = _cabeceras(texto_dcl)
+    ids_usados = ids_mlc_existentes(texto_res)
+
+    # El valor que cada clave de cabecera debe llevar, ya escapado.
+    por_clave: dict[str, str] = {}
+    for propiedad, valor in para_cambiar.items():
+        clave = _CLAVES_CABECERA[propiedad]
+        if propiedad not in _MLC:
+            por_clave[clave] = valor
+            continue
+        actual = cabecera.get(clave, ("", ""))[0]
+        if actual.startswith("MLC_") and _existe_en_res(texto_res, actual):
+            # MLC existente: solo se reescribe el texto de su entrada.
+            nuevo = _reemplazar_res(texto_res, actual, valor)
+            if nuevo is None:
+                raise OperacionError(f"no se pudo escribir {actual} en el .s7res")
+            texto_res = nuevo
+            por_clave[clave] = actual
+        else:
+            # Vacio, literal o MLC sin entrada: MLC nuevo.
+            nuevo_id = siguiente_id_mlc(ids_usados)
+            ids_usados.add(nuevo_id)
+            texto_res = _anadir_res(texto_res, nuevo_id, valor)
+            por_clave[clave] = nuevo_id
+
+    # Reescribir en el orden de exportacion de TIA; lo que el bloque no
+    # traia se anade al final de la cabecera.
+    for clave in _ORDEN_CABECERA:
+        if clave not in por_clave:
+            continue
+        nuevo = _reemplazar_cabecera(texto_dcl, clave, por_clave[clave])
+        if nuevo is False:
+            texto_dcl = _insertar_cabecera(texto_dcl, clave, por_clave[clave])
+        else:
+            texto_dcl = nuevo
+
+    try:
+        ruta_dcl.write_text(texto_dcl, encoding=CODIGO, newline=SALTO)
+        ruta_res.write_text(texto_res, encoding=CODIGO, newline=SALTO)
+    except OSError as exc:
+        raise OperacionError(f"no se pudo escribir {nombre}: {exc}") from exc
+
+
+def _texto(valor: str, mlc: dict[str, str]) -> str:
+    """Resuelve un valor de cabecera a su texto visible.
+
+    Si es un identificador ``MLC_`` se resuelve en el ``.s7res`` (si no esta
+    ahi, se devuelve el identificador tal cual); si no, se devuelve el literal
+    (los valores de cabecera conservan sus escapados, igual que al escribir).
+    """
+    if valor.startswith("MLC_"):
+        return mlc.get(valor, valor)
+    return valor
+
+
+def leer_propiedades(carpeta: str | Path, nombre: str) -> dict[str, str]:
+    """Las propiedades de cabecera de un bloque exportado en SimaticSD.
+
+    Args:
+        carpeta: carpeta donde TIA exporto el bloque. Puede contener
+            subcarpetas con la estructura de carpetas de TIA.
+        nombre: nombre del bloque, sin extension.
+
+    Returns:
+        ``{"Title": str, "Comment": str, "Author": str, "Version": str}``.
+        Lo que el bloque no traiga va a cadena vacia. ``Title`` y
+        ``Comment`` son el **texto** resuelto del identificador MLC, no el
+        identificador.
+
+    Raises:
+        OperacionError: si el bloque no esta en la carpeta o si falta su
+            ``.s7res``.
+    """
+    ruta_dcl, ruta_res = _par_de_bloque(carpeta, nombre)
+    texto_dcl = ruta_dcl.read_text(encoding=CODIGO)
+    # ``mapa_mlc`` sobre el texto ya leido: ``cabecera.textos_mlc`` lee con
+    # ``utf-8`` y el BOM del fichero romperia la primera clave del YAML.
+    mlc = mapa_mlc(ruta_res.read_text(encoding=CODIGO))
+    cabecera = _cabeceras(texto_dcl)
+    salida: dict[str, str] = {}
+    for propiedad, clave in _CLAVES_CABECERA.items():
+        valor = cabecera.get(clave, ("", ""))[0]
+        salida[propiedad] = _texto(valor, mlc) if propiedad in _MLC else valor
+    return salida
+
+
+__all__ = ["PROPIEDADES_OFFLINE", "editar_propiedades", "leer_propiedades"]
