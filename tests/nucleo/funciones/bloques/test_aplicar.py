@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from zc_suite.nucleo.funciones.bloques.aplicar import aplicar
@@ -96,3 +97,204 @@ def test_editar_sin_escaneo_previo_no_inventa_uno(
     esperar_job(eventos, job_id)
 
     assert sesion.escaneo("ZC_PLC_STD") is None
+
+
+# ── fase offline (SimaticSD) ────────────────────────────────────────────────
+
+
+def test_aplicar_offline_por_simaticsd(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    pasos: Callable[[list[tuple[str, dict[str, Any]]]], list[str]],
+) -> None:
+    """Title y Comment viajan offline: compilar, exportar, editar, importar, verificar."""
+    servicio, ts, _bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Title": "El titulo", "Comment": "El comentario"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "ok"
+    assert pasos(eventos) == [
+        "validar",
+        "diferencias",
+        "compilar",
+        "exportar",
+        "editar",
+        "importar",
+        "verificar",
+        "refrescar",
+    ]
+    # Sin cambios online no hay paso "aplicar" ni aplicados.
+    assert evento["resultado"]["aplicados"] == []
+    assert evento["resultado"]["offline"] == ["DB10"]
+    # El import hace match UPDATE por nombre: sin carpeta destino.
+    importaciones = ts.portal.proyecto.plc.importaciones
+    assert len(importaciones) == 1
+    assert importaciones[0]["target_folder_path"] is None
+
+
+def test_aplicar_mixto_exporta_solo_lo_que_cambia_offline(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    pasos: Callable[[list[tuple[str, dict[str, Any]]]], list[str]],
+    tmp_path: Path,
+) -> None:
+    """Un bloque que solo cambia de nombre no se exporta ni se lista offline."""
+    servicio, _ts, _bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={
+            "DB10": {"Name": "DB10_NUEVO"},
+            "OB1_MAIN": {"Title": "El titulo"},
+        },
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "ok"
+    assert [a["bloque"] for a in evento["resultado"]["aplicados"]] == ["DB10"]
+    assert evento["resultado"]["offline"] == ["OB1_MAIN"]
+    # Solo el bloque con cambios offline se exporto.
+    export = tmp_path / "editor_bloques" / "edicion"
+    ficheros = sorted(fichero.name for fichero in export.rglob("*") if fichero.is_file())
+    assert ficheros == ["OB1_MAIN.s7dcl", "OB1_MAIN.s7res"]
+
+
+def test_aplicar_offline_con_renombrio(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    """El offline se aplica con el nombre nuevo, despues de la transaccion online."""
+    servicio, ts, bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Name": "DB10_NUEVO", "Title": "El titulo"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "ok"
+    assert evento["resultado"]["offline"] == ["DB10_NUEVO"]
+    assert bloques[0].get_name() == "DB10_NUEVO"
+    # El import llega con el nombre nuevo, en la carpeta de edicion.
+    importaciones = ts.portal.proyecto.plc.importaciones
+    assert len(importaciones) == 1
+    assert importaciones[0]["import_root_directory"].endswith("edicion")
+
+
+def test_aplicar_offline_exige_v21(
+    entorno_v18: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    servicio, _ts, _bloques, eventos = entorno_v18
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Title": "El titulo"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "V21" in evento["error"]
+
+
+def test_aplicar_offline_compilacion_fallida_aborta(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    """Si un bloque no compila no se toca: se aborta antes del import."""
+    servicio, ts, bloques, eventos = entorno
+    bloques[0].is_consistent = lambda: False
+    bloques[0].fallo_compilar = RuntimeError("boom")
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Title": "El titulo"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "compilar" in evento["error"]
+    assert "confirmados en TIA" in evento["error"]
+    assert ts.portal.proyecto.plc.importaciones == []
+
+
+def test_aplicar_offline_exporta_solo_lo_que_pide(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    """Un bloque que no esta en el PLC no se exporta: se aborta."""
+    servicio, ts, _bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB404": {"Title": "El titulo"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "DB404" in evento["error"]
+    assert "confirmados en TIA" in evento["error"]
+    assert ts.portal.proyecto.plc.importaciones == []
+
+
+def test_aplicar_offline_verifica_el_resultado(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    """Si TIA no trae la propiedad pedida, el trabajo falla."""
+    servicio, _ts, _bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Title": "No coincide"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "No coincide" in evento["error"]
+    assert "El titulo" in evento["error"]
+
+
+def test_aplicar_offline_solo_importa_la_ultima_edicion(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    tmp_path: Path,
+) -> None:
+    """Dos ejecuciones seguidas: la segunda no importa lo que dejo la primera."""
+    servicio, ts, _bloques, eventos = entorno
+
+    for nombre in ("DB10", "OB1_MAIN"):
+        job_id = servicio.lanzar(
+            aplicar,
+            plc="ZC_PLC_STD",
+            cambios={nombre: {"Title": "El titulo"}},
+            sesion=Sesion(),
+        )
+        evento = esperar_job(eventos, job_id)
+        assert evento["estado"] == "ok"
+
+    importaciones = ts.portal.proyecto.plc.importaciones
+    assert len(importaciones) == 2
+    assert importaciones[1]["import_root_directory"].endswith("edicion")
+    # En la segunda solo se exporta e importa el bloque de la segunda.
+    edicion = tmp_path / "editor_bloques" / "edicion"
+    ficheros = sorted(fichero.name for fichero in edicion.rglob("*") if fichero.is_file())
+    assert ficheros == ["OB1_MAIN.s7dcl", "OB1_MAIN.s7res"]

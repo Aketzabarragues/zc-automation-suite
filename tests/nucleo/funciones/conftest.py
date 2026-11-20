@@ -33,12 +33,38 @@ RES_S7 = """MultiLingualTexts:
 # ── dobles de test ─────────────────────────────────────────────────────────
 
 
+class _ResultadoFalso:
+    """El ``ExecutionResult`` de una compilacion, sin el SDK."""
+
+    def __init__(self, errores: list[str]) -> None:
+        self._errores = list(errores)
+
+    def get_result_state(self) -> int:
+        return 20 if self._errores else 0
+
+    def get_errors(self) -> list[str]:
+        return list(self._errores)
+
+    def get_warnings(self) -> list[str]:
+        return []
+
+    def get_information(self) -> list[str]:
+        return []
+
+    def get_all_messages(self) -> list[str]:
+        return list(self._errores)
+
+
 class BloqueFalso:
     def __init__(self, nombre: str, ruta: str = "") -> None:
         self._nombre = nombre
         self._ruta = ruta
         self.propiedades = {"Number": "10", "ProgrammingLanguage": "DB"}
         self.exportado = False
+        #: Si no es None, ``compile()`` lanza esa excepcion.
+        self.fallo_compilar: Exception | None = None
+        #: Errores que trae el ``ExecutionResult`` de ``compile()``.
+        self.errores_compilacion: list[str] = []
 
     def get_name(self) -> str:
         return self._nombre
@@ -61,6 +87,14 @@ class BloqueFalso:
             self.propiedades[name] = value
         return 0
 
+    def is_consistent(self) -> bool:
+        return True
+
+    def compile(self) -> _ResultadoFalso:
+        if self.fallo_compilar is not None:
+            raise self.fallo_compilar
+        return _ResultadoFalso(self.errores_compilacion)
+
     def export(
         self,
         target_directory_path: str,
@@ -68,7 +102,11 @@ class BloqueFalso:
         keep_folder_structure: bool = False,
     ) -> None:
         self.exportado = True
-        base = Path(target_directory_path) / self._nombre
+        destino = Path(target_directory_path)
+        if keep_folder_structure and self._ruta:
+            destino = destino / self._ruta
+        destino.mkdir(parents=True, exist_ok=True)
+        base = destino / self._nombre
         base.with_suffix(".s7dcl").write_text(CABECERA_SD, encoding="utf-8")
         base.with_suffix(".s7res").write_text(RES_S7, encoding="utf-8")
 
@@ -88,6 +126,8 @@ class PlcFalso:
     def __init__(self, bloques: list[BloqueFalso] | None = None) -> None:
         self.bloques = bloques or []
         self.tablas = [TablaFalsa("2000_Disp_ED")]
+        #: Llamadas a ``import_blocks``: los argumentos que recibio.
+        self.importaciones: list[dict[str, Any]] = []
 
     def get_name(self) -> str:
         return "ZC_PLC_STD"
@@ -100,6 +140,18 @@ class PlcFalso:
 
     def get_user_data_types(self) -> list[Any]:
         return []
+
+    def import_blocks(
+        self,
+        import_root_directory: str,
+        target_folder_path: str | None = None,
+    ) -> None:
+        self.importaciones.append(
+            {
+                "import_root_directory": import_root_directory,
+                "target_folder_path": target_folder_path,
+            }
+        )
 
 
 class ProyectoFalso:
@@ -229,6 +281,10 @@ def entorno(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
         "zc_suite.nucleo.funciones.bloques.preparar.workdir_editor_bloques",
         lambda: WorkdirPreview(base=tmp_path / "editor_bloques"),
     )
+    monkeypatch.setattr(
+        "zc_suite.nucleo.funciones.bloques.aplicar.workdir_editor_bloques",
+        lambda: WorkdirPreview(base=tmp_path / "editor_bloques"),
+    )
     yield servicio, ts, bloques, eventos
     servicio.parar()
 
@@ -239,6 +295,10 @@ def entorno_v18(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     servicio, ts, bloques, eventos = _servicio("V18.0")
     monkeypatch.setattr(
         "zc_suite.nucleo.funciones.bloques.preparar.workdir_editor_bloques",
+        lambda: WorkdirPreview(base=tmp_path / "editor_bloques"),
+    )
+    monkeypatch.setattr(
+        "zc_suite.nucleo.funciones.bloques.aplicar.workdir_editor_bloques",
         lambda: WorkdirPreview(base=tmp_path / "editor_bloques"),
     )
     yield servicio, ts, bloques, eventos
