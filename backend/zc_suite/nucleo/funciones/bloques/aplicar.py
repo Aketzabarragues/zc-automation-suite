@@ -226,6 +226,15 @@ def _compilar(job: Job, plc: str, nombres: list[str]) -> None:
         resultado = compilar_bloques(job.tia.portal, plc, nombres)
     except Exception as exc:
         raise _error_offline(nombres, f"compilar: {exc}") from exc
+    if resultado["no_encontrados"]:
+        raise _error_offline(
+            nombres,
+            f"compilar: no se encontraron {resultado['no_encontrados']} en el PLC",
+        )
+    if resultado["sin_cambios"]:
+        logger.debug(
+            "Bloques ya consistentes, sin compilar: %s", resultado["sin_cambios"]
+        )
     por_nombre = {c["nombre"]: c for c in resultado["compilados"]}
     con_errores = [
         f"{nombre} ({'; '.join(por_nombre[nombre]['mensajes'])})"
