@@ -28,6 +28,7 @@ toca en el orden que exporta TIA, y los puntos y coma se vuelven a poner
 """
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 
@@ -37,6 +38,8 @@ from zc_suite.simatic.sd.mlc import (
     mapa_mlc,
     siguiente_id_mlc,
 )
+
+logger = logging.getLogger(__name__)
 
 PROPIEDADES_OFFLINE: tuple[str, ...] = ("Title", "Comment", "Author", "Version")
 
@@ -325,12 +328,14 @@ def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]
                 raise OperacionError(f"no se pudo escribir {actual} en el .s7res")
             texto_res = nuevo
             por_clave[clave] = actual
+            logger.debug("'%s': se reescribe la MLC %s de %s.", nombre, actual, propiedad)
         else:
             # Vacio, literal o MLC sin entrada: MLC nuevo.
             nuevo_id = siguiente_id_mlc(ids_usados)
             ids_usados.add(nuevo_id)
             texto_res = _anadir_res(texto_res, nuevo_id, valor)
             por_clave[clave] = nuevo_id
+            logger.debug("'%s': se crea la MLC %s para %s.", nombre, nuevo_id, propiedad)
 
     # Reescribir en el orden de exportacion de TIA; lo que el bloque no
     # traia se anade al final de la cabecera.
@@ -348,6 +353,7 @@ def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]
         ruta_res.write_text(texto_res, encoding=CODIGO, newline=SALTO)
     except OSError as exc:
         raise OperacionError(f"no se pudo escribir {nombre}: {exc}") from exc
+    logger.debug("'%s' editado: %s", nombre, por_clave)
 
 
 def _texto(valor: str, mlc: dict[str, str]) -> str:
