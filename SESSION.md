@@ -93,6 +93,14 @@ del area (el dominio no puede recibir el `job`).
 - **Smoke en V21 de la edicion offline**: `scripts/smoke/bloques_editar.py`
   (lo lanza el operario, sobre copia PRUEBA). Sin el, el camino de importar
   un bloque editado no esta probado contra TIA de verdad.
+- **Import de bloques con propiedades editadas**: el 2026-11-20 15:48 un lote
+  de 3 bloques (DB1_SYS renombrado a DB2_SYS, DB9999_REVISAR y FC2_MAIN)
+  fallo en el import con "CommitOnDispose"; el reintento con un solo bloque
+  fue bien. El CommitOnDispose es el sintoma: el motivo real esta en
+  `%TEMP%\zc_tia_scripting.log` (log nativo del SDK), que no se ha mirado.
+  Queda instrumentado (traceback del commit, ficheros importados, MLC que
+  toca cada bloque) para que la proxima iteracion diga la causa. Ver
+  `docs/PROBLEMAS.md`.
 - Lotes H (hallazgos 4 y 9) y J (hallazgo 10): APLAZADOS por decision del
   operario.
 - 5 funciones siguen por encima de 100 lineas (`generar_prevision` de procesos

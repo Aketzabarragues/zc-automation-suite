@@ -120,6 +120,28 @@ Aplica a `backend/zc_suite/simatic/sd/propiedades.py` (lectura y escritura) y
 a `backend/zc_suite/nucleo/funciones/bloques/aplicar.py` (el FB que ordena las
 fases).
 
+## El commit de la transaccion puede fallar por un error que no es del commit
+
+TIA puede fallar **por dentro** de una operacion (por ejemplo un import) sin
+lanzar en la llamada. La transaccion queda envenenada y el commit falla con:
+
+```
+OpennessAccessException: Error when calling method 'CommitOnDispose'...
+Commit of a Transaction is not allowed after an exception is thrown due to
+potential project data corruption
+```
+
+El `CommitOnDispose` es el **sintoma**. El motivo real lo escribe TIA en el
+**log nativo del SDK**, no en el log de la app:
+
+- El SDK escribe su log donde se le diga: `ts.set_logging(path=..., console=False)`
+  (`nucleo/tia/servicio.py::silenciar_log_nativo`). La app lo pone en
+  `%TEMP%\zc_tia_scripting.log`.
+- Ese fichero es el unico sitio donde se ve por que TIA rechazo algo.
+
+Aplica a `backend/zc_suite/nucleo/tia/transaccion.py` (que registra el fallo
+del commit con su traceback) y a cualquier import de bloques o de tablas.
+
 ## `pythonnet` no hace falta
 
 El `.pyd` de `siemens_tia_scripting` es autonomo: trae su propia integracion

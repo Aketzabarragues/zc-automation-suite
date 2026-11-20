@@ -24,6 +24,28 @@ vez de UPDATE, y falla con "an object with the name X already exists". El
 parametro no se pasa: es el camino que TIA entiende como "actualiza donde
 este".
 
+### El import falla con "CommitOnDispose" y no dice por que
+
+Si el commit de la transaccion falla con
+
+```
+OpennessAccessException: Error when calling method 'CommitOnDispose'...
+Commit of a Transaction is not allowed after an exception is thrown due to
+potential project data corruption
+```
+
+**el fallo real no es del commit**: TIA fallo por dentro al importar, sin
+lanzar en la llamada, y dejo la transaccion envenenada. El commit es el
+sintoma. Pasa con las tablas de tags cuando el XML se importa plano (TIA las
+crea en vez de actualizarlas) y con los bloques cuando TIA no puede
+reconciliar el par exportado.
+
+El motivo esta en el **log nativo del SDK**, no en el log de la app:
+`%TEMP%\zc_tia_scripting.log`. Ahi dice que rechazo TIA. Sin el, solo se
+sabe que el import fallo.
+
+Cuando el log de la app no da la causa, hay que mirar ese fichero.
+
 ### El formato de export falla
 
 El formato de export depende del objeto y de la version de TIA. Se consulta
