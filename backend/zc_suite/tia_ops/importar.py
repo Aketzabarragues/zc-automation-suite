@@ -18,11 +18,14 @@ No se porta ``import_tag_table``: no tiene ningun llamador.
 """
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
 from zc_suite.errores import OperacionError
 from zc_suite.tia_ops._resolver import buscar_plc
+
+logger = logging.getLogger(__name__)
 
 
 def importar_bloques(
@@ -53,6 +56,12 @@ def importar_bloques(
     objetivo = buscar_plc(portal, plc)
     carpeta = _preparar_origen(origen)
     rutas = _ficheros(carpeta)
+    logger.debug(
+        "Importando bloques desde '%s' (%d ficheros): %s",
+        carpeta,
+        len(rutas),
+        ", ".join(rutas),
+    )
     try:
         if carpeta_destino:
             objetivo.import_blocks(
@@ -66,6 +75,7 @@ def importar_bloques(
             f"No se pudo importar los bloques desde '{carpeta}': "
             f"{type(exc).__name__}: {exc}"
         ) from exc
+    logger.info("Importados %d bloques desde '%s'.", len(rutas), carpeta)
     return {
         "importado_de": str(carpeta),
         "carpeta_destino": carpeta_destino,

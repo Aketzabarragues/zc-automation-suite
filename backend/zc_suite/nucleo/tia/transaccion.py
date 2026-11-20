@@ -96,6 +96,16 @@ def transaccion(job: Job, texto: str) -> Iterator[None]:
         try:
             proyecto.end_transaction(rollback=False)
         except Exception as exc_commit:
+            # TIA puede fallar por dentro sin lanzar en la llamada: el commit
+            # es entonces el sintoma. Sin el traceback aqui, el log solo
+            # enseña el sintoma y se pierde la causa.
+            logger.error(
+                "Fallo del commit de la transaccion '%s': %s: %s",
+                texto,
+                type(exc_commit).__name__,
+                exc_commit,
+                exc_info=True,
+            )
             ok_rollback, rollback_txt = _revertir(proyecto, texto)
             if ok_rollback:
                 detalle = "No se confirmó nada: el rollback dejó el proyecto como estaba."
