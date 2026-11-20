@@ -2,48 +2,60 @@
 
 ## Objetivo actual
 
-Aplicadas las decisiones de `docs/AUDITORIA_CAPAS.md` (lotes A, C, B, D, E, K,
-F, G, I). La rama `rewrite/arquitectura-simple` esta pusheada; sin merge a
-`main`: **pendiente de aprobacion del operario**.
+Cerrada la edicion de los bloques del editor: `Name` y `Number` en linea (ya
+habia) y `Title`, `Comment`, `Author` y `Version` por la via offline de
+SimaticSD, que es el punto que quedaba del editor.
+
+Antes, los lotes A, C, B, D, E, K, F, G, I de `docs/AUDITORIA_CAPAS.md` ya
+estan aplicados. La rama `rewrite/arquitectura-simple` esta pusheada; sin merge
+a `main`: **pendiente de aprobacion del operario**.
 
 ## Cambios realizados
 
-17 commits en `rewrite/arquitectura-simple`, de `b96355c` a `71942e7`:
+10 commits de la edicion offline, de `dcee34f` a `6d455ba`:
 
-- Lote A (`0530e5e`): `DiffNMax`, `DiffTabla` y `disp_calcular_diff_n_max` a
-  `areas/alimentacion/diferencias.py` (raiz del area). `dispositivos/` deja de
-  ser importado por otros subdominios.
-- Lote C (`49e90c7`): 4 tests de frontera nuevos + 4 autocomprobaciones
-  (subdominios, `simatic`, `tia_ops`, SDK). 1057 -> 1065 tests.
-- Lote B (`8b73514`): el area emite su log y sus avisos desde `catalogo()`; el
-  nucleo ya no conoce `device_tabs` ni `nmax`. Textos identicos.
-- Lote D (`fa8a266`): excepcion de prefijo declarada.
-- Lote E (`d7327de`): glosario de verbos en `CONTRIBUTING.md`.
-- Lote K (`7066d18`): `docs/GLOSARIO.md` con 25 siglas.
-- Lote F (`6d2b944`): `preview_*` -> `prevision_*` en las rutas. URLs y carpeta
-  en disco intactas.
-- Lote G (`960c979`, `d3de710`): ingles residual en `simatic/`.
-- Lote I (`9577e2a`): el estado del config ya no fija `len(AREAS) == 1`.
-- Final (`c146dfa`): estado de cada hallazgo en `docs/AUDITORIA_CAPAS.md`.
-- UI (`c5e0587`, `e5d12c7`, `ee1338f`): el menu del area pone Entidades
-  antes que Procesos y el inicio del area gana la tarjeta de Entidades.
-  Divergencias anotadas en `docs/referencia_ui/REFERENCIA_UI.md`.
-- Agentes (`71942e7`): los cinco especialistas de area fijan el modelo local
-  `llama-local/qwen3.8-27b-mtp`.
+- `dcee34f` (`feat(simatic)`): `simatic/sd/propiedades.py`, que lee y escribe
+  las propiedades de cabecera del par `.s7dcl`/`.s7res` con edicion textual.
+- `8fea180` (`test(simatic)`): 33 casos y la fixture byte a byte nueva.
+- `650e340` (`feat(nucleo)`): carpetas `edicion` y `verificacion` del editor.
+- `37e7b7a` (`feat(nucleo)`): fase offline del trabajo de aplicar.
+- `afa3e02` (`feat(nucleo)`): la ruta rechaza las propiedades no editables.
+- `8cf6e9e` (`test(nucleo)`): 7 tests nuevos y los dobles de TIA ampliados.
+- `709ee6c` (`feat(frontend)`): los cuatro campos editables en la vista.
+- `67fdbd6`, `497cce2` (`docs`): mapa de FBs, contrato del SDK e indice.
+- `6d455ba` (`test(tia-ops)`): smoke de la edicion offline.
+
+Ademas, de la sesion anterior: los lotes A, C, B, D, E, K, F, G, I de
+`docs/AUDITORIA_CAPAS.md` (17 commits, de `b96355c` a `71942e7`), la UI del
+menu del area (`c5e0587`, `e5d12c7`, `ee1338f`) y los agentes de area con el
+modelo local `llama-local/qwen3.8-27b-mtp` (`71942e7`).
 
 ## Decisiones tecnicas
 
-- `catalogo(config, ruta_config=None)`: el area recibe la ruta del config como
-  parametro opcional, porque `app.config[CLAVE_CONFIG_EN_USO]` se asigna DESPUES
-  de `_montar_areas` y el area no puede leerla de `current_app.config` en el
-  arranque. Los textos salen identicos.
-- Los mensajes del area ahora se emiten ANTES del bloque `====` del log de
-  arranque (antes iban dentro). Textos y niveles identicos; el orden cambio y
-  se acepta.
-- Locales en ingles que se quedan en `simatic/`: los que reflejan tags XML
-  (`name_el`, `value_el`, `mlti`, `mlt`) o APIs externas (`buffer`, `tree`,
-  `match`, `pattern`).
-- `ALMACEN` y las demas piezas del contrato del area: sin cambios.
+- **Dos fases, dos transacciones.** `Name` y `Number` van con `set_property`
+  en una transaccion; las propiedades de cabecera no existen en el SDK, asi
+  que van por SimaticSD: compilar, exportar, editar en disco e importar en
+  **otra** transaccion. El nombre y el numero quedan confirmados en la
+  primera: si la segunda falla, el error lo dice.
+- **El import hace match UPDATE** por nombre: se llama sin `target_folder_path`
+  y la exportacion conserva la estructura de carpetas de TIA. Con la
+  exportacion plana el bloque acabaria en la raiz del PLC.
+- **La exportacion va por el nombre nuevo** (el bloque se renombra en linea
+  antes) y **solo de los bloques con cambios de cabecera**: un lote con 100
+  bloques y uno editado exporta e importa uno.
+- **`Title` y `Comment` son identificadores MLC**: el texto va en el `.s7res`.
+  Si la entrada existe, se reescribe; si no, se crea. `Author` y `Version` son
+  literales de la cabecera.
+- **La edicion del par es textual**: no se reserializa el YAML, para que el
+  resto del fichero quede byte a byte igual.
+- **La compilacion va fuera de la transaccion** y antes de exportar: si
+  compila con errores, se aborta antes de tocar nada.
+- La verificacion reexporta los bloques y compara los cuatro valores: TIA ya
+  fallo en silencio con `set_property`, no se fia del codigo de retorno.
+- La version de TIA decide si la fase offline existe: con V18 se rechaza el
+  cambio antes de empezar.
+- El `.s7dcl` exportado por TIA **lleva BOM**, igual que el `.s7res`: la regla
+  de encoding del repo estaba incompleta y ya esta corregida.
 
 ## Consola web sin colores: RESUELTO
 
@@ -78,6 +90,9 @@ del area (el dominio no puede recibir el `job`).
 
 ## Pendientes
 
+- **Smoke en V21 de la edicion offline**: `scripts/smoke/bloques_editar.py`
+  (lo lanza el operario, sobre copia PRUEBA). Sin el, el camino de importar
+  un bloque editado no esta probado contra TIA de verdad.
 - Lotes H (hallazgos 4 y 9) y J (hallazgo 10): APLAZADOS por decision del
   operario.
 - 5 funciones siguen por encima de 100 lineas (`generar_prevision` de procesos
@@ -92,5 +107,7 @@ del area (el dominio no puede recibir el `job`).
 
 ## Siguiente paso inmediato
 
-Esperar la aprobacion del operario para el merge a `main`. La rama esta
-pusheada en `origin/rewrite/arquitectura-simple`; `main` no se toca.
+Que el operario corra el smoke de la edicion offline en su maquina virtual con
+TIA V21, sobre una copia PRUEBA del proyecto. Despues, la aprobacion del
+operario para el merge a `main`. La rama esta pusheada en
+`origin/rewrite/arquitectura-simple`; `main` no se toca.
