@@ -280,25 +280,67 @@ def test_comentario_largo_sigue_en_una_sola_linea(tmp_path: Path) -> None:
 
 
 def test_insertar_cabecera_anade_el_atributo_falta(tmp_path: Path) -> None:
-    """Un bloque sin ``S7_Author`` (un OB): la insercion va al final de la
-    cabecera; el ultimo atributo anterior (``S7_Version``) pasa a llevar punto
-    y coma y la linea nueva va sin el. El ``.s7dcl`` sigue siendo valido para
-    ``leer_cabecera``."""
+    """Un bloque sin ``S7_Author`` (un OB): el atributo entra en el sitio que
+    le toca en el orden de TIA (el primero) y el ultimo anterior
+    (``S7_Version``) sigue sin punto y coma. El ``.s7dcl`` sigue siendo valido
+    para ``leer_cabecera``."""
     dcl, res = _par(tmp_path, "OB1_MAIN")
 
     editar_propiedades(dcl.parent, "OB1_MAIN", {"Author": "HCR"})
 
     cabecera = leer_cabecera(dcl)
     assert cabecera["S7_Author"] == "HCR"
-    # El punto y coma se mueve al atributo que era el ultimo (``S7_Version``);
-    # la linea nueva va sin el. (``read_text`` traduce los CRLF; bytes)
+    # El atributo nuevo entra el primero, como en la exportacion de TIA, y el
+    # que era el ultimo (``S7_Version``) sigue sin punto y coma.
     datos_dcl = dcl.read_bytes()
-    assert b'S7_Version := "0.1";\r\n    S7_Author := "HCR"\r\n}' in datos_dcl
+    assert b'{\r\n    S7_Author := "HCR";\r\n    S7_BlockTitle := "MLC_3ck";\r\n' in datos_dcl
+    assert b'S7_Version := "0.1"\r\n}' in datos_dcl
     # El resto de la cabecera no se toca.
     assert cabecera["S7_BlockTitle"] == "MLC_3ck"
     assert cabecera["S7_IECCheck"] == "TRUE"
     # El cambio no toca el .s7res: byte a byte el original.
     assert res.read_bytes() == (ORIGEN / "OB1_MAIN.s7res").read_bytes()
+
+
+def test_el_atributo_nuevo_entra_en_su_sitio(tmp_path: Path) -> None:
+    """Un DB sin ``S7_BlockComment`` (no todos los bloques lo traen): el
+    atributo entra entre ``S7_Author`` y ``S7_BlockNumber``, con punto y coma,
+    y el ``.s7res`` gana la entrada MLC del comentario."""
+    carpeta = tmp_path / "DB1_SYS"
+    carpeta.mkdir()
+    dcl = carpeta / "DB1_SYS.s7dcl"
+    res = carpeta / "DB1_SYS.s7res"
+    dcl.write_bytes(
+        b'\xef\xbb\xbf{\r\n'
+        b'    S7_Author := "ABH";\r\n'
+        b'    S7_BlockNumber := "1";\r\n'
+        b'    S7_BlockTitle := "MLC_4UZ";\r\n'
+        b'    S7_Version := "0.1"\r\n'
+        b'}\r\n'
+        b'DATA_BLOCK DB1_SYS\r\n'
+    )
+    res.write_bytes(
+        b'\xef\xbb\xbfMultiLingualTexts:\r\n'
+        b'  - id: MLC_4UZ\r\n'
+        b'    es-ES: Datos de sistema\r\n'
+    )
+
+    editar_propiedades(carpeta, "DB1_SYS", {"Comment": "Comentario nuevo del DB"})
+
+    datos_dcl = dcl.read_bytes()
+    assert (
+        b'    S7_Author := "ABH";\r\n'
+        b'    S7_BlockComment := "MLC_'
+    ) in datos_dcl
+    assert b'";\r\n    S7_BlockNumber := "1";\r\n' in datos_dcl
+    # El ultimo atributo sigue sin punto y coma.
+    assert b'S7_Version := "0.1"\r\n}' in datos_dcl
+    # La cabecera sigue siendo valida para el lector.
+    cabecera = leer_cabecera(dcl)
+    assert cabecera["S7_Author"] == "ABH"
+    assert cabecera["S7_BlockComment"].startswith("MLC_")
+    # Y el comentario se resuelve al texto pedido.
+    assert leer_propiedades(carpeta, "DB1_SYS")["Comment"] == "Comentario nuevo del DB"
 
 
 def test_reemplazar_cabecera_conserva_el_punto_y_coma(tmp_path: Path) -> None:

@@ -21,6 +21,10 @@ MLC nuevo con ``siguiente_id_mlc`` y se anade su entrada al ``.s7res``.
 Un valor vacio se escribe tal cual: la entrada MLC queda con texto vacio
 (creando un MLC nuevo si el bloque no traia el atributo); la entrada
 existente no se borra, porque otros bloques podrian referenciarla.
+
+Si el bloque no trae el atributo, se anade a la cabecera en el sitio que le
+toca en el orden que exporta TIA, y los puntos y coma se vuelven a poner
+(todos menos el ultimo atributo).
 """
 from __future__ import annotations
 
@@ -52,15 +56,18 @@ _CLAVES_CABECERA: dict[str, str] = {
 #: Las que viajan como identificador MLC resuelto en el ``.s7res``.
 _MLC = frozenset({"Title", "Comment"})
 
-# Atributos de cabecera en el orden que exporta TIA; para los que el bloque
-# no traiga, la insercion conserva este orden.
+# Atributos de cabecera en el orden que exporta TIA (alfabetico). Para los
+# que el bloque no traiga, la insercion conserva este orden.
 _ORDEN_CABECERA: tuple[str, ...] = (
     "S7_Author",
     "S7_BlockComment",
     "S7_BlockNumber",
     "S7_BlockTitle",
+    "S7_EditorMode",
     "S7_Family",
+    "S7_IECCheck",
     "S7_Optimized",
+    "S7_PreferredLanguage",
     "S7_StandardRetain",
     "S7_Version",
 )
@@ -68,7 +75,7 @@ _ORDEN_CABECERA: tuple[str, ...] = (
 # Linea de cabecera: indentacion, clave, valor entre comillas (escapados
 # incluidos) y el punto y coma que TIA omite en el ultimo atributo.
 _LINEA_CABECERA = re.compile(
-    r'^(?P<esp>\s*)\w+\s*:=\s*"(?P<valor>(?:[^"\\]|\\.)*)"\s*(?P<punto>;?)\s*$'
+    r'^(?P<esp>\s*)(?P<clave>\w+)\s*:=\s*"(?P<valor>(?:[^"\\]|\\.)*)"\s*(?P<punto>;?)\s*$'
 )
 
 
@@ -180,11 +187,12 @@ def _reemplazar_cabecera(texto_dcl: str, clave: str, valor: str) -> bool:
 
 
 def _insertar_cabecera(texto_dcl: str, clave: str, valor: str) -> str:
-    """Añade ``clave := "valor"`` al final de la cabecera.
+    """Añade ``clave := "valor"`` a la cabecera, en el orden de TIA.
 
-    Para bloques que no traen el atributo (un OB no trae ``S7_Author``). El
-    punto y coma se anade al ultimo atributo si no lo trae, y la nueva linea
-    va sin el, como el ultimo atributo de TIA.
+    Para bloques que no traen el atributo (un DB no trae ``S7_BlockComment``).
+    TIA exporta los atributos en orden alfabetico y deja sin punto y coma
+    solo el ultimo: al insertar uno nuevo se coloca en su sitio y se vuelven
+    a poner los puntos y coma, porque el que era el ultimo deja de serlo.
     """
     inicio = texto_dcl.find("{")
     if inicio < 0:
@@ -194,14 +202,43 @@ def _insertar_cabecera(texto_dcl: str, clave: str, valor: str) -> str:
         raise OperacionError("la cabecera del .s7dcl no esta cerrada")
     cuerpo = texto_dcl[inicio + 1 : fin]
     lineas = cuerpo.split("\n")
-    for indice in range(len(lineas) - 1, -1, -1):
-        if lineas[indice].strip():
+
+    atributos: list[tuple[int, str]] = []
+    for indice, linea in enumerate(lineas):
+        coincidencia = _LINEA_CABECERA.match(linea)
+        if coincidencia:
+            atributos.append((indice, coincidencia.group("clave")))
+    if not atributos:
+        raise OperacionError("la cabecera del .s7dcl no tiene atributos")
+
+    # La posicion: antes del primer atributo que, en el orden de TIA, va
+    # despues del que se anade. Los atributos que TIA exporta y aqui no se
+    # conocen (S7_EditorMode, S7_IECCheck) se dejan donde estan.
+    posicion = atributos[-1][0] + 1
+    orden = _ORDEN_CABECERA.index(clave) if clave in _ORDEN_CABECERA else len(_ORDEN_CABECERA)
+    for indice, nombre in atributos:
+        if nombre in _ORDEN_CABECERA and _ORDEN_CABECERA.index(nombre) > orden:
+            posicion = indice
             break
-    indentacion = lineas[indice][: len(lineas[indice]) - len(lineas[indice].lstrip())]
-    ultimo = lineas[indice]
-    if not ultimo.rstrip().endswith(";"):
-        lineas[indice] = ultimo.rstrip() + ";"
-    lineas.insert(indice + 1, f'{indentacion}{clave} := "{_escapar_valor(valor)}"')
+
+    referencia = atributos[0][0]
+    indentacion = lineas[referencia][: len(lineas[referencia]) - len(lineas[referencia].lstrip())]
+    lineas.insert(posicion, f'{indentacion}{clave} := "{_escapar_valor(valor)}"')
+
+    # Los puntos y coma: todos menos el ultimo atributo. Los que estaban
+    # antes de la posicion se quedan donde estaban; el nuevo entra en ella.
+    indices = sorted(
+        [indice + 1 if indice >= posicion else indice for indice, _ in atributos]
+        + [posicion]
+    )
+    for orden_atributo, indice in enumerate(indices):
+        base = lineas[indice].rstrip()
+        if base.endswith(";"):
+            base = base[:-1].rstrip()
+        if orden_atributo < len(indices) - 1:
+            base += ";"
+        lineas[indice] = base
+
     return texto_dcl[: inicio + 1] + "\n".join(lineas) + texto_dcl[fin:]
 
 
