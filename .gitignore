@@ -249,6 +249,8 @@ tailwindcss-extra.exe
 _borrar/
 # Cuarentena temporal con archivos movidos para borrado manual por el operario
 _trash_temp/
+# Pruebas locales con exportaciones reales de TIA (no se versionan)
+_prueba/
 # Artefactos del runtime de Mavis (plans de mavis-team, logs de orquestacion, etc.)
 .minimax/
 # Logs generados por el worker OT y el tray launcher en runtime
