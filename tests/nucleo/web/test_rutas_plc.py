@@ -275,3 +275,47 @@ def test_editar_con_cambios_vacios_responde_400(cliente: Any) -> None:
     )
 
     assert respuesta.status_code == 400
+
+
+def test_editar_con_propiedades_offline_responde_202(cliente: Any) -> None:
+    """Title, Comment, Author y Version son propiedades validas."""
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
+        json={
+            "cambios": {
+                "OB1_MAIN": {
+                    "Title": "El titulo",
+                    "Comment": "El comentario",
+                    "Author": "HCR",
+                    "Version": "2.0",
+                }
+            }
+        },
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 202
+
+
+def test_editar_con_propiedad_desconocida_responde_400(cliente: Any) -> None:
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
+        json={"cambios": {"OB1_MAIN": {"Color": "azul"}}},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400
+    assert "Color" in respuesta.get_json()["error"]
+
+
+def test_editar_con_propiedades_que_no_son_dict_responde_400(cliente: Any) -> None:
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
+        json={"cambios": {"OB1_MAIN": "OB1_NUEVO"}},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400

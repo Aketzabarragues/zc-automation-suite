@@ -16,7 +16,7 @@ from typing import Any
 
 from flask import Blueprint, Response, current_app, jsonify, request
 
-from zc_suite.nucleo.funciones.bloques.aplicar import aplicar
+from zc_suite.nucleo.funciones.bloques.aplicar import PROPIEDADES_CAMBIABLES, aplicar
 from zc_suite.nucleo.funciones.bloques.preparar import preparar
 from zc_suite.nucleo.funciones.plc.escanear import escanear
 from zc_suite.nucleo.funciones.plc.listar_plcs import listar_plcs
@@ -75,11 +75,29 @@ def preparar_bloques(plc: str) -> tuple[Response, int]:
 
 @rutas.post("/plcs/<plc>/bloques/editar")
 def editar_bloques(plc: str) -> tuple[Response, int]:
-    """Encola la aplicacion de los cambios de nombre y numero."""
+    """Encola la aplicacion de los cambios de los bloques: nombre, numero y
+    propiedades de cabecera (Title, Comment, Author, Version)."""
     datos = request.get_json(silent=True) or {}
     cambios = datos.get("cambios") or {}
     if not isinstance(cambios, dict) or not cambios:
         return jsonify({"error": "No hay cambios que aplicar."}), 400
+    if not all(isinstance(props, dict) for props in cambios.values()):
+        return jsonify({"error": "Cada bloque debe traer sus propiedades."}), 400
+    desconocidas = sorted(
+        clave
+        for props in cambios.values()
+        for clave in props
+        if clave not in PROPIEDADES_CAMBIABLES
+    )
+    if desconocidas:
+        return jsonify(
+            {
+                "error": (
+                    f"Propiedades no editables: {desconocidas}. "
+                    f"Editables: {sorted(PROPIEDADES_CAMBIABLES)}."
+                )
+            }
+        ), 400
     return lanzar(aplicar, plc=plc, cambios=cambios, sesion=_sesion())
 
 
