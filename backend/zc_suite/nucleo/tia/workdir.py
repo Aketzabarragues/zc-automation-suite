@@ -200,20 +200,37 @@ class Workdir:
 class WorkdirPreview:
     """Un workdir de **solo preview**.
 
-    Lo usa el editor de bloques: exporta en SimaticSD para leer el titulo y
-    el comentario del bloque, y no genera artefactos de sincronizacion.
+    Lo usa el editor de bloques: exporta en SimaticSD, sin generar artefactos
+    de sincronizacion. Tres carpetas hermanas:
+
+    - ``preview``: lo exportado para leer (preparar).
+    - ``edicion``: lo exportado para editarlo offline y reimportarlo
+      (aplicar).
+    - ``verificacion``: la reexportacion de comprobacion despues del import
+      (aplicar).
     """
 
     base: Path
 
     @property
     def preview(self) -> Path:
-        """La carpeta donde se dejan los ficheros exportados."""
+        """La carpeta donde se dejan los ficheros exportados para leer."""
         return self.base / "preview"
 
+    @property
+    def edicion(self) -> Path:
+        """Los bloques exportados para editarlos offline."""
+        return self.base / "edicion"
+
+    @property
+    def verificacion(self) -> Path:
+        """La reexportacion de comprobacion despues del import."""
+        return self.base / "verificacion"
+
     def crear(self) -> WorkdirPreview:
-        """Crea la carpeta. Devuelve el propio workdir."""
-        self.preview.mkdir(parents=True, exist_ok=True)
+        """Crea las carpetas. Devuelve el propio workdir."""
+        for carpeta in (self.preview, self.edicion, self.verificacion):
+            carpeta.mkdir(parents=True, exist_ok=True)
         return self
 
     def limpiar_preview(self) -> None:
@@ -225,6 +242,25 @@ class WorkdirPreview:
         """
         _borrar(self.preview)
         self.preview.mkdir(parents=True, exist_ok=True)
+
+    def limpiar_edicion(self) -> None:
+        """Borra la edicion y deja la carpeta vacia.
+
+        Se llama al **empezar** la fase offline: no puede quedar de una
+        ejecucion anterior ningun bloque exportado que luego se importaria
+        por error.
+        """
+        _borrar(self.edicion)
+        self.edicion.mkdir(parents=True, exist_ok=True)
+
+    def limpiar_verificacion(self) -> None:
+        """Borra la verificacion y deja la carpeta vacia.
+
+        Se llama al **empezar** la fase offline: la reexportacion de
+        comprobacion debe contener solo la de esta ejecucion.
+        """
+        _borrar(self.verificacion)
+        self.verificacion.mkdir(parents=True, exist_ok=True)
 
 
 def workdir(
