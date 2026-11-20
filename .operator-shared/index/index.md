@@ -70,9 +70,9 @@ read_if: "Antes de leer o modificar codigo del proyecto; para saber que modulo e
 - `tia/transaccion.py` — `transaccion(job, texto)`: start -> yield -> end, con rollback automatico.
 - `tia/errores.py` — `TIAError` y los errores propios de TIA.
 - `tia/eventos.py` — Bus SSE y handler de logging.
-- `tia/workdir.py` — Carpeta de trabajo `.build_cache/<area>/<contexto>/`.
+- `tia/workdir.py` — Carpeta de trabajo `.build_cache/<area>/<contexto>/`. La del editor de bloques (`WorkdirPreview`) tiene tres carpetas hermanas: `preview` (leer), `edicion` (editar offline) y `verificacion` (comprobar).
 - `funciones/plc/listar_plcs.py`, `funciones/plc/escanear.py` — Trabajos de listado y escaneo de PLCs.
-- `funciones/bloques/preparar.py`, `funciones/bloques/aplicar.py` — Trabajos de preparacion y aplicacion de bloques.
+- `funciones/bloques/preparar.py`, `funciones/bloques/aplicar.py` — Trabajos de preparacion y aplicacion de bloques. `aplicar` tiene dos fases: `Name`/`Number` en linea (una transaccion) y `Title`/`Comment`/`Author`/`Version` offline por SimaticSD (exportar, editar en disco, importar en otra transaccion; solo V21+).
 
 #### `backend/zc_suite/tia_ops/` — Operaciones contra el SDK de Siemens
 
@@ -90,7 +90,7 @@ Ningun objeto .NET sale de aqui: se devuelven `dict`, `list`, `str`, `int` y `bo
 
 - `ml/constantes_parser.py`, `ml/constantes_modificador.py` — Lectura y modificacion de constantes en SimaticML.
 - `ml/rutas_xml.py` — Rutas dentro del XML.
-- `sd/cabecera.py`, `sd/comentarios_array.py`, `sd/mlc.py` — Cabecera, array de comentarios y MLC de SimaticSD. Encoding: `.s7res` utf-8-sig, resto utf-8 sin BOM; saltos de linea CRLF fijos.
+- `sd/cabecera.py`, `sd/comentarios_array.py`, `sd/mlc.py`, `sd/propiedades.py` — Cabecera, array de comentarios, MLC y propiedades de bloque de SimaticSD. `propiedades.py` lee y escribe las propiedades de cabecera (`Title`, `Comment`, `Author`, `Version`) del par `.s7dcl`/`.s7res`, con edicion textual byte a byte. Encoding: `.s7dcl` y `.s7res` utf-8-sig (BOM), resto utf-8 sin BOM; saltos de linea CRLF fijos.
 
 #### `backend/zc_suite/areas/` — Logica de negocio por area
 

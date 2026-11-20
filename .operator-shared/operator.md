@@ -35,7 +35,8 @@ con PyInstaller.
    y la app nunca lee de `vendor/` en runtime.
 10. Cero `.pyd`/`.dll` en el arbol: se stagean en un temporal.
 11. TIA: `target_folder_path` no se pasa (ni `""`).
-12. Encoding: `.s7res` en `utf-8-sig` (BOM), el resto `utf-8` sin BOM.
+12. Encoding: `.s7dcl` y `.s7res` en `utf-8-sig` (BOM) y con CRLF; el resto
+    `utf-8` sin BOM.
 
 ## Contrato de ejecucion
 
