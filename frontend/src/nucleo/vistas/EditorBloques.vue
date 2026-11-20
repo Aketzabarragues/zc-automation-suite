@@ -2,12 +2,10 @@
 /**
  * Editor de bloques: elegir bloques y editar su nombre y su numero.
  *
- * El arbol sale del escaneo del PLC (la vista PLC). Los cambios se aplican
- * contra TIA Portal en una transaccion: o se aplican todos, o no se aplica
- * ninguno.
- *
- * Solo Name y Number son editables. Title, Comment, Author y Version se
- * leen de TIA pero no se pueden cambiar.
+ * El arbol sale del escaneo del PLC (la vista PLC). Name y Number se
+ * aplican contra TIA Portal en una transaccion; Title, Comment, Author y
+ * Version se aplican despues, en una segunda fase sobre el bloque exportado
+ * (SimaticSD), que necesita TIA Portal V21 o superior.
  */
 import { computed, ref } from "vue";
 import { usePlcStore } from "../stores/plc.js";
@@ -31,7 +29,7 @@ const error = ref("");
 /** Bloques preparados contra TIA. */
 const preparados = ref([]);
 
-/** Cambios pendientes: ``{nombre: {"Name": ..., "Number": ...}}``. */
+/** Cambios pendientes: ``{nombre: {Name?, Number?, Title?, Comment?, Author?, Version?}}``. */
 const pendientes = ref({});
 
 /** Nombres de los bloques marcados en el arbol. */
@@ -253,6 +251,28 @@ function limpiarSeleccion() {
 
 // ── los cambios ────────────────────────────────────────────────────────────
 
+/**
+ * Las clases de un campo de la tabla. Con TIA anterior a V21 no se puede
+ * editar el campo: se pinta con el aspecto de solo lectura.
+ *
+ * @param {boolean} mono si el campo va en tipografia monoespaciada.
+ */
+function clasesCampo(mono) {
+  const comun = "px-1 py-0.5 rounded w-full border border-line focus:outline-none focus:border-line-strong";
+  if (!edicionOfflineDisponible.value) {
+    return `${comun} bg-surface-sunken text-ink-muted cursor-not-allowed`;
+  }
+  return `${comun} ${mono ? "font-mono" : ""} bg-surface-raised text-ink`.trim();
+}
+
+/** El valor que trae TIA para un campo del bloque. */
+function valorOriginal(bloque, campo) {
+  if (campo === "Name") return bloque.nombre;
+  if (campo === "Number") return bloque.numero;
+  const claves = { Title: "title", Comment: "comment", Author: "author", Version: "version" };
+  return (bloque.extended || {})[claves[campo]] ?? "";
+}
+
 /** El valor de un campo: el pendiente si lo hay, si no el de TIA. */
 function valorPreparado(nombre, campo) {
   const bloque = preparados.value.find((item) => item.nombre === nombre);
@@ -261,16 +281,15 @@ function valorPreparado(nombre, campo) {
   if (pendiente && Object.prototype.hasOwnProperty.call(pendiente, campo)) {
     return pendiente[campo];
   }
-  if (campo === "Name") return bloque.nombre;
   if (campo === "Number") return bloque.numero === null || bloque.numero === undefined ? "" : bloque.numero;
-  return "";
+  return valorOriginal(bloque, campo) ?? "";
 }
 
 /** Guarda un cambio pendiente. Si vuelve al valor de TIA, se quita. */
 function guardarValor(nombre, campo, valor) {
   const bloque = preparados.value.find((item) => item.nombre === nombre);
   if (!bloque) return;
-  const original = campo === "Name" ? bloque.nombre : bloque.numero;
+  const original = valorOriginal(bloque, campo);
   const iguales =
     campo === "Number"
       ? Number(valor) === Number(original)
@@ -300,9 +319,31 @@ const cambios = computed(() => {
     const propias = {};
     if (Object.prototype.hasOwnProperty.call(campos, "Name")) propias.Name = campos.Name;
     if (Object.prototype.hasOwnProperty.call(campos, "Number")) propias.Number = campos.Number;
+    if (Object.prototype.hasOwnProperty.call(campos, "Title")) propias.Title = campos.Title;
+    if (Object.prototype.hasOwnProperty.call(campos, "Comment")) propias.Comment = campos.Comment;
+    if (Object.prototype.hasOwnProperty.call(campos, "Author")) propias.Author = campos.Author;
+    if (Object.prototype.hasOwnProperty.call(campos, "Version")) propias.Version = campos.Version;
     if (Object.keys(propias).length) salida[nombre] = propias;
   }
   return salida;
+});
+
+/**
+ * `true` si Title, Comment, Author y Version se pueden editar: la version
+ * de TIA no se conoce o es V21 o superior (la segunda fase trabaja sobre
+ * SimaticSD, que solo trae TIA V21).
+ */
+const edicionOfflineDisponible = computed(() => {
+  const version = tia.version_tia;
+  if (!version) return true;
+  const m = String(version).match(/\d+/);
+  return !m ? true : Number(m[0]) >= 21;
+});
+
+/** `true` si la version de TIA se conoce y es anterior a V21. */
+const notaVersionVisible = computed(() => {
+  const m = String(tia.version_tia).match(/\d+/);
+  return !!m && Number(m[0]) < 21;
 });
 
 // ── los trabajos ───────────────────────────────────────────────────────────
@@ -574,7 +615,7 @@ function etiquetaTipo(tipo) {
         <div v-if="modo === 'idle'" class="flex-1 min-h-0 flex flex-col">
           <div>
             <h3 class="text-sm font-bold text-ink">Edición de propiedades</h3>
-            <p class="text-xs text-ink-muted mt-1">Edición transaccional de Name / Number.</p>
+            <p class="text-xs text-ink-muted mt-1">Edición transaccional de las propiedades del bloque.</p>
           </div>
           <div
             class="flex-1 min-h-0 flex flex-col items-center justify-center border border-dashed border-line rounded bg-surface-sunken text-xs text-ink-muted gap-2 p-6 text-center"
@@ -613,12 +654,13 @@ function etiquetaTipo(tipo) {
           <div>
             <h3 class="text-sm font-bold text-ink">Edición de propiedades</h3>
             <p class="text-xs text-ink-muted mt-1">
-              <strong class="text-ink">Name</strong> y <strong class="text-ink">Number</strong> son
-              editables y se aplican contra TIA Portal.
+              <strong class="text-ink">Name</strong> y <strong class="text-ink">Number</strong> se aplican contra TIA Portal.
               <strong class="text-ink">Title</strong>, <strong class="text-ink">Comment</strong>,
               <strong class="text-ink">Author</strong> y
-              <strong class="text-ink">Version</strong> son solo lectura por ahora. El comentario
-              solo se puede leer del XML exportado (SimaticSD), que necesita TIA V21.
+              <strong class="text-ink">Version</strong> se aplican despues, en una segunda fase sobre el bloque exportado (SimaticSD).
+            </p>
+            <p v-if="notaVersionVisible" class="text-xs text-ink-muted mt-1" data-testid="editor-nota-version">
+              Editar Title, Comment, Author y Version necesita TIA Portal V21 o superior.
             </p>
             <p
               v-if="aplicando"
@@ -673,41 +715,41 @@ function etiquetaTipo(tipo) {
                   <td class="px-2 py-1">
                     <input
                       type="text"
-                      :value="bloque.extended.title || ''"
-                      disabled
-                      title="Title: solo lectura"
-                      class="font-mono px-1 py-0.5 rounded w-full border border-line bg-surface-sunken text-ink-muted cursor-not-allowed"
+                      :value="valorPreparado(bloque.nombre, 'Title')"
+                      :disabled="aplicando || !edicionOfflineDisponible"
+                      :class="clasesCampo(true)"
                       :data-testid="'editor-titulo-' + bloque.nombre"
+                      @input="guardarValor(bloque.nombre, 'Title', $event.target.value)"
                     />
                   </td>
                   <td class="px-2 py-1">
                     <textarea
-                      :value="bloque.extended.comment || ''"
-                      readonly
-                      title="Comment: solo lectura. Solo se puede leer del XML exportado (SimaticSD, V21+)."
+                      :value="valorPreparado(bloque.nombre, 'Comment')"
+                      :disabled="aplicando || !edicionOfflineDisponible"
                       style="min-height: 24px; min-width: 160px;"
-                      class="font-mono px-1 py-0.5 rounded w-full border border-line bg-surface-sunken text-ink-muted"
+                      :class="clasesCampo(true)"
                       :data-testid="'editor-comentario-' + bloque.nombre"
+                      @input="guardarValor(bloque.nombre, 'Comment', $event.target.value)"
                     ></textarea>
                   </td>
                   <td class="px-2 py-1">
                     <input
                       type="text"
-                      :value="bloque.extended.author || ''"
-                      disabled
-                      title="Author: solo lectura"
-                      class="px-1 py-0.5 rounded w-full border border-line bg-surface-sunken text-ink-muted cursor-not-allowed"
+                      :value="valorPreparado(bloque.nombre, 'Author')"
+                      :disabled="aplicando || !edicionOfflineDisponible"
+                      :class="clasesCampo(false)"
                       :data-testid="'editor-autor-' + bloque.nombre"
+                      @input="guardarValor(bloque.nombre, 'Author', $event.target.value)"
                     />
                   </td>
                   <td class="px-2 py-1">
                     <input
                       type="text"
-                      :value="bloque.extended.version || ''"
-                      disabled
-                      title="Version: solo lectura"
-                      class="font-mono px-1 py-0.5 rounded w-full border border-line bg-surface-sunken text-ink-muted cursor-not-allowed"
+                      :value="valorPreparado(bloque.nombre, 'Version')"
+                      :disabled="aplicando || !edicionOfflineDisponible"
+                      :class="clasesCampo(true)"
                       :data-testid="'editor-version-' + bloque.nombre"
+                      @input="guardarValor(bloque.nombre, 'Version', $event.target.value)"
                     />
                   </td>
                 </tr>

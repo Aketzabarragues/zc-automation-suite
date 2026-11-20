@@ -14,6 +14,7 @@ const BLOQUES = [
     ruta: "",
     extended: {
       title: "Principal",
+      comment: "Ciclo principal",
       author: "Aketza",
       version: "1.0",
       programming_language: null,
@@ -22,16 +23,30 @@ const BLOQUES = [
   },
 ];
 
-function montar() {
+function montar(versionTia) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const tia = useTiaStore();
-  tia.aplicar({ conectado: true });
+  tia.aplicar({ conectado: true, version_tia: versionTia || "" });
   const plc = usePlcStore();
   plc.seleccionado = "ZC_PLC_STD";
   plc.bloques = BLOQUES;
   const wrapper = mount(EditorBloques, { global: { plugins: [pinia] } });
   return { wrapper, trabajos: useTrabajosStore() };
+}
+
+/** Abre la tabla de propiedades con el bloque de ejemplo preparado. */
+async function abrirTabla({ wrapper, trabajos }) {
+  await wrapper.find('[data-testid="editor-arbol"] input[type="checkbox"]').trigger("change");
+  await wrapper.find('[data-testid="editor-editar"]').trigger("click");
+  trabajos.aplicar({
+    type: "job",
+    job: "j1",
+    estado: "ok",
+    resultado: { bloques: BLOQUES },
+    error: null,
+  });
+  await flushPromises();
 }
 
 describe("EditorBloques", () => {
@@ -149,5 +164,84 @@ describe("EditorBloques", () => {
     expect(wrapper.find('[data-testid="editor-arbol"]').classes()).toContain(
       "pointer-events-none",
     );
+  });
+
+  it("con TIA V21 los campos offline son editables y muestran el valor de TIA", async () => {
+    const { wrapper, trabajos } = montar("V21.0");
+    await abrirTabla({ wrapper, trabajos });
+
+    const titulo = wrapper.find('[data-testid="editor-titulo-OB1_MAIN"]');
+    const comentario = wrapper.find('[data-testid="editor-comentario-OB1_MAIN"]');
+    const autor = wrapper.find('[data-testid="editor-autor-OB1_MAIN"]');
+    const version = wrapper.find('[data-testid="editor-version-OB1_MAIN"]');
+    for (const campo of [titulo, comentario, autor, version]) {
+      expect(campo.exists()).toBe(true);
+      expect(campo.attributes("disabled")).toBeUndefined();
+      expect(campo.classes()).not.toContain("bg-surface-sunken");
+    }
+    expect(titulo.element.value).toBe("Principal");
+    expect(comentario.element.value).toBe("Ciclo principal");
+    expect(autor.element.value).toBe("Aketza");
+    expect(version.element.value).toBe("1.0");
+    expect(wrapper.find('[data-testid="editor-nota-version"]').exists()).toBe(false);
+  });
+
+  it("escribir un campo lo marca pendiente y volver al valor original lo quita", async () => {
+    const { wrapper, trabajos } = montar("V21.0");
+    await abrirTabla({ wrapper, trabajos });
+
+    const campo = wrapper.find('[data-testid="editor-titulo-OB1_MAIN"]');
+    await campo.setValue("Renombrado");
+    await flushPromises();
+    expect(campo.element.value).toBe("Renombrado");
+    const aplicar = wrapper.find('[data-testid="editor-aplicar-cambios"]');
+    expect(aplicar.attributes("disabled")).toBeUndefined();
+    expect(aplicar.text()).toContain("1");
+
+    await campo.setValue("Principal");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="editor-aplicar-cambios"]').attributes("disabled")).toBeDefined();
+  });
+
+  it("con TIA V18 los campos offline quedan en solo lectura y aparece la nota", async () => {
+    const { wrapper, trabajos } = montar("V18.0");
+    await abrirTabla({ wrapper, trabajos });
+
+    for (const testid of [
+      "editor-titulo-OB1_MAIN",
+      "editor-comentario-OB1_MAIN",
+      "editor-autor-OB1_MAIN",
+      "editor-version-OB1_MAIN",
+    ]) {
+      const campo = wrapper.find(`[data-testid="${testid}"]`);
+      expect(campo.attributes("disabled")).toBeDefined();
+      expect(campo.classes()).toContain("bg-surface-sunken");
+      expect(campo.classes()).toContain("cursor-not-allowed");
+    }
+    expect(wrapper.find('[data-testid="editor-nota-version"]').exists()).toBe(true);
+  });
+
+  it("el payload de editarBloques lleva los campos offline editados", async () => {
+    const { wrapper, trabajos } = montar("V21.0");
+    await abrirTabla({ wrapper, trabajos });
+
+    await wrapper.find('[data-testid="editor-titulo-OB1_MAIN"]').setValue("T2");
+    await wrapper.find('[data-testid="editor-comentario-OB1_MAIN"]').setValue("C2");
+    await wrapper.find('[data-testid="editor-autor-OB1_MAIN"]').setValue("A2");
+    await wrapper.find('[data-testid="editor-version-OB1_MAIN"]').setValue("2.0");
+    await flushPromises();
+    await wrapper.find('[data-testid="editor-aplicar-cambios"]').trigger("click");
+    await flushPromises();
+    trabajos.aplicar({ type: "job", job: "j1", estado: "ok", resultado: {}, error: null });
+    await flushPromises();
+
+    const editarLlamadas = global.fetch.mock.calls.filter((llamada) =>
+      String(llamada[0]).includes("editar"),
+    );
+    expect(editarLlamadas.length).toBe(1);
+    const payload = JSON.parse(editarLlamadas[0][1].body);
+    expect(payload.cambios).toEqual({
+      OB1_MAIN: { Title: "T2", Comment: "C2", Author: "A2", Version: "2.0" },
+    });
   });
 });
