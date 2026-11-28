@@ -222,9 +222,12 @@ Cifra del repo al cierre de la tanda 2: **1056** tests de backend
 
 Quedan pendientes solo:
 
-- **Lote 14**: fusionar las parejas previsualizar/aplicar.
 - Smoke en V21 de las fases 4.4, 4.5 y 4.6.
 - Empaquetado del `.exe`.
+
+El Lote 14 (fusionar las parejas previsualizar/aplicar) queda superado: la
+norma del Lote 11 ya exige que prevision y aplicacion sean FBs distintos y el
+codigo tiene las parejas separadas (ver `docs/AUDITORIA_CAPAS.md`).
 
 Abierto antes de las tandas, sin mover:
 
