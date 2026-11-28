@@ -51,7 +51,6 @@ def preparar(job: Job, plc: str, nombres: list[str]) -> dict[str, Any]:
         # no contaminan este.
         editor = workdir_editor_bloques()
         editor.limpiar_preview()
-        editor.preview.mkdir(parents=True, exist_ok=True)
         paso["detail"] = f"{len(nombres)} bloques"
 
     with job.paso("leer") as paso:
