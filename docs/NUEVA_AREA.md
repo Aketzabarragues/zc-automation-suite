@@ -12,6 +12,7 @@ Crea `backend/zc_suite/areas/<id>/__init__.py`. El contrato son diez cosas:
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from flask import Blueprint
@@ -20,10 +21,10 @@ ID = "mi_area"
 NOMBRE = "Mi Area"
 ALMACEN = ...  # la cache del Excel maestro del area, en la memoria del backend
 
-rutas = Blueprint("mi_area", __name__, url_prefix="/api/mi_area")
+rutas = Blueprint(f"area_{ID}", __name__, url_prefix=f"/api/v1/areas/{ID}")
 
 
-def catalogo(config: Any) -> dict[str, Any]:
+def catalogo(config: dict[str, Any], ruta_config: Path | None = None) -> dict[str, Any]:
     """Datos del area que la SPA consume: columnas, tipos, tablas."""
     return {"dominios": []}
 
@@ -57,7 +58,9 @@ def valida_config(config: Any) -> str | None:
   ruta del frontend.
 - `NOMBRE` es lo que ve el operario en el menu.
 - `rutas` es un `Blueprint` de Flask. El shell es Flask, no FastAPI.
-- `catalogo(config)` y `defaults(config)` reciben la config ya validada.
+- `catalogo(config, ruta_config=None)` y `defaults(config)` reciben la config ya
+  validada. `catalogo` recibe ademas `ruta_config`, la ruta del config en uso,
+  para avisar cuando el catalogo sale vacio.
 - `al_arrancar(config)` se llama al montar la app, con la seccion del area.
 - `al_recargar_config(config)` se llama cuando el operario cambia un ajuste
   desde la web (p. ej. la carpeta de plantillas): aplica la seccion nueva del
@@ -157,15 +160,21 @@ Crea `frontend/src/areas/<id>/index.js`:
 export default {
   id: "mi_area",
   nombre: "Mi Area",
-  rutas: [
-    { path: "/mi-area", vista: () => import("./vistas/MiArea.vue"), menu: "Mi Area" },
-  ],
-  menu: [{ etiqueta: "Mi Area", ruta: "/mi-area" }],
+  descripcion: "Que hace el area, en una frase.",
+  icono: "📁",
+  /** Prefijo de las rutas del area en el backend. */
+  rutas: "/api/v1/areas/mi_area",
+  menu: [{ clave: "inicio", etiqueta: "Inicio", icono: "🏠", vista: "Inicio.vue" }],
 };
 ```
 
-El shell las recoge con `import.meta.glob`. El shell no importa vistas de
-area de forma directa.
+`rutas` es el prefijo HTTP del area en el backend, no un array de rutas de
+Vue. `menu` son las entradas del menu del area: cada una apunta a una vista
+por su nombre de fichero, en `vistas/` del area, sin subcarpetas.
+
+El shell las recoge con `import.meta.glob("./*/index.js")` y
+`import.meta.glob("./*/vistas/*.vue")`. El shell no importa vistas de area de
+forma directa.
 
 ## 6. Tests
 
