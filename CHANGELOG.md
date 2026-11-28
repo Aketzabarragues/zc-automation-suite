@@ -12,6 +12,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Changed
 
+- 2026-11-28 — `docs/NUEVA_AREA.md` refleja la firma real de `catalogo` (con `ruta_config`), el prefijo real `/api/v1/areas/<id>` y el formato real de `frontend/src/areas/<id>/index.js`. El mensaje del editor de bloques ya no dice "transacción atómica": un lote que mezcla Name/Number con Title/Comment/Author/Version abre dos transacciones. El Lote 14 (fusionar las parejas previsualizar/aplicar) queda superado. Hay CI en GitHub Actions con ruff y pytest, y con vitest y build del frontend.
 - 2026-11-19 — Menú del área de alimentación: Entidades va antes que Procesos. El inicio del área añade la tarjeta de Entidades, que en `main` no tenía.
 - 2026-11-17 — Dispositivos, Entidades y Procesos usan el módulo común; el resultado `compilacion` de los tres sync pasa a detalle string y Crear conserva el shape `{ok, error, detalle}`.
 - 2026-11-17 — Los cuatro FB se dividen en pasos y helpers con responsabilidad única; ninguna función de los cuatro ficheros supera 100 líneas.
