@@ -668,7 +668,7 @@ function etiquetaTipo(tipo) {
               data-testid="editor-aplicando"
             >
               <span class="inline-block animate-spin mr-1">↻</span>
-              Aplicando cambios en TIA Portal (transacción atómica, puede tardar minutos)…
+              Aplicando cambios en TIA Portal (puede tardar minutos)…
             </p>
           </div>
 
