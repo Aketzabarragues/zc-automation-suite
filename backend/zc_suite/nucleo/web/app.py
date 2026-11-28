@@ -124,10 +124,10 @@ def stream_eventos(bus_eventos: BusEventos, timeout: float = TIMEOUT_SSE) -> Ite
     iterar: si no, se perderian los eventos que lleguen entre la peticion y
     el primer ``next``.
     """
-    return _stream_susripcion(bus_eventos.suscribir(), timeout)
+    return _stream_suscripcion(bus_eventos.suscribir(), timeout)
 
 
-def _stream_susripcion(suscriptor: Suscripcion, timeout: float) -> Iterator[str]:
+def _stream_suscripcion(suscriptor: Suscripcion, timeout: float) -> Iterator[str]:
     """Cuerpo del stream a partir de una suscripcion ya abierta."""
     try:
         while True:
