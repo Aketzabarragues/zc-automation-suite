@@ -2,52 +2,78 @@
 
 ## Objetivo actual
 
-Fase de migracion de controles nativos a primitivos shadcn-vue
-(`frontend/src/components/ui/`) con cambio visual minimo. Rama
-`feature/ui-shadcn-tokens`, solo `frontend/`.
+La fase de shadcn-vue y tokens de color esta **cerrada** en la rama
+`feature/ui-shadcn-tokens`: tokens de color como unica fuente, los 13
+primitivos de `frontend/src/components/ui/` instalados y mapeados a tokens,
+los controles migrados, los dos guards verdes. Falta la revision en vivo del
+operario y el merge a `main`.
 
 Diseno aprobado: `/root/proyectos/_informes/06_variantes.md`.
 Inventario: `/root/proyectos/_informes/02_controles.md`.
 
-## Cambios realizados (tandas cerradas)
+## Cambios realizados (commits de la rama, de `8fb4115` a `1999a96`)
 
-- Botones de Plc y ConsolaLogs: `59ee311`.
-- Botones de EditorBloques y FaceplateProgreso: `5ae08e8`.
-- Botones de Dispositivos, Entidades e Inicio: `b7aae5b`.
-- Botones de CrearProceso y ComentariosProceso: `a820fc6`.
-- DefinicionProgramacion y Procesos (botones + Label): `2405f7f`.
-  Verificacion antes del commit: `npm test` 21/21 ficheros, 262/262 tests;
-  `npm run build` verde (742 modulos).
+Tokens como unica fuente de color:
+
+- `8fb4115` — crear `tokens.css` y migrar los 4 aliases de paleta
+- `4bc7f64` — migrar EditorBloques y Plc
+- `f9ca342` — migrar los componentes del nucleo
+- `e752cc0` — migrar Dispositivos, Entidades y Procesos
+- `cac3b82` — migrar CrearProceso, DefinicionProgramacion, ComentariosProceso y los stores
+- `e3d68e1` — guard de tokens de color
+
+Base de shadcn-vue:
+
+- `d5f1ccc` — preparar la base (deps, alias `@`, `components.json`, `cn()`)
+- `442f940` — mapear los primitivos a los tokens (`@theme inline` en `style.css`)
+- `e9dd7d8` — documentar la base y la regla del acento
+- `3aa58d1` — instalar los 13 primitivos
+- `eeda6bd` — listar los primitivos y el comando real en `docs/componentes-ui.md`
+
+Migracion de controles:
+
+- `106c8f6` — DialogoConfirmacion sobre el primitivo `alert-dialog`
+- `59ee311` — botones de accion de Plc y ConsolaLogs
+- `5ae08e8` — botones de EditorBloques y FaceplateProgreso
+- `b7aae5b` — botones de Dispositivos, Entidades e Inicio
+- `a820fc6` — botones de CrearProceso y ComentariosProceso
+- `2405f7f` — botones + labels de DefinicionProgramacion y Procesos
+- `2d64ebc` — labels restantes y el input de ruta de CrearProceso
+- `22ca619` — registro de sesion intermedio
+- `1999a96` — guard de controles nativos
 
 ## Decisiones tecnicas
 
-- Alto igualado con `h-N` segun tabla de tamanos: `sm` -> `h-7` (28px),
-  `lg` -> `h-11 px-6` (44px); el primitivo trae `h-9` fijo.
-- El par de anillos de foco se porta solo a botones que ya lo traian;
-  el resto conserva `focus-visible:ring-3` del primitivo.
-- `type="button"` explicito SIEMPRE en botones.
-- Se conserva `data-testid`, `@click`, `:disabled`, texto, `v-if`/`v-for`,
-  slots y posicion DOM.
-- Tablas y pestanas NO se tocan.
-- Quedados nativos a proposito: `input type="file"`
-  (DefinicionProgramacion, E9), las 3 pestanas de DefinicionProgramacion,
-  el `select` de Procesos (seccion 5.2, cambia el contrato
-  `@change`/`$event.target.value`) y las tarjetas de modo de Procesos
-  (E1, contenido multilinea apilado).
-
-## Pendientes (fuera de la tanda 5; no tocar)
-
-1. Labels restantes (seccion 5.4): `EditorBloques.vue:525` y
-   `CrearProceso.vue:267,332`. El de `:267` lleva
-   `for="crear-ruta-input"`: conservarlo al migrar.
-2. El unico `Input` migrable (5.1): `CrearProceso.vue` (input ruta,
-   `v-model="rutaEdicion"`, lineas ~270-280), con class de correccion
-   `bg-surface-raised border border-line rounded px-2 py-1 text-xs
-   font-mono h-auto focus:border-accent focus-visible:ring-0`
-   (R26: anular el `ring-3` del primitivo).
+- **Tabla de alturas**: el primitivo trae `h-9` fijo en su tamaño `default`
+  (`sm` -> `h-8`, `lg` -> `h-10`); se fuerza por la prop `class`, que manda
+  en `cn()`: `h-7` (28px) para los pequenos, `h-11 px-6` (44px) para los de
+  accion.
+- **Anillos de foco**: el par de anillos de foco se porta solo a botones que
+  ya lo traian; el resto conserva `focus-visible:ring-3` del primitivo.
+- **`type="button"` explicito SIEMPRE** en botones: el primitivo no lo pone y
+  sin el un boton dentro de un `<form>` haria submit.
+- **`variant="default"` es el boton de "peligro" de zc**: el azul de marca
+  que escribe en TIA. La variante `destructive` no se usa: su
+  `--color-destructive` esta mapeado a `--color-peligro-fondo`, un rojo
+  palido inservible como boton.
+- **Regla del acento**: en zc `accent` es el azul de marca; shadcn lo usa
+  para el hover suave. En `components/ui/` se usa `bg-accent-subtle` en vez
+  de `bg-accent` y `text-ink` en vez de `text-accent-foreground`; no se
+  redefinen `--color-accent` ni `--color-accent-foreground` en el mapeo.
+- **Pestanas y tablas no migradas**: el primitivo `tabs` decide el montaje
+  del contenido y estira los triggers a `flex-1` (cambio de comportamiento y
+  de layout); el primitivo `table` envuelve en `overflow-auto` (doble
+  scroll: rompe el `thead sticky`) y fija el padding a `p-2`. Los selects
+  tambien se quedan: el `Select` de shadcn es otro widget (boton + lista en
+  portal con check) y el contrato `@change`/`$event.target.value` habria que
+  reescribirlo.
+- Se conserva en la migracion `data-testid`, `v-model`, eventos, textos,
+  `v-if`/`v-for`, slots y posicion DOM.
 
 ## Siguiente paso inmediato
 
-Abrir la tanda 6 con los items 1 y 2 de Pendientes (mismos criterios que
-la tanda 5). La rama queda en `2405f7f` con arbol limpio salvo
-`docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
+- Revision en vivo del operario sobre la rama; el smoke contra un proyecto
+  de TIA de PRUEBA lo corre el operario (nunca contra produccion).
+- Merge a `main` cuando el operario apruebe.
+- La rama queda en `1999a96`; el arbol esta limpio salvo
+  `docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
