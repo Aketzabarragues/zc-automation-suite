@@ -1,0 +1,100 @@
+/* Tokens de color del tema "Industrial Claro".
+ *
+ * Unica fuente de verdad: ningun componente usa clases de paleta cruda
+ * (red-600, amber-100, white...) ni literales de color. Si hace falta un
+ * color nuevo, se anade aqui como token semantico.
+ *
+ * Formato: hex u oklch. Nunca canales RGB sueltos (rgb(0 52 102)); para
+ * los colores con alfa se usa oklch(100% 0 0 / <alfa>).
+ */
+
+/* ── Superficies ─────────────────────────────────────────────────────── */
+@theme {
+  --color-surface: #f3f4f6;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #e5e7eb;
+}
+
+/* ── Bordes ──────────────────────────────────────────────────────────── */
+@theme {
+  --color-line: #d1d5db;
+  --color-line-strong: #9ca3af;
+}
+
+/* ── Texto ───────────────────────────────────────────────────────────── */
+@theme {
+  --color-ink: #1f2937;
+  --color-ink-muted: #6b7280;
+  --color-ink-inverse: #ffffff;
+}
+
+/* ── Marca / acento (azul marino Siemens) ───────────────────────────── */
+@theme {
+  --color-accent: #003466;
+  --color-accent-hover: #00284f;
+  --color-accent-subtle: #e6edf5;
+  --color-accent-bright: #4d8fd1;
+}
+
+/* ── Capa shell (sidebar/topbar corporativos sobre fondo navy) ───────── */
+@theme {
+  --color-shell: #00205b;
+  --color-shell-deep: #001540;
+  --color-on-shell: #ffffff;
+  --color-on-shell-muted: #93b5e3;
+  --color-on-shell-faint: #5a7fbb;
+  --color-shell-hover: oklch(100% 0 0 / 0.05);
+  --color-shell-active: oklch(100% 0 0 / 0.1);
+  --color-shell-border: #001540;
+  --color-shell-divider: oklch(100% 0 0 / 0.3);
+  --color-shell-line: oklch(100% 0 0 / 0.2);
+}
+
+/* ── Estados ─────────────────────────────────────────────────────────── */
+@theme {
+  /* ok: confirmado, conectado, activo */
+  --color-ok-fondo: oklch(98.2% 0.018 155.826);
+  --color-ok-texto: oklch(52.7% 0.154 150.069);
+  --color-ok-borde: oklch(72.3% 0.219 149.579);
+  --color-ok-punto: oklch(62.7% 0.194 149.214);
+
+  /* aviso: pendiente, renombrar, precondiciones no cumplidas */
+  --color-aviso-fondo: oklch(96.2% 0.059 95.617);
+  --color-aviso-texto: oklch(55.5% 0.163 48.998);
+  --color-aviso-borde: oklch(87.9% 0.169 91.605);
+  --color-aviso-punto: oklch(66.6% 0.179 58.318);
+
+  /* peligro: error, eliminar, colision, config incompatible */
+  --color-peligro-fondo: oklch(97.1% 0.013 17.38);
+  --color-peligro-texto: oklch(50.5% 0.213 27.518);
+  --color-peligro-borde: oklch(57.7% 0.245 27.325);
+  --color-peligro-punto: oklch(57.7% 0.245 27.325);
+
+  /* info: alias semantico del azul de sistema (sin usos todavia) */
+  --color-info-fondo: #e6edf5;
+  --color-info-texto: #003466;
+  --color-info-borde: #4d8fd1;
+  --color-info-punto: #4d8fd1;
+}
+
+/* ── Tipos de bloque de TIA Portal ──────────────────────────────────────
+ *
+ * En `@theme static` a proposito: estos tokens se leen desde JS inline
+ * (estiloTipo() en EditorBloques.vue) y ninguna utilidad de Tailwind los
+ * referencia. En un `@theme` normal Tailwind los descartaria del bundle
+ * y la pastilla de tipo se quedaria sin color.
+ */
+@theme static {
+  --color-bloque-ob-fondo: #be1ef7;
+  --color-bloque-ob-texto: #ffffff;
+  --color-bloque-db-fondo: #3f50eb;
+  --color-bloque-db-texto: #ffffff;
+  --color-bloque-fb-fondo: #139af1;
+  --color-bloque-fb-texto: #ffffff;
+  --color-bloque-fc-fondo: #22b820;
+  --color-bloque-fc-texto: #ffffff;
+  --color-bloque-udt-fondo: #e0edf3;
+  --color-bloque-udt-texto: #283246;
+  --color-bloque-defecto-fondo: #b4b4b4;
+  --color-bloque-defecto-texto: #ffffff;
+}

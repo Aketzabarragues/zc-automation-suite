@@ -196,7 +196,7 @@ onMounted(() => {
             :class="[
               'w-full flex items-center justify-between gap-4 p-4 rounded-xl border shadow-sm transition-all duration-200 group text-left',
               disponible.nombre === plc.seleccionado
-                ? 'border-green-500 bg-green-50 ring-1 ring-green-500'
+                ? 'border-ok-borde bg-green-50 ring-1 ring-ok-borde'
                 : 'border-line bg-surface-sunken hover:border-accent hover:bg-accent-subtle',
             ]"
             @click="plc.seleccionar(disponible.nombre)"
@@ -206,7 +206,7 @@ onMounted(() => {
                 :class="[
                   'w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 transition-colors',
                   disponible.nombre === plc.seleccionado
-                    ? 'bg-green-500 text-white'
+                    ? 'bg-ok-punto text-ink-inverse'
                     : 'bg-surface-raised text-ink-muted group-hover:bg-accent-subtle group-hover:text-accent',
                 ]"
               >

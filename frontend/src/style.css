@@ -1,41 +1,7 @@
 @import "tailwindcss";
+@import "./assets/tokens.css";
 
-/* Tokens semanticos del tema "Industrial Claro". */
+/* No es un token de color: se queda aqui, fuera de tokens.css. */
 @theme {
-  /* Superficies */
-  --color-surface: #f3f4f6;
-  --color-surface-raised: #ffffff;
-  --color-surface-sunken: #e5e7eb;
-
-  /* Bordes */
-  --color-line: #d1d5db;
-  --color-line-strong: #9ca3af;
-
-  /* Texto */
-  --color-ink: #1f2937;
-  --color-ink-muted: #6b7280;
-  --color-ink-inverse: #ffffff;
-
-  /* Acento (azul marino Siemens) */
-  --color-accent: rgb(0 52 102);
-  --color-accent-hover: rgb(0 40 79);
-  --color-accent-subtle: rgb(230 237 245);
-
-  /* Colores de estado */
-  --color-green-500: oklch(72.3% 0.219 149.579);
-  --color-amber-500: oklch(76.9% 0.188 70.08);
-  --color-gray-400: oklch(70.7% 0.022 261.325);
-  --color-red-500: oklch(63.7% 0.237 25.331);
   --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-
-  /* Capa shell (sidebar/topbar corporativos sobre fondo navy) */
-  --color-shell: #00205b;
-  --color-shell-deep: #001540;
-  --color-on-shell: #ffffff;
-  --color-on-shell-muted: #93b5e3;
-  --color-on-shell-faint: #5a7fbb;
-  --color-shell-hover: rgb(255 255 255 / 0.05);
-  --color-shell-active: rgb(255 255 255 / 0.1);
-  --color-shell-border: #001540;
-  --color-accent-bright: #4d8fd1;
 }

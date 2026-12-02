@@ -253,7 +253,7 @@ onMounted(() => {
     <!-- ── AVISOS ─────────────────────────────────────────────────────── -->
     <div
       v-if="excel.avisos.length"
-      class="bg-surface-raised border border-amber-500 rounded p-3 text-xs text-ink"
+      class="bg-surface-raised border border-aviso-borde rounded p-3 text-xs text-ink"
       data-testid="definicion-avisos"
     >
       <p
