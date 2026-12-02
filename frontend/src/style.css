@@ -2,6 +2,43 @@
 @import "tw-animate-css";
 @import "./assets/tokens.css";
 
+/* Mapeo de shadcn-vue a los tokens semanticos: con `inline`, las utilidades
+ * generadas (bg-background, text-foreground, ring-ring...) llevan
+ * var(--color-...) en vez del valor final.
+ *
+ * Prohibido redefinir aqui --color-accent ni --color-accent-foreground: en zc
+ * `accent` es el azul de marca y shadcn lo usa para el hover suave; la regla
+ * de sustitucion esta en docs/componentes-ui.md.
+ */
+@theme inline {
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-surface-raised);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-surface-raised);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-accent);
+  --color-primary-foreground: var(--color-ink-inverse);
+  --color-secondary: var(--color-surface-sunken);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-surface-sunken);
+  --color-muted-foreground: var(--color-ink-muted);
+  --color-destructive: var(--color-peligro-fondo);
+  --color-destructive-foreground: var(--color-ink);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-accent);
+  /* Radios por defecto de shadcn-vue sobre --radius: 0.375/0.5/0.625/0.875rem. */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  --radius: 0.625rem;
+}
+
 /* No es un token de color: se queda aqui, fuera de tokens.css. */
 @theme {
   --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
