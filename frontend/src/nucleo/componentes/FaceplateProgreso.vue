@@ -23,8 +23,8 @@ const trabajos = useTrabajosStore();
 const ICONOS = {
   pending: { icono: "○", clase: "text-on-shell-faint" },
   running: { icono: "↻", clase: "text-accent-bright" },
-  done: { icono: "✓", clase: "text-green-600" },
-  error: { icono: "✗", clase: "text-red-600" },
+  done: { icono: "✓", clase: "text-ok-texto" },
+  error: { icono: "✗", clase: "text-peligro-punto" },
 };
 
 const progreso = computed(() => trabajos.progreso);
@@ -49,8 +49,8 @@ const modo = computed(() => {
 /** Color de la barra. */
 const claseBarra = computed(() => {
   if (modo.value === "running") return props.dark ? "bg-accent-bright" : "bg-accent";
-  if (modo.value === "error") return "bg-red-600";
-  if (modo.value === "success") return "bg-green-600";
+  if (modo.value === "error") return "bg-peligro-punto";
+  if (modo.value === "success") return "bg-ok-punto";
   return props.dark ? "bg-shell-border" : "bg-surface-sunken";
 });
 

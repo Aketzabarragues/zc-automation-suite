@@ -65,9 +65,9 @@ function limpiar() {
         :key="mensaje.id"
         :class="{
           'text-ink': mensaje.nivel === 'info' || !mensaje.nivel,
-          'text-green-600 font-bold': mensaje.nivel === 'success',
-          'text-amber-600 font-bold': mensaje.nivel === 'warning',
-          'text-red-600 font-bold': mensaje.nivel === 'error',
+          'text-ok-texto font-bold': mensaje.nivel === 'success',
+          'text-aviso-punto font-bold': mensaje.nivel === 'warning',
+          'text-peligro-texto font-bold': mensaje.nivel === 'error',
         }"
         class="py-0.5"
       >
