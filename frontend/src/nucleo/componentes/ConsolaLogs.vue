@@ -7,6 +7,7 @@
  * mensaje con un boton.
  */
 import { ref } from "vue";
+import { Button } from "@/components/ui/button";
 import { useLogsStore } from "../stores/logs.js";
 
 const logs = useLogsStore();
@@ -47,13 +48,16 @@ function limpiar() {
       </h3>
       <div class="flex gap-2 items-center">
         <span class="text-xs text-ink-muted">({{ logs.mensajes.length }} msgs)</span>
-        <button
-          class="px-3 py-1.5 text-ink-muted font-semibold text-xs bg-surface-sunken hover:bg-surface rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          class="h-7 text-xs font-semibold text-ink-muted border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-surface focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           data-testid="consola-limpiar"
           @click="limpiar"
         >
           🧹 Limpiar
-        </button>
+        </Button>
       </div>
     </header>
 

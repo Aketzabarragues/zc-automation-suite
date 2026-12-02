@@ -8,6 +8,7 @@
  * el stream de eventos.
  */
 import { computed, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
 import { usePlcStore } from "../stores/plc.js";
 import { useTiaStore } from "../stores/tia.js";
 
@@ -132,26 +133,30 @@ onMounted(() => {
             Controles
           </h4>
           <div class="grid grid-cols-2 gap-2">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               :disabled="!puedeConectar"
               data-testid="plc-conectar"
-              class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
+              class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 justify-center gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               @click="tia.conectar()"
             >
               <span>🔌</span>
               Conectar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               :disabled="!puedeDesconectar"
               data-testid="plc-desconectar"
-              class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
+              class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 justify-center gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               @click="tia.desconectar()"
             >
               <span>⏏</span>
               Desconectar
-            </button>
+            </Button>
           </div>
           <p
             v-if="tia.ultimo_error"
@@ -170,16 +175,18 @@ onMounted(() => {
           <h4 class="text-[10px] font-bold text-ink-muted uppercase tracking-widest">
             PLC disponibles
           </h4>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             :disabled="!plc.seleccionado || plc.ocupado"
             data-testid="plc-actualizar"
-            class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
+            class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             @click="actualizar"
           >
             <span :class="plc.ocupado ? 'animate-spin' : ''">↻</span>
             Actualizar
-          </button>
+          </Button>
         </div>
 
         <div
