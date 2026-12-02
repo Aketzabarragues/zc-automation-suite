@@ -21,6 +21,12 @@
   --color-line-strong: #9ca3af;
 }
 
+/* ── Velo oscuro (backdrop de dialogos y menus de shadcn) ───────────── */
+@theme {
+  /* Equivalente de la `bg-black/80` de shadcn, como token. */
+  --color-scrim: oklch(0% 0 0 / 0.8);
+}
+
 /* ── Texto ───────────────────────────────────────────────────────────── */
 @theme {
   --color-ink: #1f2937;
