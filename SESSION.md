@@ -38,8 +38,8 @@ cuarentena `_borrar/ProgramaCompleto.vue` (ignorado por git, recuperable).
 
 ## Estado previo que sigue vigente
 
-- Rama `rewrite/arquitectura-simple` pusheada, **sin merge a `main`**: pendiente
-  de aprobacion del operario.
+- La reescritura esta integrada en `main`: `rewrite/arquitectura-simple` y
+  `main` apuntan a `69fa62b`, con fast-forward y sin commit de merge.
 - Edicion de bloques (SimaticSD offline) cerrada: `Name`/`Number` en linea y
   `Title`/`Comment`/`Author`/`Version` por via offline, en dos fases y dos
   transacciones.
@@ -50,7 +50,6 @@ cuarentena `_borrar/ProgramaCompleto.vue` (ignorado por git, recuperable).
   y 4.6, y `scripts/smoke/bloques_editar.py` (la edicion offline no esta
   probada contra TIA de verdad).
 - **Empaquetado del `.exe`**.
-- Aprobacion del operario para el merge a `main`.
 - `target_folder_path=""` en Dispositivos/Entidades: no tocar sin V21.
 - Lotes H (hallazgos 4 y 9) y J (hallazgo 10): aplazados por decision del
   operario.
