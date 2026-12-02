@@ -173,13 +173,22 @@ function numeros(wrapper) {
 }
 
 /**
+ * El primitivo teleporta el contenido del dialogo a `document.body`: los
+ * testids de confirmar se buscan ahi, no dentro del wrapper.
+ */
+function enDoc(testid) {
+  return document.body.querySelector(`[data-testid="${testid}"]`);
+}
+
+/**
  * Abre el dialogo de confirmacion y lo confirma.
  *
  * @param {object} wrapper la vista montada.
  */
 async function confirmarAplicacion(wrapper) {
   await wrapper.find('[data-testid="dispositivos-aplicar"]').trigger("click");
-  await wrapper.find('[data-testid="dispositivos-confirmar-si"]').trigger("click");
+  await flushPromises();
+  enDoc("dispositivos-confirmar-si").click();
   await flushPromises();
 }
 
@@ -371,25 +380,27 @@ describe("Dispositivos", () => {
     const { wrapper } = montarConPrevision();
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="dispositivos-confirmar-dialogo"]').exists()).toBe(false);
+    expect(enDoc("dispositivos-confirmar-dialogo")).toBeNull();
 
     await wrapper.find('[data-testid="dispositivos-aplicar"]').trigger("click");
+    await flushPromises();
 
-    const dialogo = wrapper.find('[data-testid="dispositivos-confirmar-dialogo"]');
-    expect(dialogo.exists()).toBe(true);
-    expect(dialogo.attributes("role")).toBe("dialog");
-    expect(dialogo.attributes("aria-modal")).toBe("true");
-    expect(dialogo.text()).toContain("¿Aplicar 4 cambios en TIA Portal?");
-    expect(dialogo.text()).toContain("Dispositivos:");
-    expect(dialogo.text()).toContain("Agregar: 1");
-    expect(dialogo.text()).toContain("Renombrar: 1");
-    expect(dialogo.text()).toContain("Eliminar: 1");
-    expect(dialogo.text()).toContain("N_MAX (dimensiones):");
-    expect(dialogo.text()).toContain("Actualizar: 1");
+    const dialogo = enDoc("dispositivos-confirmar-dialogo");
+    expect(dialogo).not.toBeNull();
+    expect(dialogo.getAttribute("role")).toBe("dialog");
+    expect(dialogo.getAttribute("aria-modal")).toBe("true");
+    expect(dialogo.textContent).toContain("¿Aplicar 4 cambios en TIA Portal?");
+    expect(dialogo.textContent).toContain("Dispositivos:");
+    expect(dialogo.textContent).toContain("Agregar: 1");
+    expect(dialogo.textContent).toContain("Renombrar: 1");
+    expect(dialogo.textContent).toContain("Eliminar: 1");
+    expect(dialogo.textContent).toContain("N_MAX (dimensiones):");
+    expect(dialogo.textContent).toContain("Actualizar: 1");
 
-    await wrapper.find('[data-testid="dispositivos-confirmar-no"]').trigger("click");
+    enDoc("dispositivos-confirmar-no").click();
+    await flushPromises();
 
-    expect(wrapper.find('[data-testid="dispositivos-confirmar-dialogo"]').exists()).toBe(false);
+    expect(enDoc("dispositivos-confirmar-dialogo")).toBeNull();
   });
 
   it("el dialogo de confirmacion se cierra con Escape", async () => {
@@ -397,12 +408,13 @@ describe("Dispositivos", () => {
     await flushPromises();
 
     await wrapper.find('[data-testid="dispositivos-aplicar"]').trigger("click");
-    expect(wrapper.find('[data-testid="dispositivos-confirmar-dialogo"]').exists()).toBe(true);
+    await flushPromises();
+    expect(enDoc("dispositivos-confirmar-dialogo")).not.toBeNull();
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="dispositivos-confirmar-dialogo"]').exists()).toBe(false);
+    expect(enDoc("dispositivos-confirmar-dialogo")).toBeNull();
   });
 
   it("al confirmar se encola la sincronizacion y queda la prevision posterior", async () => {
@@ -418,7 +430,7 @@ describe("Dispositivos", () => {
     expect(post).toBeTruthy();
     expect(String(post[0])).toBe("/api/v1/areas/alimentacion/dispositivos/sincronizar");
     expect(JSON.parse(post[1].body)).toEqual({ plc: "ZC_PLC_STD" });
-    expect(wrapper.find('[data-testid="dispositivos-confirmar-dialogo"]').exists()).toBe(false);
+    expect(enDoc("dispositivos-confirmar-dialogo")).toBeNull();
 
     // El trabajo termina: la vista se queda con la prevision posterior.
     trabajos.aplicar({

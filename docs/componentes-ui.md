@@ -83,6 +83,45 @@ espera: las utilidades generadas (`bg-background`, `text-foreground`,
 de `src/assets/tokens.css`, la unica fuente de verdad. `npm test` lo ejecuta
 con el resto de la suite.
 
+## DialogoConfirmacion sobre `alert-dialog`
+
+`nucleo/componentes/DialogoConfirmacion.vue` es un envoltorio fino del
+primitivo `alert-dialog` (reka-ui): el primitivo aporta el portal, la trampa
+de foco, el foco inicial en Cancelar y la devolucion del foco. Las clases de
+la caja y de los botones son las literales de antes (cambio visual cero).
+Contrato publico sin cambios: props `abierto`/`texto`/`prefijo`, emites
+`confirmar` y `cancelar` (sin payload), testids `${prefijo}-confirmar-{dialogo,texto,no,si,fondo}`.
+
+Ajustes del primitivo, en `components/ui/alert-dialog/AlertDialogContent.vue`:
+
+- `overlayClass` (prop nueva, por defecto `bg-scrim`): el velo de la app es
+  `bg-shell-deep/50`, no el `bg-scrim` del primitivo; sin la prop la clase
+  del overlay no era sobreescribible.
+- `overlayTestid` (prop nueva): el overlay es hermano del contenido, no su
+  hijo, pero el contrato de la app lleva el testid `-fondo` en el fondo.
+
+Decisiones del envoltorio:
+
+- `role="dialog"` y `aria-modal="true"` se pasan como atributos de
+  `AlertDialogContent`: el fallthrough de Vue los funde despues del
+  `role="alertdialog"` que pone reka y los sobreescriben (verificado en
+  spec).
+- El click fuera **no cierra**: reka previene `pointerdown` e
+  `interact-outside` en el `AlertDialogContent` (un click accidental no debe
+  perder la confirmacion). El testid `-fondo` identifica el overlay, pero
+  hacer click no cierra; la spec lo asienta.
+- Escape lo cierra solo el primitivo (listener propio en la ventana):
+  `update:open(false)` -> `alCerrar` -> emite `cancelar` una vez. El
+  envoltorio no pone otro listener de Escape: emitiria `cancelar` dos veces.
+- Cancelar es `AlertDialogCancel` (reka `DialogClose`): su click va por
+  `update:open(false)` -> `alCerrar` -> `cancelar` una vez.
+- "Sí, aplicar" es un `<button>` plano que emite solo `confirmar`: si fuera
+  `DialogClose`, su click emitiria `update:open(false)` y saldria un
+  `cancelar` mas, duplicando. Cerrar lo hace el padre con `abierto=false`.
+- `AlertDialogTitle` con `class="sr-only"`: reka exige un Title en el
+  contenido; el texto visible es el bloque `-texto`.
+- El foco inicial lo pone reka en Cancelar (`cancelElement`), como se quiere.
+
 ## Anadir un componente
 
 ```

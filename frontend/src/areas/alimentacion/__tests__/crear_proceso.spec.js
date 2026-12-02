@@ -206,6 +206,14 @@ async function montarConPrevision(proceso, prev = PREVISION_OK) {
   return { wrapper, crear, plc, tia, trabajos };
 }
 
+/**
+ * El primitivo teleporta el contenido del dialogo a `document.body`: los
+ * testids de confirmar se buscan ahi, no dentro del wrapper.
+ */
+function enDoc(testid) {
+  return document.body.querySelector(`[data-testid="${testid}"]`);
+}
+
 describe("CrearProceso", () => {
   beforeEach(() => {
     global.fetch = fetchPorDefecto();
@@ -677,9 +685,9 @@ describe("CrearProceso", () => {
       await boton.trigger("click");
       await flushPromises();
 
-      const dialogo = wrapper.find('[data-testid="crear-proceso-confirmar-dialogo"]');
-      expect(dialogo.exists()).toBe(true);
-      const texto = wrapper.find('[data-testid="crear-proceso-confirmar-texto"]').text();
+      const dialogo = enDoc("crear-proceso-confirmar-dialogo");
+      expect(dialogo).not.toBeNull();
+      const texto = enDoc("crear-proceso-confirmar-texto").textContent;
       expect(texto).toBe(
         "¿Crear el proceso 100_CPR en TIA Portal?\n\n" +
           "Plantilla: PLANTILLA_A\n" +
@@ -688,18 +696,23 @@ describe("CrearProceso", () => {
           "Se importan las tablas y los bloques en una sola transaccion y se compila.\n" +
           "Esta operacion modifica el PLC.",
       );
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await flushPromises();
+      expect(enDoc("crear-proceso-confirmar-dialogo")).toBeNull();
     });
 
     it("Escape cierra el dialogo sin llamar a la API", async () => {
       const { wrapper } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      expect(wrapper.find('[data-testid="crear-proceso-confirmar-dialogo"]').exists()).toBe(true);
+      await flushPromises();
+      expect(enDoc("crear-proceso-confirmar-dialogo")).not.toBeNull();
 
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       await flushPromises();
 
-      expect(wrapper.find('[data-testid="crear-proceso-confirmar-dialogo"]').exists()).toBe(false);
+      expect(enDoc("crear-proceso-confirmar-dialogo")).toBeNull();
       // No se envio ninguna peticion de aplicar.
       const post = global.fetch.mock.calls.find(
         ([, opciones]) => opciones && opciones.method === "POST" && String(opciones.body || "").includes("aplicar"),
@@ -711,10 +724,11 @@ describe("CrearProceso", () => {
       const { wrapper } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      await wrapper.find('[data-testid="crear-proceso-confirmar-no"]').trigger("click");
+      await flushPromises();
+      enDoc("crear-proceso-confirmar-no").click();
       await flushPromises();
 
-      expect(wrapper.find('[data-testid="crear-proceso-confirmar-dialogo"]').exists()).toBe(false);
+      expect(enDoc("crear-proceso-confirmar-dialogo")).toBeNull();
       const post = global.fetch.mock.calls.find(
         ([, opciones]) => opciones && opciones.method === "POST" && String(opciones.body || "").includes("aplicar"),
       );
@@ -725,7 +739,8 @@ describe("CrearProceso", () => {
       const { wrapper, trabajos } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      await wrapper.find('[data-testid="crear-proceso-confirmar-si"]').trigger("click");
+      await flushPromises();
+      enDoc("crear-proceso-confirmar-si").click();
       await flushPromises();
 
       const post = global.fetch.mock.calls.find(
@@ -792,7 +807,8 @@ describe("CrearProceso", () => {
       const { wrapper, trabajos } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      await wrapper.find('[data-testid="crear-proceso-confirmar-si"]').trigger("click");
+      await flushPromises();
+      enDoc("crear-proceso-confirmar-si").click();
       await flushPromises();
 
       trabajos.aplicar({ type: "job", job: "j2", estado: "ok", resultado: RESULTADO_OK, error: null });
@@ -825,7 +841,8 @@ describe("CrearProceso", () => {
       const { wrapper, trabajos } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      await wrapper.find('[data-testid="crear-proceso-confirmar-si"]').trigger("click");
+      await flushPromises();
+      enDoc("crear-proceso-confirmar-si").click();
       await flushPromises();
 
       trabajos.aplicar({
@@ -848,7 +865,8 @@ describe("CrearProceso", () => {
       const { wrapper, trabajos } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      await wrapper.find('[data-testid="crear-proceso-confirmar-si"]').trigger("click");
+      await flushPromises();
+      enDoc("crear-proceso-confirmar-si").click();
       await flushPromises();
 
       trabajos.aplicar({
@@ -869,7 +887,8 @@ describe("CrearProceso", () => {
       const { wrapper, trabajos } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
-      await wrapper.find('[data-testid="crear-proceso-confirmar-si"]').trigger("click");
+      await flushPromises();
+      enDoc("crear-proceso-confirmar-si").click();
       await flushPromises();
 
       trabajos.aplicar({

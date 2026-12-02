@@ -20,6 +20,14 @@ const props = defineProps({
     required: false,
     skipCheck: true,
   },
+  // Ajuste zc (docs/componentes-ui.md): el velo de la app es
+  // `bg-shell-deep/50`, no el `bg-scrim` del primitivo; sin esta prop la
+  // clase del overlay no era sobreescribible.
+  overlayClass: { type: String, required: false },
+  // Ajuste zc (docs/componentes-ui.md): el overlay no es clicable de salir,
+  // pero el contrato de la app lleva un testid en el fondo; se pasa aqui
+  // porque el overlay es hermano del contenido, no su hijo.
+  overlayTestid: { type: String, required: false },
 });
 const emits = defineEmits([
   "escapeKeyDown",
@@ -30,7 +38,7 @@ const emits = defineEmits([
   "closeAutoFocus",
 ]);
 
-const delegatedProps = reactiveOmit(props, "class");
+const delegatedProps = reactiveOmit(props, "class", "overlayClass", "overlayTestid");
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
@@ -38,8 +46,12 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 <template>
   <AlertDialogPortal>
     <AlertDialogOverlay
+      :data-testid="props.overlayTestid"
       data-slot="alert-dialog-overlay"
-      class="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-scrim"
+      :class="cn(
+        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50',
+        props.overlayClass ?? 'bg-scrim',
+      )"
     />
     <AlertDialogContent
       data-slot="alert-dialog-content"

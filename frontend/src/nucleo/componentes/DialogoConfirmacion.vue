@@ -3,14 +3,35 @@
  * Dialogo de confirmacion de una accion que modifica el PLC.
  *
  * Lo comparten las vistas de dispositivos, entidades y procesos: mismo
- * markup, mismo comportamiento. Escape lo cierra solo mientras este
- * abierto; hacer click en el fondo cancela. Emite `confirmar` y
- * `cancelar`; el estado `abierto` lo manda el padre.
+ * markup, mismo comportamiento. Envoltorio fino del primitivo
+ * `alert-dialog` (reka-ui): el primitivo aporta el portal, la trampa de
+ * foco, el foco inicial en Cancelar y la devolucion del foco; las clases
+ * de la caja y de los botones son las literales de antes (cambio visual
+ * cero, ver `docs/componentes-ui.md`).
+ *
+ * Escape lo cierra solo mientras este abierto. El click fuera ya NO
+ * cierra: es el comportamiento de `alert-dialog` (un click accidental no
+ * debe perder la confirmacion). Emite `confirmar` y `cancelar`; el estado
+ * `abierto` lo manda el padre.
+ *
+ * El cierre por Escape y por Cancelar lo hace el primitivo, que lo avisa
+ * con `update:open(false)`; `alCerrar` lo traduce a `cancelar`. No hay
+ * listener propio de Escape: reka ya escucha en la ventana y un segundo
+ * listener emitiria `cancelar` dos veces.
  *
  * Los testids llevan el prefijo que pasa cada vista, para que cada spec
- * siga apuntando a su dialogo.
+ * siga apuntando a su dialogo: `-dialogo` (la caja, con
+ * `role="dialog"` + `aria-modal="true"`), `-texto`, `-no`, `-si` y
+ * `-fondo` (el overlay, que se le pasa al primitivo con `overlay-testid`;
+ * identifica el fondo, pero no cierra al hacer click).
  */
-import { onBeforeUnmount, onMounted } from "vue";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const props = defineProps({
   /** `true` mientras el dialogo esta abierto. */
@@ -23,52 +44,46 @@ const props = defineProps({
 
 const emit = defineEmits(["confirmar", "cancelar"]);
 
-function onTecla(evento) {
-  if (!props.abierto) return;
-  if (evento.key !== "Escape" && evento.key !== "Esc" && evento.keyCode !== 27) {
-    return;
-  }
-  emit("cancelar");
+/**
+ * El primitivo emite `update:open(false)` cuando se cierra por Escape o
+ * por el boton Cancelar. Se traduce a `cancelar`; `abierto` sigue
+ * mandandolo el padre en todos los casos.
+ */
+function alCerrar(valor) {
+  if (!valor) emit("cancelar");
 }
-
-onMounted(() => {
-  window.addEventListener("keydown", onTecla);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", onTecla);
-});
 </script>
 
 <template>
-  <div
-    v-if="abierto"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/50 p-4"
-    :data-testid="`${prefijo}-confirmar-fondo`"
-    @click.self="emit('cancelar')"
-  >
-    <div
+  <AlertDialog :open="abierto" @update:open="alCerrar">
+    <AlertDialogContent
       role="dialog"
       aria-modal="true"
-      aria-label="Confirmar cambios en TIA Portal"
       :data-testid="`${prefijo}-confirmar-dialogo`"
-      class="w-full max-w-md bg-surface-raised border border-line rounded-lg shadow-lg p-5"
+      overlay-class="bg-shell-deep/50"
+      :overlay-testid="`${prefijo}-confirmar-fondo`"
+      class="bg-surface-raised border-line max-w-md sm:max-w-md p-5 gap-0"
     >
+      <AlertDialogTitle class="sr-only">Confirmar cambios en TIA Portal</AlertDialogTitle>
       <div
         class="font-mono text-xs text-ink bg-surface-sunken border border-line rounded p-3 mb-4 whitespace-pre-wrap"
         :data-testid="`${prefijo}-confirmar-texto`"
       >
         {{ texto }}
       </div>
-      <div class="flex justify-end gap-2">
-        <button
-          type="button"
-          :data-testid="`${prefijo}-confirmar-no`"
+      <AlertDialogFooter class="flex-row justify-end">
+        <AlertDialogCancel
           class="px-3 py-1.5 text-xs font-semibold text-ink bg-surface-sunken hover:bg-line rounded-md border border-line transition-colors duration-200"
-          @click="emit('cancelar')"
+          :data-testid="`${prefijo}-confirmar-no`"
         >
           Cancelar
-        </button>
+        </AlertDialogCancel>
+        <!--
+          El "Sí, aplicar" no es un `DialogClose` de reka: si lo fuera, su
+          click emitiria `update:open(false)` y `alCerrar` traduciria un
+          `cancelar` mas, duplicando el emit de `confirmar`. Emite solo
+          `confirmar`; cerrar lo hace el padre (contrato de antes).
+        -->
         <button
           type="button"
           :data-testid="`${prefijo}-confirmar-si`"
@@ -77,7 +92,7 @@ onBeforeUnmount(() => {
         >
           Sí, aplicar
         </button>
-      </div>
-    </div>
-  </div>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 </template>
