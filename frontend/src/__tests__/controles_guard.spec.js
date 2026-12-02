@@ -42,13 +42,6 @@ const ETIQUETAS = ["button", "input", "select", "textarea", "table"];
  *   `clasesCampo()`; el `Input` del primitivo es de 36px.
  */
 const EXCEPCIONES = {
-  "nucleo/componentes/DialogoConfirmacion.vue": [
-    {
-      marcador: "confirmar-si",
-      motivo:
-        "boton «Sí, aplicar»: emite solo `confirmar` (no es un DialogClose de reka); el primitivo aporta el esqueleto y la variante `default` es el azul de marca",
-    },
-  ],
   "nucleo/componentes/Bienvenida.vue": [
     {
       marcador: ':data-area-key="area.id"',

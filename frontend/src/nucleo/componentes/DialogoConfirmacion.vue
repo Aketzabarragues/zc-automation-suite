@@ -32,6 +32,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 
 const props = defineProps({
   /** `true` mientras el dialogo esta abierto. */
@@ -84,14 +85,15 @@ function alCerrar(valor) {
           `cancelar` mas, duplicando el emit de `confirmar`. Emite solo
           `confirmar`; cerrar lo hace el padre (contrato de antes).
         -->
-        <button
+        <Button
           type="button"
+          variant="default"
           :data-testid="`${prefijo}-confirmar-si`"
-          class="px-3 py-1.5 text-xs font-semibold text-ink-inverse bg-accent hover:bg-accent-hover rounded-md border border-line transition-colors duration-200"
+          class="h-7 px-3 text-xs font-semibold text-ink-inverse bg-accent hover:bg-accent-hover rounded-md border border-line transition-colors duration-200"
           @click="emit('confirmar')"
         >
           Sí, aplicar
-        </button>
+        </Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
