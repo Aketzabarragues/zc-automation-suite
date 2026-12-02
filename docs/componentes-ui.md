@@ -1,10 +1,29 @@
 # Componentes de UI (shadcn-vue)
 
 Base instalada de shadcn-vue sobre Tailwind CSS 4 y los tokens semanticos de
-`frontend/src/assets/tokens.css`. Todavia no hay componentes instalados:
-solo la base que necesitan.
+`frontend/src/assets/tokens.css`, mas los primitivos de la tabla.
 
 ## Que hay instalado
+
+Primitivos, en `frontend/src/components/ui/`:
+
+| Primitivo | Fichero |
+|---|---|
+| `alert` | `components/ui/alert/` |
+| `alert-dialog` | `components/ui/alert-dialog/` |
+| `badge` | `components/ui/badge/` |
+| `button` | `components/ui/button/` |
+| `card` | `components/ui/card/` |
+| `input` | `components/ui/input/` |
+| `label` | `components/ui/label/` |
+| `progress` | `components/ui/progress/` |
+| `select` | `components/ui/select/` |
+| `table` | `components/ui/table/` |
+| `tabs` | `components/ui/tabs/` |
+| `textarea` | `components/ui/textarea/` |
+| `tooltip` | `components/ui/tooltip/` |
+
+Base:
 
 | Cosa | Donde |
 |---|---|
@@ -12,6 +31,7 @@ solo la base que necesitan.
 | `class-variance-authority` | ibidem (variantes de los componentes) |
 | `clsx` + `tailwind-merge` | ibidem (la combinacion de clases `cn()`) |
 | `lucide-vue-next` | ibidem (iconos) |
+| `@vueuse/core` | ibidem (`reactiveOmit`, `useVModel` en los primitivos) |
 | `tw-animate-css` | importado en `frontend/src/style.css` (animaciones) |
 | alias `@` | `frontend/vite.config.js` (apunta a `frontend/src/`) |
 | `components.json` | raiz de `frontend/`, estilo `new-york`, JavaScript, alias `@/components/ui` |
@@ -34,11 +54,21 @@ Por eso, al instalar componentes con el CLI:
 La sustitucion se hace en los ficheros generados por el CLI, no en el mapeo:
 `--color-accent` no existe en el bloque de shadcn a proposito.
 
+Caso por caso por el **rol** de la clase, no por el nombre: hover suave ->
+`bg-accent-subtle` (con `text-ink`); foco y anillo -> se dejan en
+`ring-accent`/`border-ring`, que en zc son el azul de marca
+(`--color-ring: var(--color-accent)`), y es lo que se quiere.
+
+Tambien se ajustan, al instalar, las clases de paleta cruda que traen los
+ficheros generados: `bg-white`/`text-white`/`bg-black` y similares por el
+token equivalente (`text-destructive-foreground`, `bg-scrim`...), y el guard
+de tokens (`frontend/src/__tests__/tokens_guard.spec.js`) sigue en verde.
+
 ## Donde estan los tokens y el mapeo
 
 | Cosa | Donde |
 |---|---|
-| Tokens semanticos (superficies, texto, bordes, marca, shell, estados, bloques) | `frontend/src/assets/tokens.css` |
+| Tokens semanticos (superficies, texto, bordes, velo, marca, shell, estados, bloques) | `frontend/src/assets/tokens.css` |
 | Mapeo de shadcn a tokens (`@theme inline`: `--color-background` -> `var(--color-surface)`, ...) | `frontend/src/style.css` |
 | Base del radio `--radius: 0.625rem` y la escala `sm/md/lg/xl` (0.375/0.5/0.625/0.875rem) | `frontend/src/style.css` |
 
@@ -56,12 +86,16 @@ con el resto de la suite.
 ## Anadir un componente
 
 ```
-cd frontend && npx shadcn@latest add <componente>
+cd frontend && npx shadcn-vue@latest add <componente> --yes
 ```
 
 El CLI lo escribe en `src/components/ui/` con el alias `@/` de
 `components.json`. Tras cada `add`:
 
-1. Aplicar la regla del acento en los ficheros generados (`bg-accent` ->
-   `bg-accent-subtle`, `text-accent-foreground` -> `text-ink`).
-2. `npm test` y `npm run build` en `frontend/`.
+1. Revisar el `git diff` de `frontend/package.json`: solo deben entrar
+   dependencias que usen los ficheros generados (el CLI escribe imports de
+   `"cn"` y `"@lucide/vue"`; se normalizan a `@/lib/utils` y
+   `lucide-vue-next`, que ya estaban en la base, y se quitan los paquetes de
+   mas).
+2. Aplicar la regla del acento y las clases crudas en los ficheros generados.
+3. `npm test` y `npm run build` en `frontend/`.
