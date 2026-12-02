@@ -13,6 +13,7 @@
  * y no cambia al cambiar de proceso.
  */
 import { computed, onMounted, ref } from "vue";
+import { Label } from "@/components/ui/label";
 import { useProcesosStore } from "../stores/procesos.js";
 import ComentariosProceso from "./ComentariosProceso.vue";
 import CrearProceso from "./CrearProceso.vue";
@@ -121,7 +122,7 @@ onMounted(() => {
 
     <!-- ── la tarjeta del selector ──────────────────────────────────── -->
     <section class="bg-surface-raised border border-line rounded p-4">
-      <label class="block text-xs font-semibold text-ink-muted uppercase mb-2">Proceso</label>
+      <Label class="block text-xs font-semibold text-ink-muted uppercase mb-2 leading-normal">Proceso</Label>
       <select
         data-testid="procesos-select"
         class="w-full bg-surface-raised border border-line text-accent font-bold text-sm rounded focus:border-accent-bright focus:outline-none px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"

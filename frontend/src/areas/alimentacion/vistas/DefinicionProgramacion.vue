@@ -8,6 +8,7 @@
  * termina, asi que la vista se recarga sola.
  */
 import { computed, onMounted, ref, watch } from "vue";
+import { Button } from "@/components/ui/button";
 import { useExcelStore } from "../stores/excel.js";
 
 const excel = useExcelStore();
@@ -209,15 +210,17 @@ onMounted(() => {
           :disabled="excel.subiendo"
           @change="elegirFichero"
         />
-        <button
+        <Button
           type="button"
           data-testid="definicion-reseleccionar"
-          class="px-3 py-1.5 text-xs font-semibold text-accent bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          variant="ghost"
+          size="sm"
+          class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
           :disabled="excel.subiendo"
           @click="abrirSelector"
         >
           🔄 Volver a seleccionar
-        </button>
+        </Button>
       </div>
 
       <p v-if="excel.subiendo" class="mt-2 text-xs text-ink-muted" data-testid="definicion-subiendo">
@@ -239,15 +242,17 @@ onMounted(() => {
       data-testid="definicion-error"
     >
       <span class="flex-1">✗ {{ excel.error }}</span>
-      <button
+      <Button
         type="button"
-        class="text-peligro-texto hover:text-ink"
+        variant="ghost"
+        size="icon-xs"
+        class="text-peligro-texto hover:text-ink bg-transparent border-0 w-auto h-auto p-0"
         title="Cerrar el aviso"
         data-testid="definicion-error-cerrar"
         @click="excel.limpiarError()"
       >
         ✕
-      </button>
+      </Button>
     </div>
 
     <!-- ── AVISOS ─────────────────────────────────────────────────────── -->
