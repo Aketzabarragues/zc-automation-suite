@@ -22,7 +22,7 @@ const estadoTia = computed(() => (tia.conectado ? "connected" : "idle"));
 
 /** El color del estado de TIA. */
 const claseTia = computed(() =>
-  tia.conectado ? "text-green-600 font-semibold" : "text-ink-muted font-semibold",
+  tia.conectado ? "text-ok-texto font-semibold" : "text-ink-muted font-semibold",
 );
 
 /** `true` si se puede conectar. */
@@ -103,9 +103,9 @@ onMounted(() => {
           </h4>
           <ul class="space-y-1 text-xs">
             <li class="flex items-center gap-2">
-              <span class="text-green-600">●</span>
+              <span class="text-ok-punto">●</span>
               <span class="text-ink-muted">Worker:</span>
-              <span class="text-green-600 font-semibold">activo</span>
+              <span class="text-ok-texto font-semibold">activo</span>
             </li>
             <li class="flex items-center gap-2">
               <span :class="claseTia">●</span>
@@ -155,7 +155,7 @@ onMounted(() => {
           </div>
           <p
             v-if="tia.ultimo_error"
-            class="mt-2 text-xs text-red-600 font-semibold"
+            class="mt-2 text-xs text-peligro-texto font-semibold"
             data-testid="plc-error"
           >
             {{ tia.ultimo_error }}
@@ -196,7 +196,7 @@ onMounted(() => {
             :class="[
               'w-full flex items-center justify-between gap-4 p-4 rounded-xl border shadow-sm transition-all duration-200 group text-left',
               disponible.nombre === plc.seleccionado
-                ? 'border-ok-borde bg-green-50 ring-1 ring-ok-borde'
+                ? 'border-ok-borde bg-ok-fondo ring-1 ring-ok-borde'
                 : 'border-line bg-surface-sunken hover:border-accent hover:bg-accent-subtle',
             ]"
             @click="plc.seleccionar(disponible.nombre)"
@@ -216,7 +216,7 @@ onMounted(() => {
                 <h4
                   :class="[
                     'font-mono font-bold text-sm leading-none mb-1 truncate',
-                    disponible.nombre === plc.seleccionado ? 'text-green-800' : 'text-ink',
+                    disponible.nombre === plc.seleccionado ? 'text-ok-texto' : 'text-ink',
                   ]"
                 >
                   {{ disponible.nombre }}
@@ -230,7 +230,7 @@ onMounted(() => {
               :class="[
                 'px-5 py-2 rounded-full text-xs font-bold border shrink-0 transition-colors',
                 disponible.nombre === plc.seleccionado
-                  ? 'bg-surface-raised border-green-300 text-green-700'
+                  ? 'bg-surface-raised border-ok-borde text-ok-texto'
                   : 'bg-surface-sunken border-line text-ink-muted group-hover:border-accent group-hover:text-accent group-hover:bg-accent-subtle',
               ]"
             >
