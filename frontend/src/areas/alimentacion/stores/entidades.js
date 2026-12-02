@@ -31,8 +31,8 @@ export const RUTA_CATALOGO = "/api/v1/catalogo";
 /** Los estados del diff y como se pintan. */
 export const ENT_STATUS = Object.freeze({
   agregar: { label: "➕ AGREGAR", clase: "text-accent font-semibold" },
-  renombrar: { label: "✏️ RENOMBRAR", clase: "text-amber-700 font-semibold" },
-  eliminar: { label: "🗑️ ELIMINAR", clase: "text-red-700 font-semibold" },
+  renombrar: { label: "✏️ RENOMBRAR", clase: "text-aviso-texto font-semibold" },
+  eliminar: { label: "🗑️ ELIMINAR", clase: "text-peligro-texto font-semibold" },
   sin_cambios: { label: "✓ OK", clase: "text-ink-muted" },
 });
 

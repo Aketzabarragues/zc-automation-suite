@@ -239,7 +239,7 @@ describe("CrearProceso", () => {
       const sinConfigurar = wrapper.find('[data-testid="crear-ruta-sin-configurar"]');
       expect(sinConfigurar.exists()).toBe(true);
       expect(sinConfigurar.text()).toBe("(ruta no configurada)");
-      expect(sinConfigurar.classes()).toContain("text-amber-700");
+      expect(sinConfigurar.classes()).toContain("text-aviso-texto");
       expect(wrapper.find('[data-testid="crear-ruta-actual"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-aviso"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-plantilla-placeholder"]').text()).toContain("Sin plantillas");
@@ -405,7 +405,7 @@ describe("CrearProceso", () => {
         ["CODIGO", "PRC", "CPR"],
       ]);
       // Sin problemas: ninguna celda del proceso sale en rojo.
-      expect(celdas.some((fila) => fila[2].includes("text-red-700"))).toBe(false);
+      expect(celdas.some((fila) => fila[2].includes("text-peligro-texto"))).toBe(false);
       expect(wrapper.find('[data-testid="crear-minimos-aviso"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-generar"]').attributes("disabled")).toBeUndefined();
     });
@@ -428,11 +428,11 @@ describe("CrearProceso", () => {
       const rojas = filas
         .slice(0, 4)
         .map((fila) => fila.findAll("td")[2])
-        .filter((td) => td.classes().includes("text-red-700") && td.classes().includes("font-bold"));
+        .filter((td) => td.classes().includes("text-peligro-texto") && td.classes().includes("font-bold"));
       expect(rojas.length).toBe(4);
       // UID y CODIGO no tienen minimo: no salen en rojo.
-      expect(filas[4].findAll("td")[2].classes().includes("text-red-700")).toBe(false);
-      expect(filas[5].findAll("td")[2].classes().includes("text-red-700")).toBe(false);
+      expect(filas[4].findAll("td")[2].classes().includes("text-peligro-texto")).toBe(false);
+      expect(filas[5].findAll("td")[2].classes().includes("text-peligro-texto")).toBe(false);
 
       expect(wrapper.find('[data-testid="crear-minimos-aviso"]').text()).toContain(
         "Los N_MAX del operario no cubren los minimos de la plantilla",
@@ -583,7 +583,7 @@ describe("CrearProceso", () => {
       const celdas = filas.map((fila) => fila.findAll("td").map((td) => td.text()));
       expect(celdas).toContainEqual(["FB1000", "FB10100", "DUPLICADO - DB10100"]);
       const estado = filas[0].findAll("td")[2];
-      expect(estado.classes()).toContain("text-red-700");
+      expect(estado.classes()).toContain("text-peligro-texto");
 
       expect(wrapper.find('[data-testid="crear-aplicar"]').attributes("disabled")).toBeDefined();
     });
@@ -841,7 +841,7 @@ describe("CrearProceso", () => {
       const compilacion = wrapper.find('[data-testid="crear-compilacion"]');
       expect(compilacion.exists()).toBe(true);
       expect(compilacion.text()).toContain("⚠️ Compilación: FB10101: warning 1");
-      expect(compilacion.classes()).toContain("text-amber-700");
+      expect(compilacion.classes()).toContain("text-aviso-texto");
     });
 
     it("si el escaneo no se refresco: aviso ambar", async () => {

@@ -225,7 +225,7 @@ onMounted(() => {
       </p>
 
       <div v-if="excel.cargado" class="mt-2 text-xs">
-        <p class="text-green-600 font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
+        <p class="text-ok-texto font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
         <p class="text-ink-muted mt-1" data-testid="definicion-archivo">
           📎 Último archivo: <span class="font-mono text-ink">{{ excel.archivo }}</span>
         </p>
@@ -235,13 +235,13 @@ onMounted(() => {
     <!-- ── ERROR ──────────────────────────────────────────────────────── -->
     <div
       v-if="excel.error"
-      class="flex items-start gap-3 bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="flex items-start gap-3 bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
       data-testid="definicion-error"
     >
       <span class="flex-1">✗ {{ excel.error }}</span>
       <button
         type="button"
-        class="text-red-600 hover:text-ink"
+        class="text-peligro-texto hover:text-ink"
         title="Cerrar el aviso"
         data-testid="definicion-error-cerrar"
         @click="excel.limpiarError()"
@@ -262,7 +262,7 @@ onMounted(() => {
         class="flex items-start gap-2"
         :class="indice > 0 ? 'mt-1' : ''"
       >
-        <span class="text-amber-600">⚠️</span>
+        <span class="text-aviso-punto">⚠️</span>
         <span>{{ aviso }}</span>
       </p>
     </div>

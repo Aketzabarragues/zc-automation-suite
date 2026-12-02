@@ -34,9 +34,9 @@ export const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/procesos/sincronizar
  * verdad para las acciones del diff.
  */
 export const PROC_STATUS = Object.freeze({
-  agregar: { label: "➕ AGREGAR", clase: "text-green-600 font-semibold" },
-  renombrar: { label: "✏️ RENOMBRAR", clase: "text-amber-600 font-semibold" },
-  eliminar: { label: "🗑️ ELIMINAR", clase: "text-red-700 font-semibold" },
+  agregar: { label: "➕ AGREGAR", clase: "text-ok-texto font-semibold" },
+  renombrar: { label: "✏️ RENOMBRAR", clase: "text-aviso-texto font-semibold" },
+  eliminar: { label: "🗑️ ELIMINAR", clase: "text-peligro-texto font-semibold" },
   sin_cambios: { label: "✓ OK", clase: "text-ink-muted italic" },
 });
 

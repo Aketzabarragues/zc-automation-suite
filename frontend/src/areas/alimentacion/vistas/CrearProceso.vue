@@ -128,13 +128,13 @@ const textoConfirmacion = computed(() => {
 
 /** El color del estado de un bloque previsto: OK en verde, lo demas en rojo. */
 function estadoDeBloque(estado) {
-  return estado === "OK" ? "text-green-700" : "text-red-700";
+  return estado === "OK" ? "text-ok-texto" : "text-peligro-texto";
 }
 
 /** La clase del estado de una transaccion (igual que en Procesos). */
 function claseDeTransaccion(estado) {
-  if (estado === "confirmada") return "text-green-600";
-  if (estado === "revertida") return "text-red-600";
+  if (estado === "confirmada") return "text-ok-texto";
+  if (estado === "revertida") return "text-peligro-texto";
   return "text-ink-muted";
 }
 
@@ -246,7 +246,7 @@ onMounted(() => {
       <span v-if="crear.plantillasPath" class="text-xs text-ink-muted" data-testid="crear-ruta-actual">
         ({{ crear.plantillasPath }})
       </span>
-      <span v-else class="text-xs text-amber-700" data-testid="crear-ruta-sin-configurar">
+      <span v-else class="text-xs text-aviso-texto" data-testid="crear-ruta-sin-configurar">
         (ruta no configurada)
       </span>
     </div>
@@ -268,7 +268,7 @@ onMounted(() => {
         v-model="rutaEdicion"
         type="text"
         placeholder="C:/Users/Aketza/plantillas_tia"
-        class="w-full bg-white border border-line rounded px-2 py-1 text-xs font-mono focus:border-accent focus:outline-none"
+        class="w-full bg-surface-raised border border-line rounded px-2 py-1 text-xs font-mono focus:border-accent focus:outline-none"
         data-testid="crear-ruta-input"
         @keydown.enter.prevent="guardarRuta"
         @keydown.esc="cerrarPanelRuta"
@@ -302,7 +302,7 @@ onMounted(() => {
           {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
         </button>
       </div>
-      <p v-if="crear.errorRuta" class="mt-2 text-xs text-red-700" data-testid="crear-ruta-error">
+      <p v-if="crear.errorRuta" class="mt-2 text-xs text-peligro-texto" data-testid="crear-ruta-error">
         {{ crear.errorRuta }}
       </p>
     </div>
@@ -310,7 +310,7 @@ onMounted(() => {
     <!-- el aviso del listado (carpeta inexistente o caida) -->
     <div
       v-if="crear.aviso && crear.plantillasPath"
-      class="bg-surface-raised border border-amber-300 rounded p-3 text-xs text-amber-800"
+      class="bg-surface-raised border border-aviso-borde rounded p-3 text-xs text-aviso-texto"
       data-testid="crear-aviso"
     >
       ⚠️ {{ crear.aviso }}
@@ -371,13 +371,13 @@ onMounted(() => {
             v-for="fila in filasNMax"
             :key="fila.dato"
             class="border-b border-line"
-            :class="fila.clave && problemaDe(fila.clave) ? 'bg-red-50' : ''"
+            :class="fila.clave && problemaDe(fila.clave) ? 'bg-peligro-fondo' : ''"
           >
             <td class="px-3 py-1.5 align-top text-ink font-semibold">{{ fila.dato }}</td>
             <td class="px-3 py-1.5 align-top text-ink font-mono">{{ fila.plantilla }}</td>
             <td
               class="px-3 py-1.5 align-top text-ink font-mono"
-              :class="fila.clave && problemaDe(fila.clave) ? 'text-red-700 font-bold' : ''"
+              :class="fila.clave && problemaDe(fila.clave) ? 'text-peligro-texto font-bold' : ''"
             >
               {{ fila.nuevo }}
             </td>
@@ -389,7 +389,7 @@ onMounted(() => {
     <!-- el aviso de minimos incumplidos -->
     <div
       v-if="!minimosCumplidos"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
       data-testid="crear-minimos-aviso"
     >
       ⚠️ Los N_MAX del operario no cubren los minimos de la plantilla
@@ -409,7 +409,7 @@ onMounted(() => {
     <!-- ── el error del store ──────────────────────────────────────── -->
     <div
       v-if="crear.error"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
       data-testid="crear-error"
     >
       ✗ {{ crear.error }}
@@ -423,7 +423,7 @@ onMounted(() => {
           (crear.prevision && crear.prevision.missing_blocks && crear.prevision.missing_blocks.length) ||
           (crear.prevision && crear.prevision.warnings && crear.prevision.warnings.length)
         "
-        class="bg-surface-raised border border-amber-300 rounded p-3 text-xs text-amber-800"
+        class="bg-surface-raised border border-aviso-borde rounded p-3 text-xs text-aviso-texto"
         data-testid="crear-preview-aviso"
       >
         <p v-for="linea in [
@@ -437,7 +437,7 @@ onMounted(() => {
       <!-- el banner de colisiones -->
       <div
         v-if="crear.colisiones.length"
-        class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-700"
+        class="bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
         data-testid="crear-colisiones"
       >
         <p class="font-semibold mb-1">
@@ -451,7 +451,7 @@ onMounted(() => {
             </span>
           </li>
         </ul>
-        <p class="text-red-600">
+        <p class="text-peligro-texto">
           Cambia el proceso o plantilla para evitar pisar bloques existentes.
         </p>
       </div>
@@ -528,7 +528,7 @@ onMounted(() => {
                 <td class="px-3 py-1.5 align-top font-mono text-ink whitespace-nowrap">{{ dep.dep }}</td>
                 <td
                   class="px-3 py-1.5 align-top font-mono font-bold whitespace-nowrap"
-                  :class="dep.falta ? 'text-red-700' : 'text-green-700'"
+                  :class="dep.falta ? 'text-peligro-texto' : 'text-ok-texto'"
                 >
                   {{ dep.falta ? "FALTA" : "OK" }}
                 </td>
@@ -567,7 +567,7 @@ onMounted(() => {
     <!-- ── el resultado del aplicar ────────────────────────────────── -->
     <div
       v-if="crear.resultadoAplicar"
-      class="bg-surface-raised border border-green-600 rounded p-3 text-xs text-green-700"
+      class="bg-surface-raised border border-ok-borde rounded p-3 text-xs text-ok-texto"
       data-testid="crear-resultado"
     >
       <p class="text-sm font-semibold flex items-center gap-2">
@@ -603,7 +603,7 @@ onMounted(() => {
       <!-- el resultado de la compilacion, solo si fallo -->
       <p
         v-if="crear.resultadoAplicar.compilacion && !crear.resultadoAplicar.compilacion.ok"
-        class="mt-2 text-amber-700"
+        class="mt-2 text-aviso-texto"
         data-testid="crear-compilacion"
       >
         ⚠️ Compilación: {{ crear.resultadoAplicar.compilacion.error || "con errores" }}
@@ -612,7 +612,7 @@ onMounted(() => {
       <!-- el escaneo no se pudo refrescar -->
       <p
         v-if="crear.resultadoAplicar.escaneo_actualizado === false"
-        class="mt-2 text-amber-700"
+        class="mt-2 text-aviso-texto"
         data-testid="crear-escaneo-aviso"
       >
         ⚠️ No se pudo refrescar el escaneo: vuelve a escanear el PLC.

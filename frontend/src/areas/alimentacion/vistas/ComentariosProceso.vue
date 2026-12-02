@@ -272,8 +272,8 @@ async function confirmar() {
 
 /** La clase del estado de una transaccion. */
 function claseDeTransaccion(estado) {
-  if (estado === "confirmada") return "text-green-600";
-  if (estado === "revertida") return "text-red-600";
+  if (estado === "confirmada") return "text-ok-texto";
+  if (estado === "revertida") return "text-peligro-texto";
   return "text-ink-muted";
 }
 </script>
@@ -290,7 +290,7 @@ function claseDeTransaccion(estado) {
           (<span class="font-mono">{{ codigoProceso }}</span>,
           uid <span class="font-mono">{{ procUid }}</span>)
         </p>
-        <p v-else class="text-xs text-amber-700 mt-0.5">
+        <p v-else class="text-xs text-aviso-texto mt-0.5">
           Selecciona un proceso en la vista "Procesos" primero.
         </p>
 
@@ -301,11 +301,11 @@ function claseDeTransaccion(estado) {
           data-testid="procesos-resumen"
         >
           <span class="text-ink-muted">{{ totalOps }} slots analizados —</span>
-          <span class="text-amber-700">{{ resumen.renombrados }} a renombrar</span>
+          <span class="text-aviso-texto">{{ resumen.renombrados }} a renombrar</span>
           ·
           <span class="text-accent">{{ resumen.agregados }} a agregar</span>
           ·
-          <span class="text-red-700">{{ resumen.eliminados }} a eliminar</span>
+          <span class="text-peligro-texto">{{ resumen.eliminados }} a eliminar</span>
           ·
           <span class="text-ink-muted">{{ resumen.sin_cambios }} sin cambios</span>
         </p>
@@ -336,7 +336,7 @@ function claseDeTransaccion(estado) {
     <!-- ── el error del flujo ─────────────────────────────────────── -->
     <div
       v-if="procesos.error"
-      class="mb-3 px-3 py-2 bg-red-100 border border-red-300 rounded text-xs text-red-800"
+      class="mb-3 px-3 py-2 bg-peligro-fondo border border-peligro-borde rounded text-xs text-peligro-texto"
       data-testid="procesos-error"
     >
       ⚠️ {{ procesos.error }}
@@ -345,7 +345,7 @@ function claseDeTransaccion(estado) {
     <!-- ── el banner de precondiciones ────────────────────────────── -->
     <div
       v-if="precondError"
-      class="mb-3 px-3 py-2 bg-amber-100 border border-amber-300 rounded text-xs text-amber-800"
+      class="mb-3 px-3 py-2 bg-aviso-fondo border border-aviso-borde rounded text-xs text-aviso-texto"
       data-testid="procesos-precond"
     >
       ⚠️ Precondiciones no cumplidas: {{ precondError }}
@@ -362,11 +362,11 @@ function claseDeTransaccion(estado) {
         v-for="row in nombresTiaConEstado"
         :key="row.label"
         class="font-mono"
-        :class="row.existe === false ? 'text-red-700' : 'text-ink'"
+        :class="row.existe === false ? 'text-peligro-texto' : 'text-ink'"
       >
         {{ row.label }}:
         <span class="font-semibold">{{ row.nombre }}</span>
-        <span v-if="row.existe === false" class="ml-1 text-[10px] text-red-600">
+        <span v-if="row.existe === false" class="ml-1 text-[10px] text-peligro-texto">
           (no existe en PLC)
         </span>
       </div>
@@ -398,7 +398,7 @@ function claseDeTransaccion(estado) {
               </span>
               <span v-else class="text-ink-muted">?</span>
               <span class="text-ink-muted">→</span>
-              <span class="text-amber-700">{{ tarjeta.nuevo }}</span>
+              <span class="text-aviso-texto">{{ tarjeta.nuevo }}</span>
             </span>
           </template>
           <template v-else>
@@ -498,7 +498,7 @@ function claseDeTransaccion(estado) {
         class="flex justify-end items-center gap-3 mb-2"
         data-testid="procesos-aplicado"
       >
-        <span class="text-xs text-green-600">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
+        <span class="text-xs text-ok-texto">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
       </div>
       <button
         type="button"
