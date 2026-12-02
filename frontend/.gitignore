@@ -1,0 +1,3 @@
+# Re-incluye el codigo: la raiz ignora `lib/` (plantilla genérica de Python)
+# y pilla `frontend/src/lib/`, donde vive el helper cn() y lo de shadcn.
+!src/lib/

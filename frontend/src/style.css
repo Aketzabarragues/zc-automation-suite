@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "./assets/tokens.css";
 
 /* No es un token de color: se queda aqui, fuera de tokens.css. */
