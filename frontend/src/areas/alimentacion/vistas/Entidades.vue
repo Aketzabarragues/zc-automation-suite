@@ -10,6 +10,7 @@
  * el tag y el comentario, tanto de TIA como del Excel.
  */
 import { computed, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
 import { ENT_STATUS, useEntidadesStore } from "../stores/entidades.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -123,15 +124,17 @@ onMounted(() => {
         <span class="text-ink-muted">{{ entidades.resumen.sin_cambios }} sin cambios</span>
       </p>
       <span v-else></span>
-      <button
+      <Button
         type="button"
         data-testid="entidades-generar"
-        class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="ghost"
+        size="sm"
+        class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
         :disabled="!puedeGenerar"
         @click="generar"
       >
         {{ textoGenerar }}
-      </button>
+      </Button>
     </section>
 
     <!-- ── el error ─────────────────────────────────────────────────── -->
@@ -262,15 +265,17 @@ onMounted(() => {
       </div>
 
       <!-- el boton de aplicar -->
-      <button
+      <Button
         type="button"
         data-testid="entidades-aplicar"
-        class="mt-3 w-full py-3 font-semibold text-sm bg-accent text-ink-inverse rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="default"
+        size="lg"
+        class="mt-3 w-full h-11 px-6 text-sm font-semibold rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:pointer-events-auto disabled:cursor-not-allowed"
         :disabled="!puedeAplicar"
         @click="abrirDialogo"
       >
         {{ textoAplicar }}
-      </button>
+      </Button>
 
       <!-- el estado de las transacciones del ultimo sync -->
       <div

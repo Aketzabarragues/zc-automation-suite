@@ -6,6 +6,7 @@
  * implementadas avisan en la propia vista, con su aviso en rojo.
  */
 import { computed } from "vue";
+import { Button } from "@/components/ui/button";
 import { useAreasStore } from "../../../nucleo/stores/areas.js";
 
 const areas = useAreasStore();
@@ -71,13 +72,16 @@ const area = computed(() => areas.area);
           <h3 class="text-sm font-bold text-ink">{{ accion.titulo }}</h3>
           <p class="text-xs text-ink-muted">{{ accion.descripcion }}</p>
         </div>
-        <button
-          class="px-3 py-1.5 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md hover:bg-accent-subtle transition-colors duration-200 shrink-0"
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 hover:bg-accent-subtle hover:text-accent shrink-0"
           :data-testid="'area-accion-' + accion.clave"
           @click="areas.irA(accion.clave)"
         >
           Abrir →
-        </button>
+        </Button>
       </div>
     </div>
   </section>
