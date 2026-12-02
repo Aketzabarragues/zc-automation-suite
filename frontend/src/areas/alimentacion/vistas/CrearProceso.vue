@@ -266,7 +266,7 @@ onMounted(() => {
       data-testid="crear-ruta-panel"
       data-test="procesos-crear-path-modal"
     >
-      <Label for="crear-ruta-input" class="block text-xs font-semibold text-ink-muted mb-1 leading-normal">
+      <Label for="crear-ruta-input" class="block text-xs font-semibold text-ink-muted mb-1 leading-4">
         Ruta base de plantillas
       </Label>
       <Input
@@ -331,7 +331,7 @@ onMounted(() => {
 
     <!-- ── el selector de plantilla ────────────────────────────────── -->
     <div data-testid="crear-plantilla">
-      <Label class="block text-xs font-semibold text-ink-muted uppercase mb-2 leading-normal">Plantilla</Label>
+      <Label class="block text-xs font-semibold text-ink-muted uppercase mb-2 leading-4">Plantilla</Label>
       <select
         class="w-full bg-surface-raised border border-line text-accent font-bold text-sm rounded px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
         :disabled="!crear.plantillas.length || crear.cargandoPlantillas"

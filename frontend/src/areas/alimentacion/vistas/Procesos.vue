@@ -122,7 +122,7 @@ onMounted(() => {
 
     <!-- ── la tarjeta del selector ──────────────────────────────────── -->
     <section class="bg-surface-raised border border-line rounded p-4">
-      <Label class="block text-xs font-semibold text-ink-muted uppercase mb-2 leading-normal">Proceso</Label>
+      <Label class="block text-xs font-semibold text-ink-muted uppercase mb-2 leading-4">Proceso</Label>
       <select
         data-testid="procesos-select"
         class="w-full bg-surface-raised border border-line text-accent font-bold text-sm rounded focus:border-accent-bright focus:outline-none px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
