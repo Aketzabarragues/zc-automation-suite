@@ -3,7 +3,9 @@
 Base instalada de shadcn-vue sobre Tailwind CSS 4 y los tokens semanticos de
 `frontend/src/assets/tokens.css`. Los controles de la SPA son los primitivos
 de la tabla, mas los controles nativos que se quedan por decision (la ultima
-seccion, y el guard de controles que la aplica).
+seccion, y el guard de controles que la aplica). La comparacion visual
+antes/despues contra `main` (geometria igualada y cambios de color que
+quedan) esta en `docs/CAMBIOS_VISUALES.md`.
 
 ## Que hay instalado
 
