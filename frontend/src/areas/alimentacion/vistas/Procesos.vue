@@ -104,7 +104,7 @@ onMounted(() => {
     <!-- ── banner: sin Excel / sin PLC / sin procesos ────────────────── -->
     <div
       v-if="!excel.cargado || !plc.seleccionado || !hayProcesos"
-      class="bg-surface-raised border border-amber-300 rounded p-3 text-xs text-amber-800"
+      class="bg-surface-raised border border-aviso-borde rounded p-3 text-xs text-aviso-texto"
       data-testid="procesos-banner"
     >
       <span v-if="!excel.cargado">
@@ -124,7 +124,7 @@ onMounted(() => {
       <label class="block text-xs font-semibold text-ink-muted uppercase mb-2">Proceso</label>
       <select
         data-testid="procesos-select"
-        class="w-full bg-white border border-line text-accent font-bold text-sm rounded focus:border-accent-bright focus:outline-none px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
+        class="w-full bg-surface-raised border border-line text-accent font-bold text-sm rounded focus:border-accent-bright focus:outline-none px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
         :disabled="!hayProcesos"
         :value="procesos.procUid ?? ''"
         @change="elegirProceso"

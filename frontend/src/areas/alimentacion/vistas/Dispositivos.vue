@@ -111,8 +111,8 @@ async function confirmar() {
 
 /** La clase del estado de una transaccion. */
 function claseDeTransaccion(estado) {
-  if (estado === "confirmada") return "text-green-600";
-  if (estado === "revertida") return "text-red-600";
+  if (estado === "confirmada") return "text-ok-texto";
+  if (estado === "revertida") return "text-peligro-texto";
   return "text-ink-muted";
 }
 
@@ -145,8 +145,8 @@ onMounted(() => {
       <p v-if="dispositivos.hayPrevision" class="text-xs text-ink-muted" data-testid="dispositivos-resumen">
         {{ dispositivos.resumen.total }} dispositivos analizados —
         <span class="text-accent">{{ dispositivos.resumen.agregados }} a agregar</span> ·
-        <span class="text-amber-700">{{ dispositivos.resumen.renombrados }} a renombrar</span> ·
-        <span class="text-red-700">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
+        <span class="text-aviso-texto">{{ dispositivos.resumen.renombrados }} a renombrar</span> ·
+        <span class="text-peligro-texto">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
         <span class="text-ink-muted">{{ dispositivos.resumen.sin_cambios }} sin cambios</span>
       </p>
       <span v-else></span>
@@ -164,7 +164,7 @@ onMounted(() => {
     <!-- ── el error ─────────────────────────────────────────────────── -->
     <div
       v-if="dispositivos.error"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
       data-testid="dispositivos-error"
     >
       ✗ {{ dispositivos.error }}
@@ -199,7 +199,7 @@ onMounted(() => {
                   {{ tarjeta.actual }}
                 </span>
                 <span class="text-ink-muted">→</span>
-                <span class="text-amber-700">{{ tarjeta.nuevo }}</span>
+                <span class="text-aviso-texto">{{ tarjeta.nuevo }}</span>
               </span>
             </template>
             <template v-else>
@@ -253,7 +253,7 @@ onMounted(() => {
               <td class="px-3 py-1.5 font-mono text-xs text-ink-muted">{{ fila.numero }}</td>
               <td
                 class="px-3 py-1.5 font-mono text-xs"
-                :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-ink'"
+                :class="fila.status === 'eliminar' ? 'text-peligro-texto line-through' : 'text-ink'"
               >
                 {{ fila.actual || "—" }}
               </td>
@@ -263,7 +263,7 @@ onMounted(() => {
                   fila.status === 'agregar'
                     ? 'text-accent'
                     : fila.status === 'renombrar'
-                      ? 'text-amber-800'
+                      ? 'text-aviso-texto'
                       : 'text-ink-muted'
                 "
               >
