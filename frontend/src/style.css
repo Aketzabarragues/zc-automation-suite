@@ -28,15 +28,17 @@
   --color-border: var(--color-line);
   --color-input: var(--color-line);
   --color-ring: var(--color-accent);
-  /* Radios por defecto de shadcn-vue sobre --radius: 0.375/0.5/0.625/0.875rem. */
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  /* Escala de radios fija, igual a la de Tailwind por defecto: la app usa
+   * rounded/rounded-md/rounded-lg/rounded-xl esperando 4/6/8/12px, no la
+   * escala calculada de shadcn sobre un --radius unico. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.25rem;
 }
 
 /* No es un token de color: se queda aqui, fuera de tokens.css. */

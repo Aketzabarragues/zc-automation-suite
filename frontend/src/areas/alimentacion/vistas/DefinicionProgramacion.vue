@@ -215,7 +215,7 @@ onMounted(() => {
           data-testid="definicion-reseleccionar"
           variant="ghost"
           size="sm"
-          class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
+          class="h-[30px] text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
           :disabled="excel.subiendo"
           @click="abrirSelector"
         >

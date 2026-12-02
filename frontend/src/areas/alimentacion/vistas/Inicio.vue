@@ -76,7 +76,7 @@ const area = computed(() => areas.area);
           type="button"
           variant="ghost"
           size="sm"
-          class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 hover:bg-accent-subtle hover:text-accent shrink-0"
+          class="h-[30px] text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 hover:bg-accent-subtle hover:text-accent shrink-0"
           :data-testid="'area-accion-' + accion.clave"
           @click="areas.irA(accion.clave)"
         >

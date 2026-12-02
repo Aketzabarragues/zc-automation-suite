@@ -129,7 +129,7 @@ onMounted(() => {
         data-testid="entidades-generar"
         variant="ghost"
         size="sm"
-        class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
+        class="h-[30px] text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
         :disabled="!puedeGenerar"
         @click="generar"
       >
@@ -270,7 +270,7 @@ onMounted(() => {
         data-testid="entidades-aplicar"
         variant="default"
         size="lg"
-        class="mt-3 w-full h-11 px-6 text-sm font-semibold rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:pointer-events-auto disabled:cursor-not-allowed"
+        class="mt-3 w-full h-[46px] px-6 text-sm font-semibold rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:pointer-events-auto disabled:cursor-not-allowed"
         :disabled="!puedeAplicar"
         @click="abrirDialogo"
       >

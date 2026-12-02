@@ -74,7 +74,7 @@ function alCerrar(valor) {
       </div>
       <AlertDialogFooter class="flex-row justify-end">
         <AlertDialogCancel
-          class="px-3 py-1.5 text-xs font-semibold text-ink bg-surface-sunken hover:bg-line rounded-md border border-line transition-colors duration-200"
+          class="h-[30px] px-3 py-1.5 text-xs font-semibold text-ink bg-surface-sunken hover:bg-line rounded-md border border-line transition-colors duration-200"
           :data-testid="`${prefijo}-confirmar-no`"
         >
           Cancelar
@@ -89,7 +89,7 @@ function alCerrar(valor) {
           type="button"
           variant="default"
           :data-testid="`${prefijo}-confirmar-si`"
-          class="h-7 px-3 text-xs font-semibold text-ink-inverse bg-accent hover:bg-accent-hover rounded-md border border-line transition-colors duration-200"
+          class="h-[30px] px-3 text-xs font-semibold text-ink-inverse bg-accent hover:bg-accent-hover rounded-md border border-line transition-colors duration-200"
           @click="emit('confirmar')"
         >
           Sí, aplicar
