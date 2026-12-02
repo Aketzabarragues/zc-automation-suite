@@ -2,78 +2,66 @@
 
 ## Objetivo actual
 
-La fase de shadcn-vue y tokens de color esta **cerrada** en la rama
-`feature/ui-shadcn-tokens`: tokens de color como unica fuente, los 13
-primitivos de `frontend/src/components/ui/` instalados y mapeados a tokens,
-los controles migrados, los dos guards verdes. Falta la revision en vivo del
-operario y el merge a `main`.
+Fase de migracion de controles nativos a primitivos shadcn-vue
+(`frontend/src/components/ui/`) con cambio visual minimo. Rama
+`feature/ui-shadcn-tokens`, solo `frontend/`.
 
 Diseno aprobado: `/root/proyectos/_informes/06_variantes.md`.
 Inventario: `/root/proyectos/_informes/02_controles.md`.
 
-## Cambios realizados (commits de la rama, de `8fb4115` a `1999a96`)
+La fase esta terminada: todos los controles migrables estan migrados y el
+guard de controles nativos esta en la suite.
 
-Tokens como unica fuente de color:
+## Cambios realizados (tandas cerradas)
 
-- `8fb4115` — crear `tokens.css` y migrar los 4 aliases de paleta
-- `4bc7f64` — migrar EditorBloques y Plc
-- `f9ca342` — migrar los componentes del nucleo
-- `e752cc0` — migrar Dispositivos, Entidades y Procesos
-- `cac3b82` — migrar CrearProceso, DefinicionProgramacion, ComentariosProceso y los stores
-- `e3d68e1` — guard de tokens de color
+- Botones de Plc y ConsolaLogs: `59ee311`.
+- Botones de EditorBloques y FaceplateProgreso: `5ae08e8`.
+- Botones de Dispositivos, Entidades e Inicio: `b7aae5b`.
+- Botones de CrearProceso y ComentariosProceso: `a820fc6`.
+- DefinicionProgramacion y Procesos (botones + Label): `2405f7f`.
+- Labels restantes (CrearProceso `:267`/`:332`, EditorBloques `:525`) y el
+  input de ruta (CrearProceso, `v-model="rutaEdicion"`): `2d64ebc`. El
+  primitivo `Input` expone `el`/`focus`/`blur` para el ref de la vista.
+- Guard de controles nativos
+  (`frontend/src/__tests__/controles_guard.spec.js`): `1999a96`. Dos tests:
+  todo control nativo de `src/` (salvo `components/ui/`) esta en la lista de
+  excepciones, y cada excepcion (40, con motivo escrito) sigue apuntando a un
+  control que esta ahi.
 
-Base de shadcn-vue:
-
-- `d5f1ccc` — preparar la base (deps, alias `@`, `components.json`, `cn()`)
-- `442f940` — mapear los primitivos a los tokens (`@theme inline` en `style.css`)
-- `e9dd7d8` — documentar la base y la regla del acento
-- `3aa58d1` — instalar los 13 primitivos
-- `eeda6bd` — listar los primitivos y el comando real en `docs/componentes-ui.md`
-
-Migracion de controles:
-
-- `106c8f6` — DialogoConfirmacion sobre el primitivo `alert-dialog`
-- `59ee311` — botones de accion de Plc y ConsolaLogs
-- `5ae08e8` — botones de EditorBloques y FaceplateProgreso
-- `b7aae5b` — botones de Dispositivos, Entidades e Inicio
-- `a820fc6` — botones de CrearProceso y ComentariosProceso
-- `2405f7f` — botones + labels de DefinicionProgramacion y Procesos
-- `2d64ebc` — labels restantes y el input de ruta de CrearProceso
-- `22ca619` — registro de sesion intermedio
-- `1999a96` — guard de controles nativos
+Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
+`npm run build` verde (744 modulos).
 
 ## Decisiones tecnicas
 
-- **Tabla de alturas**: el primitivo trae `h-9` fijo en su tamaño `default`
-  (`sm` -> `h-8`, `lg` -> `h-10`); se fuerza por la prop `class`, que manda
-  en `cn()`: `h-7` (28px) para los pequenos, `h-11 px-6` (44px) para los de
-  accion.
-- **Anillos de foco**: el par de anillos de foco se porta solo a botones que
-  ya lo traian; el resto conserva `focus-visible:ring-3` del primitivo.
-- **`type="button"` explicito SIEMPRE** en botones: el primitivo no lo pone y
-  sin el un boton dentro de un `<form>` haria submit.
-- **`variant="default"` es el boton de "peligro" de zc**: el azul de marca
-  que escribe en TIA. La variante `destructive` no se usa: su
-  `--color-destructive` esta mapeado a `--color-peligro-fondo`, un rojo
-  palido inservible como boton.
-- **Regla del acento**: en zc `accent` es el azul de marca; shadcn lo usa
-  para el hover suave. En `components/ui/` se usa `bg-accent-subtle` en vez
-  de `bg-accent` y `text-ink` en vez de `text-accent-foreground`; no se
-  redefinen `--color-accent` ni `--color-accent-foreground` en el mapeo.
-- **Pestanas y tablas no migradas**: el primitivo `tabs` decide el montaje
-  del contenido y estira los triggers a `flex-1` (cambio de comportamiento y
-  de layout); el primitivo `table` envuelve en `overflow-auto` (doble
-  scroll: rompe el `thead sticky`) y fija el padding a `p-2`. Los selects
-  tambien se quedan: el `Select` de shadcn es otro widget (boton + lista en
-  portal con check) y el contrato `@change`/`$event.target.value` habria que
-  reescribirlo.
-- Se conserva en la migracion `data-testid`, `v-model`, eventos, textos,
-  `v-if`/`v-for`, slots y posicion DOM.
+- Alto igualado con `h-N` segun tabla de tamanos: `sm` -> `h-7` (28px),
+  `lg` -> `h-11 px-6` (44px); el primitivo trae `h-9` fijo.
+- El par de anillos de foco se porta solo a botones que ya lo traian;
+  el resto conserva `focus-visible:ring-3` del primitivo.
+- `type="button"` explicito SIEMPRE en botones.
+- Se conserva `data-testid`, `@click`, `:disabled`, texto, `v-if`/`v-for`,
+  slots y posicion DOM.
+- Tablas (11) y pestanas (12) NO se tocan.
+- Quedados nativos a proposito, cubiertos por la lista de excepciones del
+  guard: `input type="file"` (DefinicionProgramacion), los 2 `select`
+  (cambiar el contrato `@change`/`$event.target.value`), las 3 checkboxes y
+  los 6 campos de celda de EditorBloques (24px, estado por `clasesCampo()`),
+  2 tarjetas de modo (Procesos), 3 items de nav del shell, 1 enlace punteado
+  (ConsolaLogs), 1 tarjeta de area (Bienvenida), 1 tarjeta de PLC y el boton
+  del dialogo (DialogoConfirmacion: emite `confirmar`, no un DialogClose).
+- Alcance final (diseño seccion 5.5/7): 30 de 46 botones, 1 de 10 inputs y
+  4 de 4 labels migrados; el resto en la lista de excepciones del guard.
+
+## Pendientes
+
+1. Revisar el diff completo de la rama contra `main` (el operario o el
+   orquestador lo hacen antes del PR); suite completa antes de push.
+2. Los smokes en V21 y el empaquetado del `.exe` quedan en
+   `docs/REESCRITURA_ESTADO.md` (pendientes de la reescritura, no de esta
+   fase).
 
 ## Siguiente paso inmediato
 
-- Revision en vivo del operario sobre la rama; el smoke contra un proyecto
-  de TIA de PRUEBA lo corre el operario (nunca contra produccion).
-- Merge a `main` cuando el operario apruebe.
-- La rama queda en `1999a96`; el arbol esta limpio salvo
-  `docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
+La rama queda en `1999a96` con arbol limpio salvo `docs/_prueba_modelo/` y
+`docs/analisis.md` (preexistentes, no versionar). No hay mas trabajo de
+codigo en esta fase: el siguiente paso es la revision del diff de la rama y
+el PR.
