@@ -122,7 +122,7 @@ function cerrar() {
         type="button"
         variant="ghost"
         size="icon-xs"
-        class="ml-2 h-[22px] w-auto px-1.5 py-0.5 rounded text-xs bg-shell-hover border border-shell-border text-on-shell-muted hover:bg-shell-active hover:text-on-shell"
+        class="ml-2 h-[22px] w-auto px-1.5 py-0.5 rounded text-xs font-normal bg-shell-hover border border-shell-border text-on-shell-muted hover:bg-shell-active hover:text-on-shell"
         title="Cerrar (limpiar el progreso)"
         data-testid="faceplate-cerrar"
         @click="cerrar"
