@@ -12,6 +12,7 @@
  * dialogo de confirmacion y el estado de las transacciones tambien.
  */
 import { computed, ref } from "vue";
+import { Button } from "@/components/ui/button";
 import { ARRAYS, PROC_STATUS, useProcesosStore } from "../stores/procesos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -312,24 +313,28 @@ function claseDeTransaccion(estado) {
       </div>
 
       <div class="flex gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
+          class="h-7 text-xs font-semibold text-ink-muted border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-surface disabled:pointer-events-auto disabled:cursor-not-allowed"
           data-testid="proc-sync-close"
-          class="px-3 py-1.5 text-ink-muted font-semibold text-xs bg-surface-sunken hover:bg-surface rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           @click="emit('cerrar')"
         >
           Cerrar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
           data-testid="proc-sync-generate-preview"
-          class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="!puedeGenerar"
           @click="generar"
         >
           <span :class="procesos.generando ? 'animate-spin' : ''" aria-hidden="true">🔍</span>
           {{ textoGenerar }}
-        </button>
+        </Button>
       </div>
     </header>
 
@@ -500,16 +505,18 @@ function claseDeTransaccion(estado) {
       >
         <span class="text-xs text-ok-texto">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
       </div>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="lg"
+        class="w-full h-11 px-6 text-sm font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-2 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
         data-testid="procesos-aplicar"
         :title="motivoAplicar"
-        class="w-full py-3 text-accent font-semibold text-sm bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="!puedeAplicar"
         @click="abrirDialogo"
       >
         {{ textoAplicar }}
-      </button>
+      </Button>
     </div>
 
     <!-- ── el estado de las transacciones del ultimo sync ─────────── -->

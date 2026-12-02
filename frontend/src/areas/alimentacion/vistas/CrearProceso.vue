@@ -9,6 +9,7 @@
  * TIA ni el backend mas que a traves del store de crear_proceso.
  */
 import { computed, nextTick, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
 import { useCrearProcesoStore } from "../stores/crear_proceso.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
@@ -219,22 +220,26 @@ onMounted(() => {
           <span class="font-mono font-bold text-accent">{{ procesoLabel }}</span>
         </p>
       </div>
-      <button
+      <Button
         type="button"
-        class="bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken"
+        variant="outline"
+        size="xs"
+        class="px-3 rounded text-xs text-ink bg-surface border border-line shadow-none hover:bg-surface-sunken"
         data-testid="crear-cerrar"
         @click="emit('cerrar')"
       >
         Cerrar
-      </button>
+      </Button>
     </header>
 
     <!-- ── la ruta de plantillas: boton + ruta actual ──────────────── -->
     <div class="flex items-center gap-2 flex-wrap">
-      <button
+      <Button
         type="button"
         ref="botonConfigurarRuta"
-        class="bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken"
+        variant="outline"
+        size="xs"
+        class="px-3 rounded text-xs text-ink bg-surface border border-line shadow-none hover:bg-surface-sunken"
         data-testid="crear-configurar-ruta"
         data-test="procesos-crear-configure-path"
         :aria-expanded="panelRuta"
@@ -242,7 +247,7 @@ onMounted(() => {
         @click="abrirPanelRuta"
       >
         Configurar ruta de plantillas
-      </button>
+      </Button>
       <span v-if="crear.plantillasPath" class="text-xs text-ink-muted" data-testid="crear-ruta-actual">
         ({{ crear.plantillasPath }})
       </span>
@@ -274,33 +279,39 @@ onMounted(() => {
         @keydown.esc="cerrarPanelRuta"
       />
       <div class="flex gap-2 mt-2">
-        <button
+        <Button
           type="button"
-          class="bg-accent text-ink-inverse rounded px-3 py-1 text-xs hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
+          variant="default"
+          size="xs"
+          class="px-3 rounded text-xs hover:bg-accent-hover"
           :disabled="!rutaEdicion.trim() || crear.guardandoRuta"
           data-testid="crear-ruta-guardar"
           data-test="procesos-crear-path-save"
           @click="guardarRuta"
         >
           Guardar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken"
+          variant="outline"
+          size="xs"
+          class="px-3 rounded text-xs text-ink bg-surface border border-line shadow-none hover:bg-surface-sunken"
           data-testid="crear-ruta-cancelar"
           @click="cerrarPanelRuta"
         >
           Cancelar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="ml-auto bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken disabled:opacity-50"
+          variant="outline"
+          size="xs"
+          class="ml-auto px-3 rounded text-xs text-ink bg-surface border border-line shadow-none hover:bg-surface-sunken"
           :disabled="crear.cargandoPlantillas || crear.guardandoRuta"
           data-testid="crear-recargar-plantillas"
           @click="crear.cargarPlantillas()"
         >
           {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
-        </button>
+        </Button>
       </div>
       <p v-if="crear.errorRuta" class="mt-2 text-xs text-peligro-texto" data-testid="crear-ruta-error">
         {{ crear.errorRuta }}
@@ -396,15 +407,17 @@ onMounted(() => {
     </div>
 
     <!-- ── el boton de generar la prevision ────────────────────────── -->
-    <button
+    <Button
       type="button"
-      class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+      variant="ghost"
+      size="sm"
+      class="h-7 text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
       :disabled="!puedeGenerar"
       data-testid="crear-generar"
       @click="generar"
     >
       {{ textoGenerar }}
-    </button>
+    </Button>
 
     <!-- ── el error del store ──────────────────────────────────────── -->
     <div
@@ -554,15 +567,17 @@ onMounted(() => {
     </div>
 
     <!-- ── el boton de crear en TIA Portal ─────────────────────────── -->
-    <button
+    <Button
       type="button"
-      class="w-full py-3 font-semibold text-sm bg-accent text-ink-inverse rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+      variant="default"
+      size="lg"
+      class="w-full h-11 px-6 text-sm font-semibold rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:pointer-events-auto disabled:cursor-not-allowed"
       :disabled="!puedeCrear"
       data-testid="crear-aplicar"
       @click="abrirDialogo"
     >
       {{ textoAplicar }}
-    </button>
+    </Button>
 
     <!-- ── el resultado del aplicar ────────────────────────────────── -->
     <div
