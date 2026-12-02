@@ -42,6 +42,13 @@ Migracion de controles:
 - `22ca619` — registro de sesion intermedio
 - `1999a96` — guard de controles nativos
 
+Documentacion y cierre de sesion:
+
+- `48f03f1` — documentar la base de shadcn-vue, los guards y la migracion de controles
+- `1293884` — registrar el cierre de la fase de shadcn-vue
+- `f57cafd` — cerrar el estado de la fase de migracion de controles
+- `ddf6878` — fundir el estado de la fase con las decisiones de la base shadcn
+
 Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
 `npm run build` verde (744 modulos).
 
@@ -88,7 +95,7 @@ Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
 
 ## Siguiente paso inmediato
 
-La rama queda en `f57cafd`; el arbol esta limpio salvo
+La rama queda en `ddf6878`; el arbol esta limpio salvo
 `docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
 No hay mas trabajo de codigo en esta fase: el siguiente paso es la revision
 del operario y el PR/merge.
