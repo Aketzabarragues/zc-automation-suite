@@ -42,6 +42,14 @@ Migracion de controles:
 - `22ca619` — registro de sesion intermedio
 - `1999a96` — guard de controles nativos
 
+Comparacion visual contra `main` y correcciones:
+
+- `5863f89` — «Sí, aplicar» al primitivo `Button`
+- `6eaa26c` — alto y radio de los botones migrados a la geometria de `main`
+- `fedbbe2` — peso de fuente del boton de cierre del faceplate
+- `7676f66` — altura de linea de los labels migrados
+- `591f305` — informe `docs/CAMBIOS_VISUALES.md` de la comparacion
+
 Documentacion y cierre de sesion:
 
 - `48f03f1` — documentar la base de shadcn-vue, los guards y la migracion de controles
@@ -95,7 +103,7 @@ Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
 
 ## Siguiente paso inmediato
 
-La rama queda en `ddf6878`; el arbol esta limpio salvo
+La rama queda en `591f305`; el arbol esta limpio salvo
 `docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
 No hay mas trabajo de codigo en esta fase: el siguiente paso es la revision
 del operario y el PR/merge.
