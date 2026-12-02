@@ -12,6 +12,7 @@ import { usePlcStore } from "../stores/plc.js";
 import { useTrabajosStore } from "../stores/trabajos.js";
 import { useTiaStore } from "../stores/tia.js";
 import { editarBloques, prepararBloques } from "../api.js";
+import { Button } from "@/components/ui/button";
 
 const plc = usePlcStore();
 const trabajos = useTrabajosStore();
@@ -508,14 +509,15 @@ function etiquetaTipo(tipo) {
           </div>
           <div class="flex items-center gap-3 text-xs shrink-0">
             <span class="text-ink-muted">{{ totalSeleccionados }} seleccionados</span>
-            <button
+            <Button
               v-if="totalSeleccionados > 0"
               type="button"
-              class="text-ink-muted hover:text-ink underline"
+              variant="link"
+              class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline"
               @click="limpiarSeleccion"
             >
               Limpiar
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -530,12 +532,22 @@ function etiquetaTipo(tipo) {
             />
             <span>Seleccionar todos ({{ totalBloques }} bloques)</span>
           </label>
-          <button type="button" class="text-xs text-ink-muted hover:text-ink underline" @click="desplegarTodo">
+          <Button
+            type="button"
+            variant="link"
+            class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline"
+            @click="desplegarTodo"
+          >
             Expandir todo
-          </button>
-          <button type="button" class="text-xs text-ink-muted hover:text-ink underline" @click="colapsarTodo">
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline"
+            @click="colapsarTodo"
+          >
             Colapsar todo
-          </button>
+          </Button>
         </div>
 
         <div
@@ -596,16 +608,16 @@ function etiquetaTipo(tipo) {
         </div>
 
         <div class="flex justify-end pt-3 border-t border-line">
-          <button
+          <Button
             type="button"
             :disabled="!puedeEditar"
             :class="puedeEditar ? 'bg-accent text-ink-inverse hover:bg-accent-hover cursor-pointer' : 'bg-surface-sunken text-ink-muted cursor-not-allowed'"
-            class="px-4 py-2 rounded text-sm font-semibold"
+            class="rounded text-sm font-semibold"
             data-testid="editor-editar"
             @click="preparar"
           >
             Editar
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -633,14 +645,14 @@ function etiquetaTipo(tipo) {
             </p>
           </div>
           <div class="flex justify-end pt-3 border-t border-line">
-            <button
+            <Button
               type="button"
               disabled
-              class="px-4 py-2 rounded text-sm font-semibold bg-surface-sunken text-ink-muted cursor-not-allowed"
+              class="rounded text-sm font-semibold bg-surface-sunken text-ink-muted cursor-not-allowed"
               data-testid="editor-aplicar"
             >
               Aplicar
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -761,26 +773,27 @@ function etiquetaTipo(tipo) {
           </div>
 
           <div class="flex justify-between pt-3 border-t border-line">
-            <button
+            <Button
               type="button"
               :disabled="aplicando"
               :class="aplicando ? 'text-ink-muted cursor-not-allowed' : 'text-ink-muted hover:text-ink underline'"
-              class="text-sm"
+              class="h-5 px-0 py-0 text-sm"
+              variant="link"
               data-testid="editor-cancelar"
               @click="cancelar"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               :disabled="!numeroCambios || aplicando"
               :class="!numeroCambios || aplicando ? 'bg-surface-sunken text-ink-muted cursor-not-allowed' : 'bg-accent text-ink-inverse hover:bg-accent-hover cursor-pointer'"
-              class="px-4 py-2 rounded text-sm font-semibold"
+              class="rounded text-sm font-semibold"
               data-testid="editor-aplicar-cambios"
               @click="aplicar"
             >
               Aplicar ({{ numeroCambios }})
-            </button>
+            </Button>
           </div>
         </div>
       </div>

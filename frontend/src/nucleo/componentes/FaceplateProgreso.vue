@@ -10,6 +10,7 @@
  * evento `progress` del backend. Este componente no hace peticiones.
  */
 import { computed } from "vue";
+import { Button } from "@/components/ui/button";
 import { useTrabajosStore } from "../stores/trabajos.js";
 
 const props = defineProps({
@@ -117,14 +118,17 @@ function cerrar() {
           {{ subtitulo }}
         </div>
       </div>
-      <button
-        class="ml-2 text-xs px-1.5 py-0.5 bg-shell-hover border border-shell-border rounded hover:bg-shell-active text-on-shell-muted hover:text-on-shell"
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        class="ml-2 h-5 w-auto px-1.5 py-0.5 rounded text-xs bg-shell-hover border border-shell-border text-on-shell-muted hover:bg-shell-active hover:text-on-shell"
         title="Cerrar (limpiar el progreso)"
         data-testid="faceplate-cerrar"
         @click="cerrar"
       >
         ✕
-      </button>
+      </Button>
     </header>
 
     <div :class="dark ? 'h-1.5 bg-shell-border mb-2 rounded' : 'h-1.5 bg-surface mb-2 rounded'">
