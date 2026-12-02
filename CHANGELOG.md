@@ -6,6 +6,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Added
 
+- 2026-12-02 — Tokens de color centralizados en `frontend/src/assets/tokens.css` como unica fuente de color, con guard que rechaza cualquier color suelto fuera de el. shadcn-vue como base de los controles: 13 primitivos en `frontend/src/components/ui/` mapeados a los tokens, y guard de controles nativos con lista de excepciones por elemento.
 - 2026-11-20 — Edición de las propiedades de cabecera de un bloque (`Title`, `Comment`, `Author`, `Version`): el bloque se exporta a SimaticSD, se edita en disco y se reimporta en TIA (match UPDATE por nombre). El editor de bloques habilita los cuatro campos; solo en TIA Portal V21 o superior.
 - 2026-11-19 — Nivel de log propio `OK` (26) en el núcleo y `normalizar_nivel`: el evento `log` publica un `nivel` cerrado (`info`, `success`, `warning`, `error`) y el trabajo terminado se registra en `OK`, que la consola web pinta en verde.
 - 2026-11-17 — Módulo común de sincronización en `areas/alimentacion/sincronizacion_comun.py`: estado de transacciones, `compilar_con_aviso`, `datos_compilacion`, `mensaje_corto` y `localizar_xml`, reutilizados por los cuatro FB.
