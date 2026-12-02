@@ -10,6 +10,8 @@
  */
 import { computed, nextTick, onMounted, ref } from "vue";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useCrearProcesoStore } from "../stores/crear_proceso.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
@@ -264,16 +266,16 @@ onMounted(() => {
       data-testid="crear-ruta-panel"
       data-test="procesos-crear-path-modal"
     >
-      <label class="block text-xs font-semibold text-ink-muted mb-1" for="crear-ruta-input">
+      <Label for="crear-ruta-input" class="block text-xs font-semibold text-ink-muted mb-1 leading-normal">
         Ruta base de plantillas
-      </label>
-      <input
+      </Label>
+      <Input
         id="crear-ruta-input"
         ref="inputRuta"
         v-model="rutaEdicion"
         type="text"
         placeholder="C:/Users/Aketza/plantillas_tia"
-        class="w-full bg-surface-raised border border-line rounded px-2 py-1 text-xs font-mono focus:border-accent focus:outline-none"
+        class="h-auto bg-surface-raised border border-line rounded px-2 py-1 text-xs font-mono focus:border-accent focus:outline-none focus-visible:ring-0"
         data-testid="crear-ruta-input"
         @keydown.enter.prevent="guardarRuta"
         @keydown.esc="cerrarPanelRuta"
@@ -329,7 +331,7 @@ onMounted(() => {
 
     <!-- ── el selector de plantilla ────────────────────────────────── -->
     <div data-testid="crear-plantilla">
-      <label class="block text-xs font-semibold text-ink-muted uppercase mb-2">Plantilla</label>
+      <Label class="block text-xs font-semibold text-ink-muted uppercase mb-2 leading-normal">Plantilla</Label>
       <select
         class="w-full bg-surface-raised border border-line text-accent font-bold text-sm rounded px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
         :disabled="!crear.plantillas.length || crear.cargandoPlantillas"

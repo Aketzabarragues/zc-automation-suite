@@ -13,6 +13,7 @@ import { useTrabajosStore } from "../stores/trabajos.js";
 import { useTiaStore } from "../stores/tia.js";
 import { editarBloques, prepararBloques } from "../api.js";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 const plc = usePlcStore();
 const trabajos = useTrabajosStore();
@@ -522,7 +523,7 @@ function etiquetaTipo(tipo) {
         </div>
 
         <div class="flex items-center gap-3 text-xs flex-wrap">
-          <label class="flex items-center gap-2">
+          <Label class="flex items-center gap-2">
             <input
               type="checkbox"
               :checked="totalSeleccionados === totalBloques && totalBloques > 0"
@@ -531,7 +532,7 @@ function etiquetaTipo(tipo) {
               @change="alternarTodos"
             />
             <span>Seleccionar todos ({{ totalBloques }} bloques)</span>
-          </label>
+          </Label>
           <Button
             type="button"
             variant="link"

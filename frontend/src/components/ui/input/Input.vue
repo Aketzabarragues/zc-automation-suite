@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from "vue";
 import { useVModel } from "@vueuse/core";
 import { cn } from "@/lib/utils";
 
@@ -18,11 +19,22 @@ const modelValue = useVModel(props, "modelValue", emits, {
   passive: true,
   defaultValue: props.defaultValue,
 });
+
+/** El elemento `<input>` renderizado. */
+const el = ref(null);
+
+/**
+ * Un `ref` sobre el componente expone la instancia, no el elemento: se
+ * exponen `el` y `focus`/`blur` para que se use como un ref de elemento
+ * nativo (la vista enfoca el input al abrir su panel).
+ */
+defineExpose({ el, focus: () => el.value?.focus(), blur: () => el.value?.blur() });
 </script>
 
 <template>
   <input
     v-model="modelValue"
+    ref="el"
     data-slot="input"
     :class="
       cn(
