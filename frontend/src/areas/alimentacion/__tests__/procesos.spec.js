@@ -265,8 +265,14 @@ describe("Procesos", () => {
     const { wrapper } = montarConTodo();
     await flushPromises();
 
-    const opciones = wrapper.findAll('[data-testid="procesos-select-opcion"]');
-    const textos = opciones.map((o) => o.text());
+    // El Select de shadcn vive en el body (teleportado) y sus opciones solo
+    // se montan con el menu abierto: se abre con tecla y se busca en el
+    // document.
+    await wrapper.find('[data-testid="procesos-select"]').trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+
+    const opciones = document.querySelectorAll('[data-testid="procesos-select-opcion"]');
+    const textos = Array.from(opciones).map((o) => o.textContent);
     expect(textos.some((t) => t.includes("CPR"))).toBe(true);
     expect(textos.some((t) => t.includes("PUM"))).toBe(true);
   });
@@ -432,8 +438,9 @@ describe("Procesos", () => {
     await flushPromises();
     await abrirComentarios(wrapper);
 
-    // PInt por defecto no: la primera pestana es PReal. Cambiamos a ALM.
-    await wrapper.findAll('[data-testid="procesos-pestanas"] button')[2].trigger("click");
+    // PInt por defecto no: la primera pestana es PReal. Cambiamos a ALM. El
+    // TabsTrigger de reka se activa con mousedown, no con click.
+    await wrapper.findAll('[data-testid="procesos-pestanas"] button')[2].trigger("mousedown");
     await flushPromises();
 
     const celdas = filas(wrapper).map((fila) => fila[0]);
@@ -452,7 +459,7 @@ describe("Procesos", () => {
     await flushPromises();
     await abrirComentarios(wrapper);
 
-    await wrapper.findAll('[data-testid="procesos-pestanas"] button')[1].trigger("click");
+    await wrapper.findAll('[data-testid="procesos-pestanas"] button')[1].trigger("mousedown");
     await flushPromises();
 
     expect(wrapper.find('[data-testid="procesos-tabla"]').text()).toContain(
@@ -857,8 +864,8 @@ describe("Procesos", () => {
       expect(wrapper.find('[data-testid="proc-sync-generate-preview"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear"]').exists()).toBe(false);
       // Ninguna tarjeta activa.
-      expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).not.toContain("border-accent");
-      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).not.toContain("border-accent");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).not.toContain("border-primary");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).not.toContain("border-primary");
     });
 
     it("pulsar 'comentarios' muestra la seccion de comentarios y no CrearProceso", async () => {
@@ -869,8 +876,8 @@ describe("Procesos", () => {
       expect(wrapper.find('[data-testid="procesos-contenido"]').exists()).toBe(true);
       expect(wrapper.find('[data-testid="proc-sync-generate-preview"]').exists()).toBe(true);
       expect(wrapper.find('[data-testid="crear"]').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).toContain("border-accent");
-      expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).not.toContain("border-accent");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).toContain("border-primary");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).not.toContain("border-primary");
     });
 
     it("la tarjeta del modo crear deja hacer scroll y no recorta", async () => {
@@ -896,8 +903,8 @@ describe("Procesos", () => {
         "Crear proceso completo desde plantilla",
       );
       expect(wrapper.find('[data-testid="proc-sync-generate-preview"]').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).toContain("border-accent");
-      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).not.toContain("border-accent");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).toContain("border-primary");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).not.toContain("border-primary");
     });
 
     it("el boton Cerrar de los comentarios cierra la vista", async () => {
@@ -937,7 +944,7 @@ describe("Procesos", () => {
       await flushPromises();
 
       expect(wrapper.find('[data-testid="procesos-contenido"]').exists()).toBe(true);
-      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).toContain("border-accent");
+      expect(wrapper.find('[data-testid="procesos-tarjeta-comentarios"]').classes()).toContain("border-primary");
 
       // Y al volver al 100 sigue en el mismo modo.
       procesos.elegir(100);

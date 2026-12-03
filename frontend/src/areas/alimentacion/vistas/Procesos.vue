@@ -13,6 +13,9 @@
  * y no cambia al cambiar de proceso.
  */
 import { computed, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProcesosStore } from "../stores/procesos.js";
 import ComentariosProceso from "./ComentariosProceso.vue";
 import CrearProceso from "./CrearProceso.vue";
@@ -88,8 +91,7 @@ function cerrarComentarios() {
 }
 
 /** Elige un proceso del selector. El modo no cambia. */
-function elegirProceso(evento) {
-  const valor = evento.target.value;
+function elegirProceso(valor) {
   procesos.elegir(valor === "" ? null : Number(valor));
 }
 
@@ -104,15 +106,15 @@ onMounted(() => {
     <!-- ── banner: sin Excel / sin PLC / sin procesos ────────────────── -->
     <div
       v-if="!excel.cargado || !plc.seleccionado || !hayProcesos"
-      class="bg-surface-raised border border-amber-300 rounded p-3 text-xs text-amber-800"
+      class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
       data-testid="procesos-banner"
     >
       <span v-if="!excel.cargado">
         ⚠️ No hay Excel cargado. Sube un Excel en
-        <strong class="text-accent">"Definición programación"</strong>.
+        <strong class="text-primary">"Definición programación"</strong>.
       </span>
       <span v-else-if="!plc.seleccionado">
-        ⚠️ Selecciona un PLC en el <strong class="text-accent">topbar</strong> para ver sus procesos.
+        ⚠️ Selecciona un PLC en el <strong class="text-primary">topbar</strong> para ver sus procesos.
       </span>
       <span v-else>
         ⚠️ El PLC <strong>{{ plc.seleccionado }}</strong> no tiene procesos definidos en el Excel cargado.
@@ -120,66 +122,76 @@ onMounted(() => {
     </div>
 
     <!-- ── la tarjeta del selector ──────────────────────────────────── -->
-    <section class="bg-surface-raised border border-line rounded p-4">
-      <label class="block text-xs font-semibold text-ink-muted uppercase mb-2">Proceso</label>
-      <select
-        data-testid="procesos-select"
-        class="w-full bg-white border border-line text-accent font-bold text-sm rounded focus:border-accent-bright focus:outline-none px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
+    <Card class="p-4">
+      <label class="block text-xs font-semibold text-muted-foreground uppercase mb-2">Proceso</label>
+      <Select
+        :model-value="procesos.procUid ?? ''"
         :disabled="!hayProcesos"
-        :value="procesos.procUid ?? ''"
-        @change="elegirProceso"
+        @update:model-value="elegirProceso"
       >
-        <option value="" disabled data-testid="procesos-select-placeholder">
-          {{ hayProcesos ? "Selecciona un proceso…" : "No hay procesos cargados" }}
-        </option>
-        <option v-for="p in procesosExcel" :key="p.uid" :value="p.uid" data-testid="procesos-select-opcion">
-          {{ p.codigo }} — {{ p.nombre }}
-        </option>
-      </select>
-    </section>
+        <SelectTrigger data-testid="procesos-select" class="w-full justify-start font-mono font-bold">
+          <SelectValue
+            data-testid="procesos-select-placeholder"
+            :placeholder="hayProcesos ? 'Selecciona un proceso…' : 'No hay procesos cargados'"
+          />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="p in procesosExcel"
+            :key="p.uid"
+            :value="p.uid"
+            data-testid="procesos-select-opcion"
+          >
+            {{ p.codigo }} — {{ p.nombre }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </Card>
 
     <!-- ── la tarjeta de "¿qué quieres hacer?" ──────────────────────── -->
-    <section class="bg-surface-raised border border-line rounded p-4">
-      <h3 class="text-sm font-semibold text-ink mb-3">¿Qué quieres hacer?</h3>
+    <Card class="p-4">
+      <h3 class="text-sm font-semibold text-foreground mb-3">¿Qué quieres hacer?</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button
+        <Button
           type="button"
+          variant="outline"
           data-testid="procesos-tarjeta-crear"
-          class="bg-surface-raised border rounded-lg p-3 text-left flex flex-col items-start transition hover:border-accent hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:shadow-none focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
-          :class="modo === 'crear' ? 'border-accent' : 'border-line'"
+          class="h-auto justify-start rounded-lg p-3 text-left flex flex-col items-start hover:border-primary hover:shadow-lg focus:ring-primary"
+          :class="modo === 'crear' ? 'border-primary' : 'border-border'"
           :disabled="!tarjetasHabilitadas"
           :title="motivoCrear"
           @click="activarModo('crear')"
         >
           <span class="text-2xl mb-1" aria-hidden="true">🏗️</span>
-          <span class="text-sm font-semibold text-ink leading-snug">Crear proceso completo</span>
-          <span class="text-xs text-ink-muted mt-0.5 leading-snug">
+          <span class="text-sm font-semibold text-foreground leading-snug">Crear proceso completo</span>
+          <span class="text-xs text-muted-foreground mt-0.5 leading-snug">
             Genera el DB + bloques + UDTs del proceso.
           </span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
           data-testid="procesos-tarjeta-comentarios"
-          class="bg-surface-raised border rounded-lg p-3 text-left flex flex-col items-start transition hover:border-accent hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:shadow-none focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
-          :class="modo === 'comentarios' ? 'border-accent' : 'border-line'"
+          class="h-auto justify-start rounded-lg p-3 text-left flex flex-col items-start hover:border-primary hover:shadow-lg focus:ring-primary"
+          :class="modo === 'comentarios' ? 'border-primary' : 'border-border'"
           :disabled="!tarjetasHabilitadas"
           :title="motivoComentarios"
           @click="activarModo('comentarios')"
         >
           <span class="text-2xl mb-1" aria-hidden="true">💬</span>
-          <span class="text-sm font-semibold text-ink leading-snug">Actualizar comentarios de DB</span>
-          <span class="text-xs text-ink-muted mt-0.5 leading-snug">
+          <span class="text-sm font-semibold text-foreground leading-snug">Actualizar comentarios de DB</span>
+          <span class="text-xs text-muted-foreground mt-0.5 leading-snug">
             Sincroniza los comentarios de los DBs existentes.
           </span>
-        </button>
+        </Button>
       </div>
-    </section>
+    </Card>
 
     <!-- ── la tarjeta de la vista activa (una sola a la vez) ────────── -->
     <section
       v-if="modo === 'comentarios' || modo === 'crear'"
-      class="flex-1 min-h-0 bg-surface-raised border border-line rounded p-4 flex flex-col overflow-y-auto"
+      class="flex-1 min-h-0 bg-card border border-border rounded p-4 flex flex-col overflow-y-auto"
       data-testid="procesos-contenido"
     >
       <template v-if="modo === 'comentarios'">
