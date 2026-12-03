@@ -46,6 +46,7 @@ read_if: "Antes de leer o modificar codigo del proyecto; para saber que modulo e
 - `PROBLEMAS.md` — Errores de runtime que los tests no pillan, con la receta del fix.
 - `INSTALAR.md` — Instalacion, incluida la wheel oficial de Siemens.
 - `TIA_OPENNESS.md` — Contrato y trampas del SDK TIA Openness: `import_blocks` sin `target_folder_path`, `compile()` devuelve un `ExecutionResult`, errores .NET pendientes, encoding y CRLF, fixtures byte a byte.
+- `CAMBIOS_VISUALES.md` — Cambios visuales que la migracion a shadcn-vue documenta sin resolver: la colision de `data-testid="sidebar-plc"` (grupo + boton, mantenida) y el `div` sin estilos de `sidebar-menu`.
 - `REESCRITURA_ESTADO.md` — Estado de la reescritura: fases 4.1-4.6, decisiones aprobadas con el operario, como se revisa una entrega contra main y que queda pendiente.
 - `PERFIL_OPERARIO.md` — Preferencias durables del operario y el motivo de cada regla, para proponer disenos y refactors.
 - `referencia_ui/REFERENCIA_UI.md` — Referencia visual de la UI.
