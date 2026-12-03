@@ -75,7 +75,10 @@ onMounted(() => {
             </div>
           </main>
 
-          <ConsolaLogs />
+          <!-- El alto del pie: el ScrollArea de la consola hereda la altura. -->
+          <div class="shrink-0 h-64">
+            <ConsolaLogs />
+          </div>
         </SidebarInset>
       </template>
     </div>

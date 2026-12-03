@@ -2,10 +2,17 @@
 /**
  * Pantalla de inicio: selector de area.
  *
- * Fondo navy a pantalla completa, sin barra lateral. El logo va en una
- * tarjeta blanca y debajo una tarjeta por area. Clic en un area: entra en
- * su vista de inicio.
+ * Fondo de la app, logo en una tarjeta y una tarjeta por area. Clic en un
+ * area: entra en su vista de inicio.
  */
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { useAreasStore } from "../stores/areas.js";
 
 const areas = useAreasStore();
@@ -13,63 +20,72 @@ const areas = useAreasStore();
 
 <template>
   <section
-    class="flex-1 w-full flex flex-col items-center justify-center bg-shell text-white p-6 md:p-12 overflow-y-auto"
+    class="flex w-full flex-1 flex-col items-center justify-center overflow-y-auto bg-background p-6 md:p-12"
     data-testid="bienvenida"
   >
-    <div class="w-full max-w-6xl mx-auto flex flex-col items-center">
-      <div class="text-center mb-6">
-        <div class="bg-white inline-block p-7 md:p-9 rounded-xl shadow-sm mb-10">
+    <div class="mx-auto flex w-full max-w-6xl flex-col items-center">
+      <div class="mb-6 text-center">
+        <Card class="mb-10 inline-block p-7 shadow-sm md:p-9">
           <img
             src="/logo-zeus-control.png"
             alt="Zeus Control"
-            class="h-28 md:h-36 object-contain"
+            class="h-28 object-contain md:h-36"
           />
-        </div>
+        </Card>
 
-        <h1 class="text-4xl md:text-5xl font-bold mb-4 tracking-tight text-white">ZC Automation Suite</h1>
-        <p class="text-on-shell-muted text-lg max-w-2xl mx-auto mb-2 font-light">
+        <h1 class="mb-4 text-4xl font-semibold tracking-tight text-foreground md:text-5xl">
+          ZC Automation Suite
+        </h1>
+        <p class="mx-auto mb-2 max-w-2xl text-lg text-muted-foreground">
           Plataforma de Ingeniería, Sincronización y Generación de Código TIA Portal.
         </p>
 
-        <div class="flex items-center justify-center gap-4 mt-8 opacity-80">
-          <div class="h-px w-8 bg-white/30"></div>
-          <p class="text-on-shell-muted text-sm font-semibold tracking-widest uppercase">
+        <div class="mt-8 flex items-center justify-center gap-4">
+          <Separator class="w-8" />
+          <p class="text-sm font-medium uppercase tracking-widest text-muted-foreground">
             Selecciona un área para comenzar
           </p>
-          <div class="h-px w-8 bg-white/30"></div>
+          <Separator class="w-8" />
         </div>
       </div>
 
       <div
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 w-full mt-10"
+        class="mt-10 grid w-full grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         data-testid="bienvenida-areas"
       >
-        <button
+        <Button
           v-for="area in areas.areas"
           :key="area.id"
           type="button"
+          variant="outline"
           :aria-label="'Acceder a ' + area.nombre"
           :data-area-key="area.id"
-          class="bg-white text-left p-5 rounded-lg border border-line transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-white hover:border-accent hover:shadow-lg cursor-pointer"
+          class="h-auto w-full justify-start whitespace-normal p-0 text-left"
           @click="areas.entrar(area.id)"
         >
-          <div class="text-3xl mb-3 text-accent">{{ area.icono }}</div>
-          <h3 class="text-shell font-bold text-lg mb-1">{{ area.nombre }}</h3>
-          <p class="text-ink-muted text-sm leading-relaxed">{{ area.descripcion }}</p>
-        </button>
+          <Card class="w-full border-0 shadow-none ring-0">
+            <CardHeader>
+              <div class="mb-3 text-3xl">{{ area.icono }}</div>
+              <CardTitle>{{ area.nombre }}</CardTitle>
+              <CardDescription>{{ area.descripcion }}</CardDescription>
+            </CardHeader>
+          </Card>
+        </Button>
 
-        <div
+        <Card
           v-if="areas.areas.length === 0"
-          class="col-span-full text-center mt-4 p-8 border-2 border-dashed border-white/20 rounded-lg bg-white/5"
+          class="col-span-full mt-4 border-dashed p-8 text-center"
         >
-          <p class="text-on-shell-muted text-xl font-semibold mb-2">No hay áreas configuradas</p>
-          <p class="text-on-shell-faint text-sm">
-            Verifica el catálogo del backend para habilitar los módulos.
-          </p>
-        </div>
+          <CardHeader>
+            <CardTitle>No hay áreas configuradas</CardTitle>
+            <CardDescription>
+              Verifica el catálogo del backend para habilitar los módulos.
+            </CardDescription>
+          </CardHeader>
+        </Card>
       </div>
 
-      <footer class="mt-16 text-on-shell-faint/60 text-xs font-mono tracking-widest text-center">
+      <footer class="mt-16 text-center text-xs tracking-widest text-muted-foreground">
         v1.0.0 • Zeus Control
       </footer>
     </div>
