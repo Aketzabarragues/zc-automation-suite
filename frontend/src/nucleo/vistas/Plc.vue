@@ -8,6 +8,18 @@
  * el stream de eventos.
  */
 import { computed, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { usePlcStore } from "../stores/plc.js";
 import { useTiaStore } from "../stores/tia.js";
 
@@ -22,7 +34,7 @@ const estadoTia = computed(() => (tia.conectado ? "connected" : "idle"));
 
 /** El color del estado de TIA. */
 const claseTia = computed(() =>
-  tia.conectado ? "text-green-600 font-semibold" : "text-ink-muted font-semibold",
+  tia.conectado ? "text-green-600 font-semibold" : "text-muted-foreground font-semibold",
 );
 
 /** `true` si se puede conectar. */
@@ -91,36 +103,31 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex-1 flex flex-col overflow-hidden" data-testid="vista-plc">
-    <div
-      class="mb-4 bg-surface-raised border border-line rounded p-4 space-y-5"
-      data-testid="plc-card-info"
-    >
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+  <section class="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="vista-plc">
+    <Card class="mb-4" data-testid="plc-card-info">
+      <CardContent class="grid gap-x-6 gap-y-3 md:grid-cols-2">
         <div>
-          <h4 class="text-[10px] font-bold text-ink-muted uppercase tracking-widest mb-2">
-            Estado del sistema
-          </h4>
-          <ul class="space-y-1 text-xs">
+          <h3 class="mb-2 text-sm font-medium">Estado del sistema</h3>
+          <ul class="space-y-1 text-sm text-muted-foreground">
             <li class="flex items-center gap-2">
               <span class="text-green-600">●</span>
-              <span class="text-ink-muted">Worker:</span>
+              <span>Worker:</span>
               <span class="text-green-600 font-semibold">activo</span>
             </li>
             <li class="flex items-center gap-2">
               <span :class="claseTia">●</span>
-              <span class="text-ink-muted">TIA:</span>
+              <span>TIA:</span>
               <span :class="claseTia">{{ estadoTia }}</span>
             </li>
             <li v-if="plc.proyecto && plc.proyecto.nombre" class="flex items-center gap-2">
-              <span class="text-ink-muted">●</span>
-              <span class="text-ink-muted">Proyecto:</span>
-              <span class="font-mono text-ink">{{ plc.proyecto.nombre }}</span>
+              <span>●</span>
+              <span>Proyecto:</span>
+              <span class="font-mono text-foreground">{{ plc.proyecto.nombre }}</span>
             </li>
             <li v-if="plc.proyecto && plc.proyecto.ruta" class="flex items-center gap-2">
-              <span class="text-ink-muted">●</span>
-              <span class="text-ink-muted">Ruta:</span>
-              <span class="font-mono text-ink-muted break-all" data-testid="plc-ruta">
+              <span>●</span>
+              <span>Ruta:</span>
+              <span class="break-all font-mono" data-testid="plc-ruta">
                 {{ plc.proyecto.ruta }}
               </span>
             </li>
@@ -128,283 +135,240 @@ onMounted(() => {
         </div>
 
         <div>
-          <h4 class="text-[10px] font-bold text-ink-muted uppercase tracking-widest mb-2">
-            Controles
-          </h4>
+          <h3 class="mb-2 text-sm font-medium">Controles</h3>
           <div class="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              :disabled="!puedeConectar"
-              data-testid="plc-conectar"
-              class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
-              @click="tia.conectar()"
-            >
-              <span>🔌</span>
+            <Button type="button" :disabled="!puedeConectar" data-testid="plc-conectar" @click="tia.conectar()">
+              <span aria-hidden="true">🔌</span>
               Conectar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               :disabled="!puedeDesconectar"
               data-testid="plc-desconectar"
-              class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
               @click="tia.desconectar()"
             >
-              <span>⏏</span>
+              <span aria-hidden="true">⏏</span>
               Desconectar
-            </button>
+            </Button>
           </div>
-          <p
-            v-if="tia.ultimo_error"
-            class="mt-2 text-xs text-red-600 font-semibold"
-            data-testid="plc-error"
-          >
+          <p v-if="tia.ultimo_error" class="mt-2 text-sm text-destructive" data-testid="plc-error">
             {{ tia.ultimo_error }}
           </p>
         </div>
-      </div>
+      </CardContent>
 
-      <div class="my-4 border-t border-line"></div>
+      <Separator />
 
-      <div>
-        <div class="flex justify-between items-center mb-2">
-          <h4 class="text-[10px] font-bold text-ink-muted uppercase tracking-widest">
-            PLC disponibles
-          </h4>
-          <button
+      <CardContent>
+        <div class="mb-2 flex items-center justify-between gap-3">
+          <h3 class="text-sm font-medium">PLC disponibles</h3>
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             :disabled="!plc.seleccionado || plc.ocupado"
             data-testid="plc-actualizar"
-            class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface"
             @click="actualizar"
           >
-            <span :class="plc.ocupado ? 'animate-spin' : ''">↻</span>
+            <span :class="plc.ocupado ? 'animate-spin' : ''" aria-hidden="true">↻</span>
             Actualizar
-          </button>
+          </Button>
         </div>
 
-        <div
-          v-if="plc.plcs.length > 0"
-          class="flex flex-col gap-3"
-          data-testid="plc-lista"
-        >
-          <button
+        <div v-if="plc.plcs.length > 0" class="flex flex-col gap-3" data-testid="plc-lista">
+          <Button
             v-for="disponible in plc.plcs"
             :key="disponible.nombre"
             type="button"
+            variant="outline"
             :data-testid="'plc-card-' + disponible.nombre"
             :data-active="disponible.nombre === plc.seleccionado"
             :class="[
-              'w-full flex items-center justify-between gap-4 p-4 rounded-xl border shadow-sm transition-all duration-200 group text-left',
+              'h-auto w-full justify-between gap-4 p-4',
               disponible.nombre === plc.seleccionado
                 ? 'border-green-500 bg-green-50 ring-1 ring-green-500'
-                : 'border-line bg-surface-sunken hover:border-accent hover:bg-accent-subtle',
+                : '',
             ]"
             @click="plc.seleccionar(disponible.nombre)"
           >
-            <div class="flex items-center gap-4 min-w-0 flex-1">
+            <div class="flex min-w-0 flex-1 items-center gap-4">
               <div
                 :class="[
-                  'w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 transition-colors',
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg transition-colors',
                   disponible.nombre === plc.seleccionado
                     ? 'bg-green-500 text-white'
-                    : 'bg-surface-raised text-ink-muted group-hover:bg-accent-subtle group-hover:text-accent',
+                    : 'bg-muted text-muted-foreground group-hover:bg-accent group-hover:text-primary',
                 ]"
               >
                 <span aria-hidden="true">&#128187;</span>
               </div>
-              <div class="text-left min-w-0 flex-1">
+              <div class="min-w-0 flex-1 text-left">
                 <h4
                   :class="[
-                    'font-mono font-bold text-sm leading-none mb-1 truncate',
-                    disponible.nombre === plc.seleccionado ? 'text-green-800' : 'text-ink',
+                    'mb-1 truncate font-mono text-sm font-bold leading-none',
+                    disponible.nombre === plc.seleccionado ? 'text-green-800' : 'text-foreground',
                   ]"
                 >
                   {{ disponible.nombre }}
                 </h4>
-                <p class="text-xs text-ink-muted truncate">
+                <p class="truncate text-xs text-muted-foreground">
                   {{ disponible.designacion || "modelo no disponible" }}
                 </p>
               </div>
             </div>
             <div
               :class="[
-                'px-5 py-2 rounded-full text-xs font-bold border shrink-0 transition-colors',
+                'shrink-0 rounded-full border px-5 py-2 text-xs font-bold transition-colors',
                 disponible.nombre === plc.seleccionado
-                  ? 'bg-surface-raised border-green-300 text-green-700'
-                  : 'bg-surface-sunken border-line text-ink-muted group-hover:border-accent group-hover:text-accent group-hover:bg-accent-subtle',
+                  ? 'border-green-300 bg-muted text-green-700'
+                  : 'border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:bg-accent group-hover:text-primary',
               ]"
             >
               {{ disponible.nombre === plc.seleccionado ? "Seleccionado" : "Seleccionar" }}
             </div>
-          </button>
+          </Button>
         </div>
 
         <div
           v-else
-          class="flex items-center justify-center p-6 text-center text-ink-muted text-xs italic border border-dashed border-line rounded"
+          class="flex items-center justify-center rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
           data-testid="plc-lista-vacia"
         >
           No se han encontrado PLCs disponibles.
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
 
-    <div
-      class="flex-1 bg-surface-raised border border-line rounded p-4 mb-4 flex flex-col overflow-hidden"
-      data-testid="plc-card-tabla"
-    >
-      <div v-if="plc.escaneado" class="flex border-b border-line bg-surface-sunken overflow-x-auto mb-3">
-        <button
-          type="button"
-          :class="[
-            'tab-btn px-4 py-2 text-xs font-medium border-r border-line whitespace-nowrap',
-            pestana === 'bloques'
-              ? 'active bg-surface-raised text-ink font-semibold'
-              : 'bg-surface-raised text-ink-muted hover:bg-surface-sunken',
-          ]"
-          @click="pestana = 'bloques'"
-        >
-          Bloques
-          <span class="ml-1 text-[10px] opacity-70">({{ plc.bloques.length }})</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'tab-btn px-4 py-2 text-xs font-medium border-r border-line whitespace-nowrap',
-            pestana === 'variables'
-              ? 'active bg-surface-raised text-ink font-semibold'
-              : 'bg-surface-raised text-ink-muted hover:bg-surface-sunken',
-          ]"
-          @click="pestana = 'variables'"
-        >
-          Variables
-          <span class="ml-1 text-[10px] opacity-70">({{ plc.tablas.length }})</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'tab-btn px-4 py-2 text-xs font-medium border-r border-line whitespace-nowrap',
-            pestana === 'udt'
-              ? 'active bg-surface-raised text-ink font-semibold'
-              : 'bg-surface-raised text-ink-muted hover:bg-surface-sunken',
-          ]"
-          @click="pestana = 'udt'"
-        >
-          UDT
-          <span class="ml-1 text-[10px] opacity-70">({{ plc.tipos.length }})</span>
-        </button>
-      </div>
+    <Card class="mb-4 min-h-0 flex-1" data-testid="plc-card-tabla">
+      <CardContent class="flex min-h-0 flex-1 flex-col">
+        <Tabs v-if="plc.escaneado" v-model="pestana" class="min-h-0 flex-1">
+          <TabsList>
+            <TabsTrigger value="bloques">
+              Bloques
+              <span class="text-muted-foreground">({{ plc.bloques.length }})</span>
+            </TabsTrigger>
+            <TabsTrigger value="variables">
+              Variables
+              <span class="text-muted-foreground">({{ plc.tablas.length }})</span>
+            </TabsTrigger>
+            <TabsTrigger value="udt">
+              UDT
+              <span class="text-muted-foreground">({{ plc.tipos.length }})</span>
+            </TabsTrigger>
+          </TabsList>
 
-      <div class="flex-1 overflow-auto mt-2 bg-surface-raised border border-line rounded">
-        <table v-if="pestana === 'bloques' && plc.escaneado" class="w-full text-xs">
-          <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-            <tr>
-              <th class="px-3 py-2 text-left text-ink-muted">Nombre</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Tipo</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Número</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Ruta</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="grupo in bloquesAgrupados" :key="grupo.tipo">
-              <tr class="bg-surface-sunken border-y border-line">
-                <td
-                  colspan="4"
-                  class="px-3 py-1 text-[11px] font-semibold text-ink-muted uppercase tracking-wide"
-                >
-                  <span class="inline-block min-w-[3rem] font-mono">{{ grupo.tipo }}</span>
-                  <span class="ml-2 text-ink-muted normal-case font-normal">
-                    {{ grupo.bloques.length }}
-                    {{ grupo.bloques.length === 1 ? "bloque" : "bloques" }}
-                  </span>
-                </td>
-              </tr>
-              <tr
-                v-for="bloque in grupo.bloques"
-                :key="bloque.ruta + '/' + bloque.nombre"
-                class="border-b border-line"
-              >
-                <td class="px-3 py-1.5 font-mono text-ink whitespace-nowrap pl-6">
-                  {{ bloque.nombre }}
-                </td>
-                <td class="px-3 py-1.5 text-ink-muted whitespace-nowrap font-mono">
-                  {{ bloque.tipo }}
-                </td>
-                <td class="px-3 py-1.5 font-mono text-ink whitespace-nowrap">
-                  {{ numero(bloque.numero) }}
-                </td>
-                <td class="px-3 py-1.5 font-mono text-ink-muted">{{ texto(bloque.ruta) }}</td>
-              </tr>
-            </template>
-            <tr v-if="bloquesAgrupados.length === 0">
-              <td colspan="4" class="px-3 py-6 text-center text-ink-muted italic">
-                ⚠️ No hay bloques escaneados. Pulsa "↻ Actualizar" para escanear el PLC.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <TabsContent value="bloques" class="min-h-0">
+            <div class="h-full overflow-auto rounded-lg border">
+              <table class="w-full caption-bottom text-sm">
+                <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                  <TableRow>
+                    <TableHead class="text-muted-foreground">Nombre</TableHead>
+                    <TableHead class="text-muted-foreground">Tipo</TableHead>
+                    <TableHead class="text-muted-foreground">Número</TableHead>
+                    <TableHead class="text-muted-foreground">Ruta</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <template v-for="grupo in bloquesAgrupados" :key="grupo.tipo">
+                    <TableRow class="bg-muted/50">
+                      <TableCell :colspan="4" class="text-xs uppercase text-muted-foreground">
+                        <span class="inline-block min-w-12 font-mono">{{ grupo.tipo }}</span>
+                        <span class="ml-2 normal-case">
+                          {{ grupo.bloques.length }}
+                          {{ grupo.bloques.length === 1 ? "bloque" : "bloques" }}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow
+                      v-for="bloque in grupo.bloques"
+                      :key="bloque.ruta + '/' + bloque.nombre"
+                    >
+                      <TableCell class="pl-6 font-mono">{{ bloque.nombre }}</TableCell>
+                      <TableCell class="font-mono text-muted-foreground">{{
+                        bloque.tipo
+                      }}</TableCell>
+                      <TableCell class="font-mono">{{ numero(bloque.numero) }}</TableCell>
+                      <TableCell class="font-mono text-muted-foreground">{{
+                        texto(bloque.ruta)
+                      }}</TableCell>
+                    </TableRow>
+                  </template>
+                  <TableEmpty v-if="bloquesAgrupados.length === 0" :colspan="4">
+                    ⚠️ No hay bloques escaneados. Pulsa "↻ Actualizar" para escanear el PLC.
+                  </TableEmpty>
+                </TableBody>
+              </table>
+            </div>
+          </TabsContent>
 
-        <table v-else-if="pestana === 'variables' && plc.escaneado" class="w-full text-xs">
-          <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-            <tr>
-              <th class="px-3 py-2 text-left text-ink-muted">Nombre</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Ruta</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="tabla in filas" :key="tabla.nombre" class="border-b border-line">
-              <td class="px-3 py-1.5 font-mono text-ink whitespace-nowrap">{{ tabla.nombre }}</td>
-              <td class="px-3 py-1.5 font-mono text-ink-muted">{{ texto(tabla.ruta) }}</td>
-            </tr>
-            <tr v-if="filas.length === 0">
-              <td colspan="2" class="px-3 py-6 text-center text-ink-muted italic">
-                ⚠️ No hay variables (tablas de tags) escaneadas. Pulsa "↻ Actualizar".
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <TabsContent value="variables" class="min-h-0">
+            <div class="h-full overflow-auto rounded-lg border">
+              <table class="w-full caption-bottom text-sm">
+                <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                  <TableRow>
+                    <TableHead class="text-muted-foreground">Nombre</TableHead>
+                    <TableHead class="text-muted-foreground">Ruta</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="tabla in filas" :key="tabla.nombre">
+                    <TableCell class="font-mono">{{ tabla.nombre }}</TableCell>
+                    <TableCell class="font-mono text-muted-foreground">{{
+                      texto(tabla.ruta)
+                    }}</TableCell>
+                  </TableRow>
+                  <TableEmpty v-if="filas.length === 0" :colspan="2">
+                    ⚠️ No hay variables (tablas de tags) escaneadas. Pulsa "↻ Actualizar".
+                  </TableEmpty>
+                </TableBody>
+              </table>
+            </div>
+          </TabsContent>
 
-        <table v-else-if="pestana === 'udt' && plc.escaneado" class="w-full text-xs">
-          <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-            <tr>
-              <th class="px-3 py-2 text-left text-ink-muted">Nombre</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Tipo</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Número</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Ruta</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="tipo in filas" :key="tipo.nombre" class="border-b border-line">
-              <td class="px-3 py-1.5 font-mono text-ink whitespace-nowrap">{{ tipo.nombre }}</td>
-              <td class="px-3 py-1.5 text-ink-muted whitespace-nowrap font-mono">{{ tipo.tipo }}</td>
-              <td class="px-3 py-1.5 font-mono text-ink whitespace-nowrap">
-                {{ numero(tipo.numero) }}
-              </td>
-              <td class="px-3 py-1.5 font-mono text-ink-muted">{{ texto(tipo.ruta) }}</td>
-            </tr>
-            <tr v-if="filas.length === 0">
-              <td colspan="4" class="px-3 py-6 text-center text-ink-muted italic">
-                ⚠️ No hay tipos de datos de usuario escaneados. Pulsa "↻ Actualizar".
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <TabsContent value="udt" class="min-h-0">
+            <div class="h-full overflow-auto rounded-lg border">
+              <table class="w-full caption-bottom text-sm">
+                <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                  <TableRow>
+                    <TableHead class="text-muted-foreground">Nombre</TableHead>
+                    <TableHead class="text-muted-foreground">Tipo</TableHead>
+                    <TableHead class="text-muted-foreground">Número</TableHead>
+                    <TableHead class="text-muted-foreground">Ruta</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="tipo in filas" :key="tipo.nombre">
+                    <TableCell class="font-mono">{{ tipo.nombre }}</TableCell>
+                    <TableCell class="font-mono text-muted-foreground">{{ tipo.tipo }}</TableCell>
+                    <TableCell class="font-mono">{{ numero(tipo.numero) }}</TableCell>
+                    <TableCell class="font-mono text-muted-foreground">{{ texto(tipo.ruta) }}</TableCell>
+                  </TableRow>
+                  <TableEmpty v-if="filas.length === 0" :colspan="4">
+                    ⚠️ No hay tipos de datos de usuario escaneados. Pulsa "↻ Actualizar".
+                  </TableEmpty>
+                </TableBody>
+              </table>
+            </div>
+          </TabsContent>
+        </Tabs>
 
         <div
           v-else
-          class="flex-1 flex items-center justify-center bg-surface-raised border border-dashed border-line rounded p-10 text-center text-ink-muted"
+          class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
           data-testid="plc-vacio"
         >
           <div>
-            <div class="text-5xl mb-3 opacity-40">📦</div>
+            <div class="mb-3 text-5xl opacity-40">📦</div>
             <p v-if="!plc.seleccionado" class="mb-2">Selecciona un PLC primero.</p>
             <p v-else class="mb-2">El contenido del PLC está vacío.</p>
             <p class="text-xs">
-              Pulsa <strong class="text-accent">"↻ Actualizar"</strong> para escanear el PLC.
+              Pulsa
+              <strong class="text-primary">"↻ Actualizar"</strong> para escanear el PLC.
             </p>
           </div>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   </section>
 </template>

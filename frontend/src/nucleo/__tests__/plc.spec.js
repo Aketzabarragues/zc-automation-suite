@@ -147,7 +147,10 @@ describe("VistaPlc", () => {
     ];
 
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
-    await wrapper.findAll("button").find((boton) => boton.text().includes("UDT")).trigger("click");
+    await wrapper
+      .findAll("button")
+      .find((boton) => boton.text().includes("UDT"))
+      .trigger("mousedown");
 
     expect(wrapper.text()).toContain("ZC_Controles/1_Documentado");
     expect(wrapper.text()).toContain("MiTipo");
