@@ -295,7 +295,7 @@ describe("Dispositivos", () => {
     const { wrapper, dispositivos } = montarConPrevision();
     await flushPromises();
 
-    await wrapper.find('[data-testid="dispositivos-tipo-ea"]').trigger("click");
+    await wrapper.find('[data-testid="dispositivos-tipo-ea"]').trigger("mousedown");
     await flushPromises();
 
     expect(wrapper.find('[data-testid="dispositivos-tabla"]').text()).toContain(

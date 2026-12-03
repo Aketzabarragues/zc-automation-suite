@@ -7,6 +7,17 @@
  * que termine y se queda con la prevision posterior.
  */
 import { computed, onMounted, ref, watch } from "vue";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { DISP_STATUS, useDispositivosStore } from "../stores/dispositivos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -55,7 +66,7 @@ const filas = computed(() => {
 
 /** El estado de una fila, con su texto y su color. */
 function estadoDe(fila) {
-  return DISP_STATUS[fila.status] || { label: fila.status, clase: "text-ink-muted" };
+  return DISP_STATUS[fila.status] || { label: fila.status, clase: "text-muted-foreground" };
 }
 
 /** El texto del boton de generar. */
@@ -113,7 +124,7 @@ async function confirmar() {
 function claseDeTransaccion(estado) {
   if (estado === "confirmada") return "text-green-600";
   if (estado === "revertida") return "text-red-600";
-  return "text-ink-muted";
+  return "text-muted-foreground";
 }
 
 // Al llegar el catalogo, se ensena la primera pestaña.
@@ -141,40 +152,42 @@ onMounted(() => {
 <template>
   <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="dispositivos">
     <!-- ── la tarjeta de arriba: resumen y boton ────────────────────── -->
-    <section class="bg-surface-raised border border-line rounded p-4 flex justify-between items-center">
-      <p v-if="dispositivos.hayPrevision" class="text-xs text-ink-muted" data-testid="dispositivos-resumen">
+    <Card class="flex justify-between items-center gap-3 p-4">
+      <p
+        v-if="dispositivos.hayPrevision"
+        class="text-xs text-muted-foreground"
+        data-testid="dispositivos-resumen"
+      >
         {{ dispositivos.resumen.total }} dispositivos analizados —
-        <span class="text-accent">{{ dispositivos.resumen.agregados }} a agregar</span> ·
+        <span class="text-primary">{{ dispositivos.resumen.agregados }} a agregar</span> ·
         <span class="text-amber-700">{{ dispositivos.resumen.renombrados }} a renombrar</span> ·
         <span class="text-red-700">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
-        <span class="text-ink-muted">{{ dispositivos.resumen.sin_cambios }} sin cambios</span>
+        <span class="text-muted-foreground">{{ dispositivos.resumen.sin_cambios }} sin cambios</span>
       </p>
       <span v-else></span>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         data-testid="dispositivos-generar"
-        class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="!puedeGenerar"
         @click="generar"
       >
         {{ textoGenerar }}
-      </button>
-    </section>
+      </Button>
+    </Card>
 
     <!-- ── el error ─────────────────────────────────────────────────── -->
     <div
       v-if="dispositivos.error"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-card border border-border rounded p-3 text-xs text-destructive"
       data-testid="dispositivos-error"
     >
       ✗ {{ dispositivos.error }}
     </div>
 
     <!-- ── la tarjeta del contenido ─────────────────────────────────── -->
-    <section
-      class="flex-1 min-h-0 bg-surface-raised border border-line rounded p-4 flex flex-col overflow-hidden"
-      data-testid="dispositivos-contenido"
-    >
+    <Card class="flex-1 min-h-0 flex flex-col overflow-hidden p-4" data-testid="dispositivos-contenido">
       <!-- las tarjetas de N_MAX -->
       <div
         v-if="dispositivos.hayPrevision && dispositivos.tarjetasNMax.length > 0"
@@ -184,9 +197,9 @@ onMounted(() => {
         <div
           v-for="tarjeta in dispositivos.tarjetasNMax"
           :key="tarjeta.name"
-          class="bg-surface-raised border border-line rounded p-3"
+          class="bg-card border border-border rounded p-3"
         >
-          <div class="text-[10px] uppercase text-ink-muted">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">
             {{ dispositivos.etiquetaNMax[tarjeta.name] || tarjeta.name }}
           </div>
           <div class="text-xl font-bold">
@@ -194,142 +207,141 @@ onMounted(() => {
               <span class="inline-flex items-baseline gap-1.5">
                 <span
                   v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
-                  class="text-accent"
+                  class="text-primary"
                 >
                   {{ tarjeta.actual }}
                 </span>
-                <span class="text-ink-muted">→</span>
+                <span class="text-muted-foreground">→</span>
                 <span class="text-amber-700">{{ tarjeta.nuevo }}</span>
               </span>
             </template>
             <template v-else>
-              <span class="text-accent">{{ tarjeta.nuevo }}</span>
+              <span class="text-primary">{{ tarjeta.nuevo }}</span>
             </template>
           </div>
         </div>
       </div>
 
-      <!-- las pestañas por tipo -->
-      <div
+      <!-- las pestañas por tipo y la tabla del diff -->
+      <Tabs
         v-if="dispositivos.hayPrevision"
-        class="flex border-b border-line bg-surface-sunken overflow-x-auto mb-3"
-        data-testid="dispositivos-pestanas"
+        v-model="tipoActivo"
+        class="min-h-0 flex flex-col"
       >
-        <button
+        <div class="overflow-x-auto" data-testid="dispositivos-pestanas">
+          <TabsList class="w-max min-w-full">
+            <TabsTrigger
+              v-for="pestana in dispositivos.pestanas"
+              :key="pestana.hw_type"
+              :value="pestana.hw_type"
+              :data-testid="'dispositivos-tipo-' + pestana.hw_type"
+            >
+              {{ pestana.label }}
+              <span class="text-muted-foreground opacity-70">
+                ({{ dispositivos.contadorPorTipo[pestana.hw_type] || 0 }})
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent
           v-for="pestana in dispositivos.pestanas"
           :key="pestana.hw_type"
-          type="button"
-          :data-testid="'dispositivos-tipo-' + pestana.hw_type"
-          class="px-4 py-2 text-xs font-medium border-r border-line whitespace-nowrap"
-          :class="
-            pestana.hw_type === tipoActivo
-              ? 'bg-surface-raised text-ink'
-              : 'bg-surface-sunken text-ink-muted hover:bg-surface-sunken'
-          "
-          @click="tipoActivo = pestana.hw_type"
+          :value="pestana.hw_type"
+          class="min-h-0 flex flex-1 flex-col"
         >
-          {{ pestana.label }}
-          <span class="ml-1 text-[10px] opacity-70">
-            ({{ dispositivos.contadorPorTipo[pestana.hw_type] || 0 }})
-          </span>
-        </button>
-      </div>
-
-      <!-- la tabla del diff -->
-      <div
-        class="flex-1 min-h-0 overflow-auto bg-surface-raised border border-line rounded mt-2"
-      >
-        <table v-if="dispositivos.hayPrevision" class="w-full text-xs" data-testid="dispositivos-tabla">
-          <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-            <tr>
-              <th class="px-3 py-2 text-left text-ink-muted w-14">#</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Actual (TIA)</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Deseado (Excel)</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="fila in filas" :key="fila.type + '-' + fila.uid" class="border-b border-line">
-              <td class="px-3 py-1.5 font-mono text-xs text-ink-muted">{{ fila.numero }}</td>
-              <td
-                class="px-3 py-1.5 font-mono text-xs"
-                :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-ink'"
-              >
-                {{ fila.actual || "—" }}
-              </td>
-              <td
-                class="px-3 py-1.5 font-mono text-xs"
-                :class="
-                  fila.status === 'agregar'
-                    ? 'text-accent'
-                    : fila.status === 'renombrar'
-                      ? 'text-amber-800'
-                      : 'text-ink-muted'
-                "
-              >
-                {{ fila.nuevo || "—" }}
-              </td>
-              <td class="px-3 py-1.5 text-xs whitespace-nowrap" :class="estadoDe(fila).clase">
-                {{ estadoDe(fila).label }}
-              </td>
-            </tr>
-            <tr v-if="filas.length === 0">
-              <td colspan="4" class="px-3 py-6 text-center text-ink-muted italic">
-                ⚠️ Sin dispositivos para "{{ tipoActivo }}".
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div
-          v-else
-          class="flex-1 flex items-center justify-center p-10 text-center text-ink-muted"
-          data-testid="dispositivos-vacio"
-        >
-          <div>
-            <div class="text-5xl mb-3 opacity-40" aria-hidden="true">⚡</div>
-            <p class="mb-2">Sin prevision generada.</p>
-            <p class="text-xs">
-              Pulsa <strong class="text-accent">"🔍 Generar Previsión"</strong> para ver el diff
-              completo.
-            </p>
+          <div class="flex-1 min-h-0 overflow-auto rounded border border-border mt-2">
+            <table class="w-full caption-bottom text-sm" data-testid="dispositivos-tabla">
+              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                <TableRow>
+                  <TableHead class="w-14 text-muted-foreground">#</TableHead>
+                  <TableHead class="text-muted-foreground">Actual (TIA)</TableHead>
+                  <TableHead class="text-muted-foreground">Deseado (Excel)</TableHead>
+                  <TableHead class="text-muted-foreground">Estado</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-for="fila in filas" :key="fila.type + '-' + fila.uid">
+                  <TableCell class="font-mono text-muted-foreground">{{ fila.numero }}</TableCell>
+                  <TableCell
+                    class="font-mono"
+                    :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-foreground'"
+                  >
+                    {{ fila.actual || "—" }}
+                  </TableCell>
+                  <TableCell
+                    class="font-mono"
+                    :class="
+                      fila.status === 'agregar'
+                        ? 'text-primary'
+                        : fila.status === 'renombrar'
+                          ? 'text-amber-800'
+                          : 'text-muted-foreground'
+                    "
+                  >
+                    {{ fila.nuevo || "—" }}
+                  </TableCell>
+                  <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
+                    {{ estadoDe(fila).label }}
+                  </TableCell>
+                </TableRow>
+                <TableEmpty v-if="filas.length === 0" :colspan="4">
+                  ⚠️ Sin dispositivos para "{{ tipoActivo }}".
+                </TableEmpty>
+              </TableBody>
+            </table>
           </div>
+        </TabsContent>
+      </Tabs>
+
+      <div
+        v-else
+        class="flex-1 flex items-center justify-center p-10 text-center text-muted-foreground"
+        data-testid="dispositivos-vacio"
+      >
+        <div>
+          <div class="text-5xl mb-3 opacity-40" aria-hidden="true">⚡</div>
+          <p class="mb-2">Sin prevision generada.</p>
+          <p class="text-xs">
+            Pulsa <strong class="text-primary">"🔍 Generar Previsión"</strong> para ver el diff
+            completo.
+          </p>
         </div>
       </div>
 
       <!-- el boton de aplicar -->
-      <button
+      <Button
         type="button"
-        data-testid="dispositivos-aplicar"
-        class="mt-3 w-full py-3 font-semibold text-sm bg-accent text-ink-inverse rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="mt-3 w-full"
         :disabled="!puedeAplicar"
+        data-testid="dispositivos-aplicar"
         @click="abrirDialogo"
       >
         {{ textoAplicar }}
-      </button>
+      </Button>
 
       <!-- el estado de las transacciones del ultimo sync -->
       <div
         v-if="dispositivos.transacciones.length > 0"
-        class="mt-3 bg-surface-raised border border-line rounded p-3"
+        class="mt-3 bg-card border border-border rounded p-3"
         data-testid="dispositivos-transacciones"
       >
-        <div class="text-[10px] uppercase text-ink-muted mb-1">Transacciones</div>
+        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
         <ul class="text-xs">
           <li
             v-for="transaccion in dispositivos.transacciones"
             :key="transaccion.nombre"
             class="flex flex-wrap items-baseline gap-x-2"
           >
-            <span class="text-ink">{{ transaccion.nombre }}: </span>
+            <span class="text-foreground">{{ transaccion.nombre }}: </span>
             <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
-            <span v-if="transaccion.detalle" class="text-[10px] text-ink-muted">
+            <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
               {{ transaccion.detalle }}
             </span>
           </li>
         </ul>
       </div>
-    </section>
+    </Card>
 
     <!-- ── el dialogo de confirmacion ────────────────────────────────── -->
     <DialogoConfirmacion
