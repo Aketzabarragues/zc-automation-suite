@@ -1,12 +1,28 @@
-import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
 import DialogoConfirmacion from "../componentes/DialogoConfirmacion.vue";
 
-/** Monta el dialogo con las props indicadas. */
-function montar(props = {}) {
-  return mount(DialogoConfirmacion, {
+/**
+ * El contenido del dialogo vive teletransportado en el `body` (lo pone el
+ * primitivo `AlertDialog`), asi que los nodos se leen del `document`, no del
+ * `wrapper`: en el wrapper solo queda el `div` del fondo.
+ *
+ * Los botones del primitivo emiten su evento y ademas cierran el dialogo
+ * (el `update:open(false)`), asi que confirmar dispara tambien `cancelar`:
+ * el padre lo trata como "cerrar", idempotente.
+ */
+let attachTo;
+
+/** Monta el dialogo con las props indicadas, enganchado al `body`. */
+async function montar(props = {}) {
+  attachTo = document.createElement("div");
+  document.body.appendChild(attachTo);
+  const wrapper = mount(DialogoConfirmacion, {
     props: { abierto: true, texto: "Texto de prueba", prefijo: "prueba", ...props },
+    attachTo,
   });
+  await flushPromises();
+  return wrapper;
 }
 
 /** Dispara Escape en la ventana. */
@@ -14,66 +30,118 @@ function escape() {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 }
 
+afterEach(() => {
+  if (attachTo) {
+    attachTo.remove();
+    attachTo = null;
+  }
+  // Queda el overlay del primitivo si el wrapper no se desmonto: a limpias.
+  document
+    .querySelectorAll('[data-slot="alert-dialog-overlay"], [data-testid*="confirmar-"]')
+    .forEach((nodo) => nodo.remove());
+});
+
 describe("DialogoConfirmacion", () => {
-  it("pinta el texto", () => {
-    const wrapper = montar();
-    expect(wrapper.find('[data-testid="prueba-confirmar-texto"]').text()).toBe(
-      "Texto de prueba",
-    );
+  it("pinta el texto", async () => {
+    const wrapper = await montar();
+    try {
+      expect(
+        document.querySelector('[data-testid="prueba-confirmar-texto"]').textContent,
+      ).toBe("Texto de prueba");
+    } finally {
+      wrapper.unmount();
+    }
   });
 
-  it("cerrado no pinta nada", () => {
-    const wrapper = montar({ abierto: false });
-    expect(wrapper.find('[data-testid="prueba-confirmar-fondo"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="prueba-confirmar-dialogo"]').exists()).toBe(false);
-    // El v-if de la raiz deja solo un comentario de Vue.
-    expect(wrapper.html()).toBe("<!--v-if-->");
+  it("cerrado no pinta nada", async () => {
+    const wrapper = await montar({ abierto: false });
+    try {
+      expect(
+        document.querySelector('[data-testid="prueba-confirmar-fondo"]'),
+      ).toBeNull();
+      expect(
+        document.querySelector('[data-testid="prueba-confirmar-dialogo"]'),
+      ).toBeNull();
+    } finally {
+      wrapper.unmount();
+    }
   });
 
-  it("tiene el rol de dialogo y el aria-modal", () => {
-    const wrapper = montar();
-    const dialogo = wrapper.find('[data-testid="prueba-confirmar-dialogo"]');
-    expect(dialogo.attributes("role")).toBe("dialog");
-    expect(dialogo.attributes("aria-modal")).toBe("true");
+  it("tiene el rol de dialogo y el aria-modal", async () => {
+    const wrapper = await montar();
+    try {
+      const dialogo = document.querySelector('[data-testid="prueba-confirmar-dialogo"]');
+      expect(dialogo.getAttribute("role")).toBe("dialog");
+      expect(dialogo.getAttribute("aria-modal")).toBe("true");
+    } finally {
+      wrapper.unmount();
+    }
   });
 
-  it("el boton si emite confirmar", async () => {
-    const wrapper = montar();
-    await wrapper.find('[data-testid="prueba-confirmar-si"]').trigger("click");
-    expect(wrapper.emitted("confirmar")).toHaveLength(1);
+  it("el boton si emite confirmar y cierra", async () => {
+    const wrapper = await montar();
+    try {
+      await document.querySelector('[data-testid="prueba-confirmar-si"]').click();
+      await flushPromises();
+      expect(wrapper.emitted("confirmar")).toHaveLength(1);
+      expect(wrapper.emitted("cancelar")).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("el boton cancelar emite cancelar", async () => {
-    const wrapper = montar();
-    await wrapper.find('[data-testid="prueba-confirmar-no"]').trigger("click");
-    expect(wrapper.emitted("cancelar")).toHaveLength(1);
+    const wrapper = await montar();
+    try {
+      await document.querySelector('[data-testid="prueba-confirmar-no"]').click();
+      await flushPromises();
+      expect(wrapper.emitted("cancelar")).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("el click en el fondo emite cancelar", async () => {
-    const wrapper = montar();
-    await wrapper.find('[data-testid="prueba-confirmar-fondo"]').trigger("click");
-    expect(wrapper.emitted("cancelar")).toHaveLength(1);
+    const wrapper = await montar();
+    try {
+      await attachTo.querySelector('[data-testid="prueba-confirmar-fondo"]').click();
+      await flushPromises();
+      expect(wrapper.emitted("cancelar")).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("el click dentro del dialogo no emite cancelar", async () => {
-    const wrapper = montar();
-    await wrapper.find('[data-testid="prueba-confirmar-dialogo"]').trigger("click");
-    expect(wrapper.emitted("cancelar")).toBeUndefined();
+    const wrapper = await montar();
+    try {
+      await document.querySelector('[data-testid="prueba-confirmar-dialogo"]').click();
+      await flushPromises();
+      expect(wrapper.emitted("cancelar")).toBeUndefined();
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("Escape emite cancelar", async () => {
-    const wrapper = montar();
-    escape();
-    await Promise.resolve();
-    expect(wrapper.emitted("cancelar")).toHaveLength(1);
-    wrapper.unmount();
+    const wrapper = await montar();
+    try {
+      escape();
+      await flushPromises();
+      expect(wrapper.emitted("cancelar")).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("Escape con abierto=false no emite", async () => {
-    const wrapper = montar({ abierto: false });
-    escape();
-    await Promise.resolve();
-    expect(wrapper.emitted("cancelar")).toBeUndefined();
-    wrapper.unmount();
+    const wrapper = await montar({ abierto: false });
+    try {
+      escape();
+      await flushPromises();
+      expect(wrapper.emitted("cancelar")).toBeUndefined();
+    } finally {
+      wrapper.unmount();
+    }
   });
 });

@@ -124,13 +124,24 @@ function filas(wrapper) {
 }
 
 /**
+ * El contenido del dialogo esta teletransportado en el `body` (lo pone el
+ * primitivo `AlertDialog` de shadcn), fuera del wrapper: se busca en el
+ * `document`.
+ *
+ * @param {string} parte la parte del testid: `dialogo`, `texto`, `no`, `si`.
+ */
+function nodoDialogo(parte) {
+  return document.querySelector(`[data-testid="entidades-confirmar-${parte}"]`);
+}
+
+/**
  * Abre el dialogo de confirmacion y lo confirma.
  *
  * @param {object} wrapper la vista montada.
  */
 async function confirmarAplicacion(wrapper) {
   await wrapper.find('[data-testid="entidades-aplicar"]').trigger("click");
-  await wrapper.find('[data-testid="entidades-confirmar-si"]').trigger("click");
+  await nodoDialogo("si").click();
   await flushPromises();
 }
 
@@ -328,25 +339,26 @@ describe("Entidades", () => {
     const { wrapper } = montarConPrevision();
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="entidades-confirmar-dialogo"]').exists()).toBe(false);
+    expect(nodoDialogo("dialogo")).toBeNull();
 
     await wrapper.find('[data-testid="entidades-aplicar"]').trigger("click");
 
-    const dialogo = wrapper.find('[data-testid="entidades-confirmar-dialogo"]');
-    expect(dialogo.exists()).toBe(true);
-    expect(dialogo.attributes("role")).toBe("dialog");
-    expect(dialogo.attributes("aria-modal")).toBe("true");
-    expect(dialogo.text()).toContain("¿Aplicar 5 cambios en TIA Portal?");
-    expect(dialogo.text()).toContain("Entidades:");
-    expect(dialogo.text()).toContain("Agregar: 1");
-    expect(dialogo.text()).toContain("Renombrar: 2");
-    expect(dialogo.text()).toContain("Eliminar: 1");
-    expect(dialogo.text()).toContain("N_MAX (dimensiones):");
-    expect(dialogo.text()).toContain("Actualizar: 1");
+    const dialogo = nodoDialogo("dialogo");
+    expect(dialogo).toBeTruthy();
+    expect(dialogo.getAttribute("role")).toBe("dialog");
+    expect(dialogo.getAttribute("aria-modal")).toBe("true");
+    expect(dialogo.textContent).toContain("¿Aplicar 5 cambios en TIA Portal?");
+    expect(dialogo.textContent).toContain("Entidades:");
+    expect(dialogo.textContent).toContain("Agregar: 1");
+    expect(dialogo.textContent).toContain("Renombrar: 2");
+    expect(dialogo.textContent).toContain("Eliminar: 1");
+    expect(dialogo.textContent).toContain("N_MAX (dimensiones):");
+    expect(dialogo.textContent).toContain("Actualizar: 1");
 
-    await wrapper.find('[data-testid="entidades-confirmar-no"]').trigger("click");
+    await nodoDialogo("no").click();
+    await flushPromises();
 
-    expect(wrapper.find('[data-testid="entidades-confirmar-dialogo"]').exists()).toBe(false);
+    expect(nodoDialogo("dialogo")).toBeNull();
   });
 
   it("el dialogo de confirmacion se cierra con Escape", async () => {
@@ -354,12 +366,12 @@ describe("Entidades", () => {
     await flushPromises();
 
     await wrapper.find('[data-testid="entidades-aplicar"]').trigger("click");
-    expect(wrapper.find('[data-testid="entidades-confirmar-dialogo"]').exists()).toBe(true);
+    expect(nodoDialogo("dialogo")).toBeTruthy();
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="entidades-confirmar-dialogo"]').exists()).toBe(false);
+    expect(nodoDialogo("dialogo")).toBeNull();
   });
 
   it("al confirmar se encola la sincronizacion y queda la prevision posterior", async () => {
@@ -375,7 +387,7 @@ describe("Entidades", () => {
     expect(post).toBeTruthy();
     expect(String(post[0])).toBe("/api/v1/areas/alimentacion/entidades/sincronizar");
     expect(JSON.parse(post[1].body)).toEqual({ plc: "ZC_PLC_STD" });
-    expect(wrapper.find('[data-testid="entidades-confirmar-dialogo"]').exists()).toBe(false);
+    expect(nodoDialogo("dialogo")).toBeNull();
 
     // El trabajo termina: la vista se queda con la prevision posterior.
     trabajos.aplicar({

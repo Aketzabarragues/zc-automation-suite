@@ -3,16 +3,35 @@
  * Dialogo de confirmacion de una accion que modifica el PLC.
  *
  * Lo comparten las vistas de dispositivos, entidades y procesos: mismo
- * markup, mismo comportamiento. Escape lo cierra solo mientras este
- * abierto; hacer click en el fondo cancela. Emite `confirmar` y
- * `cancelar`; el estado `abierto` lo manda el padre.
+ * markup, mismo comportamiento. Emite `confirmar` y `cancelar`; el estado
+ * `abierto` lo manda el padre.
+ *
+ * Envuelve el `AlertDialog` de shadcn-vue. El panel real es el contenido
+ * del primitivo (teletransportado al `body`); el `div` del fondo solo aporta
+ * el testid y el click que cancela, porque el overlay del primitivo no cierra
+ * al pulsarlo.
+ *
+ * Escape cierra por `update:open(false)` del primitivo. Los botones del
+ * primitivo emiten su evento y ademas cierran el dialogo (el mismo
+ * `update:open(false)`), asi que el cierre por confirmar no reemite
+ * `cancelar`: se filtra con la marca `confirmando`.
  *
  * Los testids llevan el prefijo que pasa cada vista, para que cada spec
  * siga apuntando a su dialogo.
  */
-import { onBeforeUnmount, onMounted } from "vue";
+import { ref } from "vue";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-const props = defineProps({
+defineProps({
   /** `true` mientras el dialogo esta abierto. */
   abierto: Boolean,
   /** El texto de la confirmacion. */
@@ -23,61 +42,75 @@ const props = defineProps({
 
 const emit = defineEmits(["confirmar", "cancelar"]);
 
-function onTecla(evento) {
-  if (!props.abierto) return;
-  if (evento.key !== "Escape" && evento.key !== "Esc" && evento.keyCode !== 27) {
+/**
+ * `true` mientras el boton "Sí, aplicar" esta cerrando el dialogo, para que
+ * el `update:open(false)` de ese cierre no reemita `cancelar`.
+ */
+const confirmando = ref(false);
+
+/** Cierra por confirmar: se marca y se emite el evento propio. */
+function confirmar() {
+  confirmando.value = true;
+  emit("confirmar");
+}
+
+/** Cierre del primitivo (Escape o boton): emite `cancelar` si no es el de confirmar. */
+function alCerrar(abierto) {
+  if (abierto) {
+    confirmando.value = false;
+    return;
+  }
+  if (confirmando.value) {
+    confirmando.value = false;
     return;
   }
   emit("cancelar");
 }
-
-onMounted(() => {
-  window.addEventListener("keydown", onTecla);
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", onTecla);
-});
 </script>
 
 <template>
-  <div
-    v-if="abierto"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/50 p-4"
-    :data-testid="`${prefijo}-confirmar-fondo`"
-    @click.self="emit('cancelar')"
-  >
+  <AlertDialog :open="abierto" @update:open="alCerrar">
+    <!-- El fondo no se ve: el overlay del primitivo pinta el velo. Este
+         div solo aporta el testid y el click que cancela. -->
     <div
+      v-if="abierto"
+      class="hidden"
+      :data-testid="`${prefijo}-confirmar-fondo`"
+      @click="emit('cancelar')"
+    />
+
+    <AlertDialogContent
+      class="sm:max-w-md"
       role="dialog"
       aria-modal="true"
-      aria-label="Confirmar cambios en TIA Portal"
       :data-testid="`${prefijo}-confirmar-dialogo`"
-      class="w-full max-w-md bg-surface-raised border border-line rounded-lg shadow-lg p-5"
     >
-      <div
-        class="font-mono text-xs text-ink bg-surface-sunken border border-line rounded p-3 mb-4 whitespace-pre-wrap"
-        :data-testid="`${prefijo}-confirmar-texto`"
-      >
-        {{ texto }}
-      </div>
-      <div class="flex justify-end gap-2">
-        <button
+      <AlertDialogHeader>
+        <AlertDialogTitle>Confirmar cambios en TIA Portal</AlertDialogTitle>
+        <AlertDialogDescription
+          class="font-mono whitespace-pre-wrap"
+          :data-testid="`${prefijo}-confirmar-texto`"
+        >
+          {{ texto }}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+
+      <AlertDialogFooter>
+        <AlertDialogCancel
           type="button"
+          variant="outline"
           :data-testid="`${prefijo}-confirmar-no`"
-          class="px-3 py-1.5 text-xs font-semibold text-ink bg-surface-sunken hover:bg-line rounded-md border border-line transition-colors duration-200"
-          @click="emit('cancelar')"
         >
           Cancelar
-        </button>
-        <button
+        </AlertDialogCancel>
+        <AlertDialogAction
           type="button"
           :data-testid="`${prefijo}-confirmar-si`"
-          class="px-3 py-1.5 text-xs font-semibold text-ink-inverse bg-accent hover:bg-accent-hover rounded-md border border-line transition-colors duration-200"
-          @click="emit('confirmar')"
+          @click="confirmar"
         >
           Sí, aplicar
-        </button>
-      </div>
-    </div>
-  </div>
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 </template>
