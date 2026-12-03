@@ -514,7 +514,7 @@ function etiquetaTipo(tipo) {
               v-if="totalSeleccionados > 0"
               type="button"
               variant="link"
-              class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline"
+              class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline font-normal"
               @click="limpiarSeleccion"
             >
               Limpiar
@@ -536,7 +536,7 @@ function etiquetaTipo(tipo) {
           <Button
             type="button"
             variant="link"
-            class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline"
+            class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline font-normal"
             @click="desplegarTodo"
           >
             Expandir todo
@@ -544,7 +544,7 @@ function etiquetaTipo(tipo) {
           <Button
             type="button"
             variant="link"
-            class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline"
+            class="h-4 px-0 py-0 text-xs text-ink-muted hover:text-ink underline font-normal"
             @click="colapsarTodo"
           >
             Colapsar todo
@@ -777,7 +777,7 @@ function etiquetaTipo(tipo) {
             <Button
               type="button"
               :disabled="aplicando"
-              :class="aplicando ? 'text-ink-muted cursor-not-allowed' : 'text-ink-muted hover:text-ink underline'"
+              :class="aplicando ? 'text-ink-muted cursor-not-allowed font-normal' : 'text-ink-muted hover:text-ink underline font-normal'"
               class="h-5 px-0 py-0 text-sm"
               variant="link"
               data-testid="editor-cancelar"
