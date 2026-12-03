@@ -1,0 +1,2 @@
+# La raiz del repo ignora `lib/` (Python); re-incluye el helper de shadcn.
+!src/lib/

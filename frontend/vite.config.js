@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import path from "node:path";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -9,6 +10,11 @@ import tailwindcss from "@tailwindcss/vite";
  */
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "./src"),
+    },
+  },
   server: {
     port: 5173,
     proxy: {
@@ -26,5 +32,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     include: ["src/**/*.spec.js"],
+    alias: {
+      "@": path.resolve(import.meta.dirname, "./src"),
+    },
   },
 });
