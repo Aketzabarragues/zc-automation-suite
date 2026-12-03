@@ -65,7 +65,7 @@ Documentacion y cierre de sesion:
 - `1293884` — registrar el cierre de la fase de shadcn-vue
 - `f57cafd` — cerrar el estado de la fase de migracion de controles
 - `ddf6878` — fundir el estado de la fase con las decisiones de la base shadcn
-- `[HASH]` — fusion de la rama de tokens y shadcn-vue en `main` (hash pendiente de completar: el commit de fusion lo crea el operario)
+- `c0eb717` — disparar la CI solo en `main` y registrar el cierre de la fase
 
 Verificacion actual (tras la segunda ronda de la comparacion): `npm test`
 22 ficheros / 264 tests verdes; `npm run build` verde; `ruff check .`
@@ -132,6 +132,7 @@ limpio; `pytest -q` 1132 passed.
 
 ## Siguiente paso inmediato
 
-La rama queda fusionada en `main`; el arbol esta limpio salvo
-`docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar,
-decidir si se borran). No hay mas trabajo de codigo en esta fase.
+La rama queda fusionada en `main` y el arbol esta limpio. Los restos de una
+prueba de herramientas (`docs/analisis.md` y `docs/_prueba_modelo/`) se
+borraron: eran informes de una prueba de modelos, no documentacion del
+proyecto. No hay mas trabajo de codigo en esta fase.
