@@ -2,10 +2,21 @@
 /**
  * Barra superior del shell.
  *
- * Migas del area y de la vista, y la pastilla del PLC seleccionado. No hay
- * boton de conectar aqui: la conexion se hace en la vista PLC.
+ * Trigger del sidebar, migas del area y de la vista, la insignia de demo y
+ * la pastilla del PLC seleccionado. No hay boton de conectar aqui: la
+ * conexion se hace en la vista PLC.
  */
 import { computed } from "vue";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAreasStore } from "../stores/areas.js";
 import { usePlcStore } from "../stores/plc.js";
 import { useTiaStore } from "../stores/tia.js";
@@ -23,29 +34,46 @@ const vistaMigas = computed(() => areas.etiquetaVista.toUpperCase());
 
 <template>
   <header
-    class="min-h-14 bg-white border-b border-line flex flex-wrap items-center justify-between gap-3 px-6 py-2 shrink-0 shadow-sm"
+    class="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-6 py-2"
   >
-    <nav class="flex items-center gap-2 text-xs font-medium shrink-0" aria-label="Ruta">
-      <span class="text-ink-muted uppercase tracking-widest">{{ areaMigas }}</span>
-      <span class="text-line-strong" aria-hidden="true">•</span>
-      <span class="text-accent font-bold uppercase tracking-widest">{{ vistaMigas }}</span>
-    </nav>
+    <div class="flex min-w-0 items-center gap-2">
+      <SidebarTrigger />
 
-    <div class="inline-flex items-center justify-end gap-3 text-xs flex-wrap min-w-0">
-      <span
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <span class="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              {{ areaMigas }}
+            </span>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage class="text-xs font-semibold uppercase tracking-widest">
+              {{ vistaMigas }}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+
+    <div class="flex min-w-0 flex-wrap items-center justify-end gap-3 text-xs">
+      <Badge
         v-if="tia.demo"
-        class="px-2 py-1 rounded bg-amber-100 text-amber-800 font-bold uppercase tracking-wider"
+        variant="outline"
+        class="uppercase tracking-wider"
         data-testid="topbar-demo"
       >
         Demo
-      </span>
+      </Badge>
+
+      <Separator orientation="vertical" class="h-4" />
 
       <span
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line bg-surface-sunken"
+        class="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-3 py-1.5"
         data-testid="topbar-plc"
       >
-        <span class="text-ink-muted">PLC:</span>
-        <span class="font-mono font-semibold text-accent">{{ plc.seleccionado || "—" }}</span>
+        <span class="text-muted-foreground">PLC:</span>
+        <span class="font-mono font-medium text-foreground">{{ plc.seleccionado || "—" }}</span>
       </span>
     </div>
   </header>

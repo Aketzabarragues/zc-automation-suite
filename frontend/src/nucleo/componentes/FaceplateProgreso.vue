@@ -10,21 +10,20 @@
  * evento `progress` del backend. Este componente no hace peticiones.
  */
 import { computed } from "vue";
+import { XIcon } from "lucide-vue-next";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { useTrabajosStore } from "../stores/trabajos.js";
-
-const props = defineProps({
-  /** `true` sobre el fondo navy del shell, `false` sobre fondo claro. */
-  dark: { type: Boolean, default: true },
-});
 
 const trabajos = useTrabajosStore();
 
 /** Icono y color de cada estado de paso. */
 const ICONOS = {
-  pending: { icono: "○", clase: "text-on-shell-faint" },
-  running: { icono: "↻", clase: "text-accent-bright" },
-  done: { icono: "✓", clase: "text-green-600" },
-  error: { icono: "✗", clase: "text-red-600" },
+  pending: { icono: "○", clase: "text-muted-foreground" },
+  running: { icono: "↻", clase: "text-foreground" },
+  done: { icono: "✓", clase: "text-green-500" },
+  error: { icono: "✗", clase: "text-destructive" },
 };
 
 const progreso = computed(() => trabajos.progreso);
@@ -44,14 +43,6 @@ const modo = computed(() => {
   if (p.error) return "error";
   if (Array.isArray(p.stages) && p.stages.length > 0) return "success";
   return "idle";
-});
-
-/** Color de la barra. */
-const claseBarra = computed(() => {
-  if (modo.value === "running") return props.dark ? "bg-accent-bright" : "bg-accent";
-  if (modo.value === "error") return "bg-red-600";
-  if (modo.value === "success") return "bg-green-600";
-  return props.dark ? "bg-shell-border" : "bg-surface-sunken";
 });
 
 /** Icono del titulo. El de `running` gira: da feedback de operacion en curso. */
@@ -83,7 +74,7 @@ const subtitulo = computed(() => {
 
 /** Icono de un paso, segun su estado. */
 function iconoDe(estado) {
-  return ICONOS[estado] || { icono: "?", clase: "text-on-shell-faint" };
+  return ICONOS[estado] || { icono: "?", clase: "text-muted-foreground" };
 }
 
 /** Cierra el faceplate. El backend no guarda el progreso: se limpia aqui. */
@@ -95,69 +86,55 @@ function cerrar() {
 <template>
   <section
     v-if="hayContenido"
+    class="flex flex-col gap-2 border-b border-border bg-muted/30 px-4 py-2"
     data-testid="faceplate-progreso"
     :data-mode="modo"
-    :class="dark ? 'border-t border-shell-border bg-shell-deep p-3' : 'border-t border-line bg-surface-sunken p-3'"
   >
-    <header class="flex justify-between items-center mb-2">
-      <div class="min-w-0 flex-1">
-        <div :class="dark ? 'text-xs font-bold text-on-shell' : 'text-xs font-bold text-ink'">
-          <span
-            v-if="iconoTitulo"
-            :class="modo === 'running' ? 'inline-block animate-spin mr-1' : 'mr-1'"
-            data-testid="faceplate-icono"
-          >
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex min-w-0 flex-1 items-center gap-2">
+        <Badge :variant="modo === 'error' ? 'destructive' : 'secondary'" class="shrink-0">
+          <span :class="iconoTitulo ? 'inline-block animate-spin' : ''" data-testid="faceplate-icono">
             {{ iconoTitulo }}
           </span>
           {{ textoTitulo }}
-        </div>
-        <div
-          :class="dark ? 'text-[10px] text-on-shell-muted truncate' : 'text-[10px] text-ink-muted truncate'"
-        >
-          {{ subtitulo }}
-        </div>
+        </Badge>
+        <span class="truncate text-xs text-muted-foreground">{{ subtitulo }}</span>
       </div>
-      <button
-        class="ml-2 text-xs px-1.5 py-0.5 bg-shell-hover border border-shell-border rounded hover:bg-shell-active text-on-shell-muted hover:text-on-shell"
+
+      <Button
+        variant="ghost"
+        size="icon-xs"
         title="Cerrar (limpiar el progreso)"
         data-testid="faceplate-cerrar"
-        @click="cerrar"
+        @click="cerrar()"
       >
-        ✕
-      </button>
+        <XIcon />
+        <span class="sr-only">Cerrar</span>
+      </Button>
     </header>
 
-    <div :class="dark ? 'h-1.5 bg-shell-border mb-2 rounded' : 'h-1.5 bg-surface mb-2 rounded'">
-      <div
-        class="h-full transition-all duration-300 rounded"
-        :class="claseBarra"
-        :style="{ width: progreso.percent + '%' }"
-      ></div>
-    </div>
+    <Progress :model-value="progreso.percent" />
 
-    <ol class="text-[10px] font-mono leading-snug" data-testid="faceplate-pasos">
+    <ol class="flex flex-col gap-0.5 text-xs" data-testid="faceplate-pasos">
       <li
         v-for="(paso, indice) in progreso.stages"
         :key="paso.id"
-        :class="['flex justify-between items-baseline py-0.5', paso.status === 'running' ? 'bg-shell-hover rounded px-1 -mx-1' : '']"
+        class="flex items-baseline justify-between gap-2 rounded px-1"
+        :class="paso.status === 'running' ? 'bg-sidebar-accent' : ''"
       >
-        <span class="flex items-baseline gap-1 min-w-0 flex-1">
+        <span class="flex min-w-0 flex-1 items-baseline gap-1">
           <span
-            :class="['w-3 text-center', iconoDe(paso.status).clase, paso.status === 'running' ? 'inline-block animate-spin' : '']"
+            class="w-3 text-center"
+            :class="[iconoDe(paso.status).clase, paso.status === 'running' ? 'inline-block animate-spin' : '']"
             :data-testid="'faceplate-paso-icono-' + paso.id"
           >
             {{ iconoDe(paso.status).icono }}
           </span>
-          <span class="text-on-shell-faint w-4 text-right">{{ indice + 1 }}.</span>
-          <span
-            class="truncate"
-            :class="paso.status === 'pending' ? 'text-on-shell-faint' : 'text-on-shell'"
-          >
+          <span class="w-4 text-right tabular-nums text-muted-foreground">{{ indice + 1 }}.</span>
+          <span class="truncate" :class="paso.status === 'pending' ? 'text-muted-foreground' : 'text-foreground'">
             {{ paso.label }}
           </span>
-          <span v-if="paso.detail" class="text-on-shell-faint italic text-[9px] truncate ml-1">
-            — {{ paso.detail }}
-          </span>
+          <span v-if="paso.detail" class="truncate text-muted-foreground italic">— {{ paso.detail }}</span>
         </span>
       </li>
     </ol>

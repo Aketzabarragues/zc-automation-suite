@@ -1,9 +1,23 @@
+import { h } from "vue";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import ShellTopbar from "../componentes/ShellTopbar.vue";
 import { useAreasStore } from "../stores/areas.js";
 import { usePlcStore } from "../stores/plc.js";
+import { SidebarProvider } from "@/components/ui/sidebar";
+
+/**
+ * El topbar lleva el `SidebarTrigger`, que inyecta el contexto del provider
+ * (el estado de colapso del sidebar), asi que se monta dentro de un
+ * `SidebarProvider` real, como en `App.vue`.
+ */
+function montar(pinia) {
+  return mount(
+    { render: () => h(SidebarProvider, null, { default: () => h(ShellTopbar) }) },
+    { global: { plugins: [pinia] } },
+  );
+}
 
 describe("ShellTopbar", () => {
   let pinia;
@@ -17,7 +31,7 @@ describe("ShellTopbar", () => {
     const areas = useAreasStore();
     areas.entrar("alimentacion");
     areas.irA("plc");
-    const wrapper = mount(ShellTopbar, { global: { plugins: [pinia] } });
+    const wrapper = montar(pinia);
 
     expect(wrapper.text()).toContain("ÁREA DE ALIMENTACIÓN");
     expect(wrapper.text()).toContain("PLC");
@@ -27,13 +41,13 @@ describe("ShellTopbar", () => {
     const areas = useAreasStore();
     areas.entrar("alimentacion");
     areas.irA("block-editor");
-    const wrapper = mount(ShellTopbar, { global: { plugins: [pinia] } });
+    const wrapper = montar(pinia);
 
     expect(wrapper.text()).toContain("EDITOR DE BLOQUES");
   });
 
   it("la pastilla de PLC va vacia si no hay PLC seleccionado", () => {
-    const wrapper = mount(ShellTopbar, { global: { plugins: [pinia] } });
+    const wrapper = montar(pinia);
     expect(wrapper.find('[data-testid="topbar-plc"]').text()).toContain("PLC:");
     expect(wrapper.find('[data-testid="topbar-plc"]').text()).toContain("—");
   });
@@ -41,14 +55,14 @@ describe("ShellTopbar", () => {
   it("la pastilla de PLC muestra el PLC seleccionado", () => {
     const plc = usePlcStore();
     plc.seleccionado = "ZC_PLC_STD";
-    const wrapper = mount(ShellTopbar, { global: { plugins: [pinia] } });
+    const wrapper = montar(pinia);
 
     expect(wrapper.find('[data-testid="topbar-plc"]').text()).toContain("ZC_PLC_STD");
   });
 
   it("no hay boton de conectar en la barra superior", () => {
     // La conexion se hace en la vista PLC.
-    const wrapper = mount(ShellTopbar, { global: { plugins: [pinia] } });
+    const wrapper = montar(pinia);
     expect(wrapper.find('[data-testid="topbar-boton"]').exists()).toBe(false);
   });
 });

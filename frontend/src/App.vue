@@ -3,21 +3,28 @@
  * Shell de la SPA.
  *
  * Dos niveles: la pantalla de inicio (selector de area) y el interior del
- * area (barra lateral, barra superior, contenido y consola).
+ * area (barra lateral, barra superior, faceplate de progreso, contenido y
+ * consola).
  *
  * Al cargar, la SPA se hidrata con el estado de la sesion del backend: lo
  * que hay en el servidor (TIA, PLCs, PLC seleccionado y su escaneo, Excel).
+ *
+ * El sidebar de shadcn-vue es `position: fixed`: el `SidebarProvider` envuelve
+ * a `Sidebar` y a `SidebarInset`, y es el inset el que ocupa el hueco que el
+ * sidebar deja en el flujo.
  */
 import { computed, onMounted } from "vue";
 import BannerConfig from "./nucleo/componentes/BannerConfig.vue";
 import Bienvenida from "./nucleo/componentes/Bienvenida.vue";
 import ConsolaLogs from "./nucleo/componentes/ConsolaLogs.vue";
+import FaceplateProgreso from "./nucleo/componentes/FaceplateProgreso.vue";
 import ShellSidebar from "./nucleo/componentes/ShellSidebar.vue";
 import ShellTopbar from "./nucleo/componentes/ShellTopbar.vue";
 import EditorBloques from "./nucleo/vistas/EditorBloques.vue";
 import VistaPlc from "./nucleo/vistas/Plc.vue";
 import { useAreasStore } from "./nucleo/stores/areas.js";
 import { useSesionStore } from "./nucleo/stores/sesion.js";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 
 const areas = useAreasStore();
 const sesion = useSesionStore();
@@ -33,10 +40,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex h-screen flex-col overflow-hidden bg-surface text-ink">
-    <BannerConfig />
+  <SidebarProvider>
+    <div class="flex min-h-svh w-full flex-col overflow-hidden bg-background text-foreground">
+      <BannerConfig />
 
-    <div class="flex flex-1 min-h-0 overflow-hidden">
       <template v-if="!areas.area">
         <Bienvenida />
       </template>
@@ -44,32 +51,33 @@ onMounted(() => {
       <template v-else>
         <ShellSidebar />
 
-        <div class="flex flex-1 flex-col min-w-0">
+        <SidebarInset class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <ShellTopbar />
+          <FaceplateProgreso />
 
-          <main class="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col">
+          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
             <VistaPlc v-if="areas.vista === 'plc'" />
             <EditorBloques v-else-if="areas.vista === 'block-editor'" />
             <component :is="areas.componenteVista" v-else-if="areas.componenteVista" />
 
             <div
               v-else
-              class="flex-1 flex items-center justify-center bg-surface-raised border border-dashed border-line rounded p-10 text-center text-ink-muted"
+              class="flex flex-1 items-center justify-center rounded border border-dashed bg-muted/30 p-10 text-center text-muted-foreground"
               data-testid="vista-pendiente"
             >
               <div>
-                <div class="text-5xl mb-3 opacity-40">{{ itemActivo ? itemActivo.icono : "📄" }}</div>
-                <p class="mb-2 font-semibold text-ink">
+                <div class="mb-3 text-5xl opacity-40">{{ itemActivo ? itemActivo.icono : "📄" }}</div>
+                <p class="mb-2 font-medium text-foreground">
                   {{ itemActivo ? itemActivo.etiqueta : "Vista" }}
                 </p>
-                <p class="text-xs">Esta vista todavía no está implementada.</p>
+                <p class="text-xs text-muted-foreground">Esta vista todavía no está implementada.</p>
               </div>
             </div>
           </main>
 
           <ConsolaLogs />
-        </div>
+        </SidebarInset>
       </template>
     </div>
-  </div>
+  </SidebarProvider>
 </template>
