@@ -9,6 +9,17 @@
  * TIA ni el backend mas que a traves del store de crear_proceso.
  */
 import { computed, nextTick, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useCrearProcesoStore } from "../stores/crear_proceso.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
@@ -135,7 +146,7 @@ function estadoDeBloque(estado) {
 function claseDeTransaccion(estado) {
   if (estado === "confirmada") return "text-green-600";
   if (estado === "revertida") return "text-red-600";
-  return "text-ink-muted";
+  return "text-muted-foreground";
 }
 
 /** Genera la prevision de crear el proceso. */
@@ -179,14 +190,14 @@ async function abrirPanelRuta() {
   panelRuta.value = true;
   crear.errorRuta = null;
   await nextTick();
-  inputRuta.value?.focus();
+  inputRuta.value?.$el?.focus();
 }
 
 /** Cierra el panel sin guardar nada. */
 function cerrarPanelRuta() {
   panelRuta.value = false;
   crear.errorRuta = null;
-  botonConfigurarRuta.value?.focus();
+  botonConfigurarRuta.value?.$el?.focus();
 }
 
 /**
@@ -198,7 +209,7 @@ async function guardarRuta() {
   if (ok) {
     panelRuta.value = false;
     rutaEdicion.value = "";
-    botonConfigurarRuta.value?.focus();
+    botonConfigurarRuta.value?.$el?.focus();
   }
 }
 
@@ -213,28 +224,30 @@ onMounted(() => {
     <!-- ── la cabecera ────────────────────────────────────────────── -->
     <header class="flex justify-between items-start">
       <div>
-        <h2 class="text-lg font-bold text-ink">Crear proceso completo desde plantilla</h2>
-        <p class="text-xs text-ink-muted mt-0.5">
+        <h2 class="text-lg font-bold text-foreground">Crear proceso completo desde plantilla</h2>
+        <p class="text-xs text-muted-foreground mt-0.5">
           Proceso seleccionado:
-          <span class="font-mono font-bold text-accent">{{ procesoLabel }}</span>
+          <span class="font-mono font-bold text-primary">{{ procesoLabel }}</span>
         </p>
       </div>
-      <button
+      <Button
         type="button"
-        class="bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken"
+        variant="outline"
+        size="sm"
         data-testid="crear-cerrar"
         @click="emit('cerrar')"
       >
         Cerrar
-      </button>
+      </Button>
     </header>
 
     <!-- ── la ruta de plantillas: boton + ruta actual ──────────────── -->
     <div class="flex items-center gap-2 flex-wrap">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         ref="botonConfigurarRuta"
-        class="bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken"
         data-testid="crear-configurar-ruta"
         data-test="procesos-crear-configure-path"
         :aria-expanded="panelRuta"
@@ -242,8 +255,8 @@ onMounted(() => {
         @click="abrirPanelRuta"
       >
         Configurar ruta de plantillas
-      </button>
-      <span v-if="crear.plantillasPath" class="text-xs text-ink-muted" data-testid="crear-ruta-actual">
+      </Button>
+      <span v-if="crear.plantillasPath" class="text-xs text-muted-foreground" data-testid="crear-ruta-actual">
         ({{ crear.plantillasPath }})
       </span>
       <span v-else class="text-xs text-amber-700" data-testid="crear-ruta-sin-configurar">
@@ -255,52 +268,55 @@ onMounted(() => {
     <div
       v-if="panelRuta"
       id="crear-ruta-panel"
-      class="bg-surface-sunken border border-line rounded p-3"
+      class="bg-muted border border-border rounded p-3"
       data-testid="crear-ruta-panel"
       data-test="procesos-crear-path-modal"
     >
-      <label class="block text-xs font-semibold text-ink-muted mb-1" for="crear-ruta-input">
+      <label class="block text-xs font-semibold text-muted-foreground mb-1" for="crear-ruta-input">
         Ruta base de plantillas
       </label>
-      <input
+      <Input
         id="crear-ruta-input"
         ref="inputRuta"
         v-model="rutaEdicion"
         type="text"
         placeholder="C:/Users/Aketza/plantillas_tia"
-        class="w-full bg-white border border-line rounded px-2 py-1 text-xs font-mono focus:border-accent focus:outline-none"
+        class="font-mono"
         data-testid="crear-ruta-input"
         @keydown.enter.prevent="guardarRuta"
         @keydown.esc="cerrarPanelRuta"
       />
       <div class="flex gap-2 mt-2">
-        <button
+        <Button
           type="button"
-          class="bg-accent text-ink-inverse rounded px-3 py-1 text-xs hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
+          size="sm"
           :disabled="!rutaEdicion.trim() || crear.guardandoRuta"
           data-testid="crear-ruta-guardar"
           data-test="procesos-crear-path-save"
           @click="guardarRuta"
         >
           Guardar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken"
+          variant="outline"
+          size="sm"
           data-testid="crear-ruta-cancelar"
           @click="cerrarPanelRuta"
         >
           Cancelar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="ml-auto bg-surface border border-line rounded px-3 py-1 text-xs text-ink hover:bg-surface-sunken disabled:opacity-50"
+          variant="outline"
+          size="sm"
+          class="ml-auto"
           :disabled="crear.cargandoPlantillas || crear.guardandoRuta"
           data-testid="crear-recargar-plantillas"
           @click="crear.cargarPlantillas()"
         >
           {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
-        </button>
+        </Button>
       </div>
       <p v-if="crear.errorRuta" class="mt-2 text-xs text-red-700" data-testid="crear-ruta-error">
         {{ crear.errorRuta }}
@@ -310,7 +326,7 @@ onMounted(() => {
     <!-- el aviso del listado (carpeta inexistente o caida) -->
     <div
       v-if="crear.aviso && crear.plantillasPath"
-      class="bg-surface-raised border border-amber-300 rounded p-3 text-xs text-amber-800"
+      class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
       data-testid="crear-aviso"
     >
       ⚠️ {{ crear.aviso }}
@@ -318,35 +334,38 @@ onMounted(() => {
 
     <!-- ── el selector de plantilla ────────────────────────────────── -->
     <div data-testid="crear-plantilla">
-      <label class="block text-xs font-semibold text-ink-muted uppercase mb-2">Plantilla</label>
-      <select
-        class="w-full bg-surface-raised border border-line text-accent font-bold text-sm rounded px-3 py-1.5 font-mono disabled:opacity-50 cursor-pointer"
+      <label class="block text-xs font-semibold text-muted-foreground uppercase mb-2">Plantilla</label>
+      <Select
+        :model-value="crear.plantillaSeleccionada"
         :disabled="!crear.plantillas.length || crear.cargandoPlantillas"
-        :value="crear.plantillaSeleccionada"
-        data-testid="crear-plantilla-select"
-        @change="crear.seleccionarPlantilla($event.target.value)"
+        @update:model-value="crear.seleccionarPlantilla"
       >
-        <option value="" disabled data-testid="crear-plantilla-placeholder">
-          {{
-            crear.cargandoPlantillas
-              ? "Cargando…"
-              : crear.plantillas.length
-                ? "Selecciona…"
-                : "Sin plantillas"
-          }}
-        </option>
-        <option
-          v-for="p in crear.plantillas"
-          :key="p.carpeta"
-          :value="p.carpeta"
-          data-testid="crear-plantilla-opcion"
-        >
-          {{ p.carpeta }} — {{ p.codigo }} {{ p.nombre }}
-        </option>
-      </select>
+        <SelectTrigger data-testid="crear-plantilla-select" class="w-full justify-start font-mono font-bold">
+          <SelectValue
+            data-testid="crear-plantilla-placeholder"
+            :placeholder="
+              crear.cargandoPlantillas
+                ? 'Cargando…'
+                : crear.plantillas.length
+                  ? 'Selecciona…'
+                  : 'Sin plantillas'
+            "
+          />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="p in crear.plantillas"
+            :key="p.carpeta"
+            :value="p.carpeta"
+            data-testid="crear-plantilla-opcion"
+          >
+            {{ p.carpeta }} — {{ p.codigo }} {{ p.nombre }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
       <p
         v-if="crear.plantilla && crear.plantilla.descripcion"
-        class="mt-1 text-xs text-ink-muted italic"
+        class="mt-1 text-xs text-muted-foreground italic"
         data-testid="crear-plantilla-descripcion"
       >
         {{ crear.plantilla.descripcion }}
@@ -355,61 +374,61 @@ onMounted(() => {
 
     <!-- ── la tabla comparativa DATO / PLANTILLA / PROCESO NUEVO ───── -->
     <div
-      class="flex-1 min-h-[14rem] overflow-auto bg-surface-raised border border-line rounded"
+      class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded"
       data-testid="crear-tabla-nmax"
     >
       <table class="w-full text-xs">
-        <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-          <tr>
-            <th class="px-3 py-2 text-left text-ink-muted">DATO</th>
-            <th class="px-3 py-2 text-left text-ink-muted">PLANTILLA</th>
-            <th class="px-3 py-2 text-left text-ink-muted">PROCESO NUEVO</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
+        <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+          <TableRow>
+            <TableHead class="text-muted-foreground">DATO</TableHead>
+            <TableHead class="text-muted-foreground">PLANTILLA</TableHead>
+            <TableHead class="text-muted-foreground">PROCESO NUEVO</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow
             v-for="fila in filasNMax"
             :key="fila.dato"
-            class="border-b border-line"
             :class="fila.clave && problemaDe(fila.clave) ? 'bg-red-50' : ''"
           >
-            <td class="px-3 py-1.5 align-top text-ink font-semibold">{{ fila.dato }}</td>
-            <td class="px-3 py-1.5 align-top text-ink font-mono">{{ fila.plantilla }}</td>
-            <td
-              class="px-3 py-1.5 align-top text-ink font-mono"
+            <TableCell class="align-top font-semibold">{{ fila.dato }}</TableCell>
+            <TableCell class="align-top font-mono">{{ fila.plantilla }}</TableCell>
+            <TableCell
+              class="align-top font-mono"
               :class="fila.clave && problemaDe(fila.clave) ? 'text-red-700 font-bold' : ''"
             >
               {{ fila.nuevo }}
-            </td>
-          </tr>
-        </tbody>
+            </TableCell>
+          </TableRow>
+        </TableBody>
       </table>
     </div>
 
     <!-- el aviso de minimos incumplidos -->
     <div
       v-if="!minimosCumplidos"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-card border border-red-600 rounded p-3 text-xs text-red-600"
       data-testid="crear-minimos-aviso"
     >
       ⚠️ Los N_MAX del operario no cubren los minimos de la plantilla
     </div>
 
     <!-- ── el boton de generar la prevision ────────────────────────── -->
-    <button
+    <Button
       type="button"
-      class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+      variant="outline"
+      size="sm"
       :disabled="!puedeGenerar"
       data-testid="crear-generar"
       @click="generar"
     >
       {{ textoGenerar }}
-    </button>
+    </Button>
 
     <!-- ── el error del store ──────────────────────────────────────── -->
     <div
       v-if="crear.error"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-card border border-red-600 rounded p-3 text-xs text-red-600"
       data-testid="crear-error"
     >
       ✗ {{ crear.error }}
@@ -423,7 +442,7 @@ onMounted(() => {
           (crear.prevision && crear.prevision.missing_blocks && crear.prevision.missing_blocks.length) ||
           (crear.prevision && crear.prevision.warnings && crear.prevision.warnings.length)
         "
-        class="bg-surface-raised border border-amber-300 rounded p-3 text-xs text-amber-800"
+        class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
         data-testid="crear-preview-aviso"
       >
         <p v-for="linea in [
@@ -437,7 +456,7 @@ onMounted(() => {
       <!-- el banner de colisiones -->
       <div
         v-if="crear.colisiones.length"
-        class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-700"
+        class="bg-card border border-red-600 rounded p-3 text-xs text-red-700"
         data-testid="crear-colisiones"
       >
         <p class="font-semibold mb-1">
@@ -458,87 +477,84 @@ onMounted(() => {
 
       <!-- la tabla de bloques previstos -->
       <div data-testid="crear-bloques">
-        <h3 class="text-sm font-semibold text-ink mb-2">
+        <h3 class="text-sm font-semibold text-foreground mb-2">
           Bloques a generar ({{ crear.bloquesPrevistos.length }})
         </h3>
-        <div class="flex-1 min-h-[14rem] overflow-auto bg-surface-raised border border-line rounded">
+        <div class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded">
           <table class="w-full text-xs">
-            <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-              <tr>
-                <th class="px-3 py-2 text-left text-ink-muted">BLOQUE ORIGINAL</th>
-                <th class="px-3 py-2 text-left text-ink-muted">BLOQUE NUEVO</th>
-                <th class="px-3 py-2 text-left text-ink-muted">ESTADO</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
+            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableRow>
+                <TableHead class="text-muted-foreground">BLOQUE ORIGINAL</TableHead>
+                <TableHead class="text-muted-foreground">BLOQUE NUEVO</TableHead>
+                <TableHead class="text-muted-foreground">ESTADO</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
                 v-for="fila in crear.bloquesPrevistos"
                 :key="fila.nombre_original + '|' + fila.nombre_nuevo"
-                class="border-b border-line"
               >
-                <td class="px-3 py-1.5 align-top font-mono text-ink whitespace-nowrap">
+                <TableCell class="align-top font-mono whitespace-nowrap">
                   {{ fila.nombre_original }}
-                </td>
-                <td class="px-3 py-1.5 align-top font-mono text-ink whitespace-nowrap">
+                </TableCell>
+                <TableCell class="align-top font-mono whitespace-nowrap">
                   {{ fila.nombre_nuevo }}
-                </td>
-                <td
-                  class="px-3 py-1.5 align-top font-mono font-bold whitespace-nowrap"
+                </TableCell>
+                <TableCell
+                  class="align-top font-mono font-bold whitespace-nowrap"
                   :class="estadoDeBloque(fila.estado)"
                 >
                   {{ fila.estado }}
-                </td>
-              </tr>
-              <tr v-if="crear.bloquesPrevistos.length === 0">
-                <td colspan="3" class="px-3 py-6 text-center text-ink-muted italic">
-                  (no hay bloques previstos)
-                </td>
-              </tr>
-            </tbody>
+                </TableCell>
+              </TableRow>
+              <TableEmpty v-if="crear.bloquesPrevistos.length === 0" :colspan="3">
+                (no hay bloques previstos)
+              </TableEmpty>
+            </TableBody>
           </table>
         </div>
       </div>
 
       <!-- la tabla de dependencias -->
       <div data-testid="crear-dependencias">
-        <h3 class="text-sm font-semibold text-ink mb-2">
+        <h3 class="text-sm font-semibold text-foreground mb-2">
           Dependencias ({{
             ((crear.prevision && crear.prevision.dependencias_ok &&
               crear.prevision.dependencias_ok.length) || 0) +
               crear.dependenciasFaltantes.length
           }})
         </h3>
-        <div class="flex-1 min-h-[14rem] overflow-auto bg-surface-raised border border-line rounded">
+        <div class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded">
           <table class="w-full text-xs">
-            <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-              <tr>
-                <th class="px-3 py-2 text-left text-ink-muted">DEPENDENCIA PLC</th>
-                <th class="px-3 py-2 text-left text-ink-muted">ESTADO</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
+            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableRow>
+                <TableHead class="text-muted-foreground">DEPENDENCIA PLC</TableHead>
+                <TableHead class="text-muted-foreground">ESTADO</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
                 v-for="dep in [
                   ...(crear.prevision ? crear.prevision.dependencias_ok || [] : []).map((d) => ({ dep: d, falta: false })),
                   ...(crear.dependenciasFaltantes || []).map((d) => ({ dep: d, falta: true })),
                 ]"
                 :key="dep.dep"
-                class="border-b border-line"
               >
-                <td class="px-3 py-1.5 align-top font-mono text-ink whitespace-nowrap">{{ dep.dep }}</td>
-                <td
-                  class="px-3 py-1.5 align-top font-mono font-bold whitespace-nowrap"
+                <TableCell class="align-top font-mono whitespace-nowrap">{{ dep.dep }}</TableCell>
+                <TableCell
+                  class="align-top font-mono font-bold whitespace-nowrap"
                   :class="dep.falta ? 'text-red-700' : 'text-green-700'"
                 >
                   {{ dep.falta ? "FALTA" : "OK" }}
-                </td>
-              </tr>
-              <tr v-if="!crear.prevision || ((crear.prevision.dependencias_ok || []).length + (crear.dependenciasFaltantes || []).length === 0)">
-                <td colspan="2" class="px-3 py-4 text-center text-ink-muted italic">
-                  (la plantilla no declara dependencias externas)
-                </td>
-              </tr>
-            </tbody>
+                </TableCell>
+              </TableRow>
+              <TableEmpty
+                v-if="!crear.prevision || ((crear.prevision.dependencias_ok || []).length + (crear.dependenciasFaltantes || []).length === 0)"
+                :colspan="2"
+              >
+                (la plantilla no declara dependencias externas)
+              </TableEmpty>
+            </TableBody>
           </table>
         </div>
       </div>
@@ -547,27 +563,27 @@ onMounted(() => {
     <!-- la prevision no vale para el PLC/proceso/plantilla actuales -->
     <div
       v-if="crear.hayPrevision && !previsionActual"
-      class="bg-surface-raised border border-line rounded p-3 text-xs text-ink-muted"
+      class="bg-card border border-border rounded p-3 text-xs text-muted-foreground"
       data-testid="crear-preview-invalida"
     >
       La previsión es de otro proceso, PLC o plantilla: genera una nueva.
     </div>
 
     <!-- ── el boton de crear en TIA Portal ─────────────────────────── -->
-    <button
+    <Button
       type="button"
-      class="w-full py-3 font-semibold text-sm bg-accent text-ink-inverse rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
       :disabled="!puedeCrear"
       data-testid="crear-aplicar"
+      class="w-full"
       @click="abrirDialogo"
     >
       {{ textoAplicar }}
-    </button>
+    </Button>
 
     <!-- ── el resultado del aplicar ────────────────────────────────── -->
     <div
       v-if="crear.resultadoAplicar"
-      class="bg-surface-raised border border-green-600 rounded p-3 text-xs text-green-700"
+      class="bg-card border border-green-600 rounded p-3 text-xs text-green-700"
       data-testid="crear-resultado"
     >
       <p class="text-sm font-semibold flex items-center gap-2">
@@ -581,19 +597,19 @@ onMounted(() => {
       <!-- el estado de cada transaccion -->
       <div
         v-if="crear.transacciones.length > 0"
-        class="mt-3 bg-surface-raised border border-line rounded p-3"
+        class="mt-3 bg-card border border-border rounded p-3"
         data-testid="crear-transacciones"
       >
-        <div class="text-[10px] uppercase text-ink-muted mb-1">Transacciones</div>
+        <div class="text-xs uppercase text-muted-foreground mb-1">Transacciones</div>
         <ul class="text-xs">
           <li
             v-for="transaccion in crear.transacciones"
             :key="transaccion.nombre"
             class="flex flex-wrap items-baseline gap-x-2"
           >
-            <span class="text-ink">{{ transaccion.nombre }}: </span>
+            <span class="text-foreground">{{ transaccion.nombre }}: </span>
             <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
-            <span v-if="transaccion.detalle" class="text-[10px] text-ink-muted">
+            <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
               {{ transaccion.detalle }}
             </span>
           </li>
@@ -620,7 +636,7 @@ onMounted(() => {
     </div>
 
     <!-- ── la nota de version, solo en TIA anterior a V21 ──────────── -->
-    <p v-if="notaVersionVisible" class="text-[10px] text-ink-muted" data-testid="crear-nota-version">
+    <p v-if="notaVersionVisible" class="text-xs text-muted-foreground" data-testid="crear-nota-version">
       Crear un proceso necesita TIA Portal V21 o superior.
     </p>
 

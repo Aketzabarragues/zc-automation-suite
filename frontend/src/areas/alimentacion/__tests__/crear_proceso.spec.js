@@ -384,14 +384,23 @@ describe("CrearProceso", () => {
     it("lista las plantillas como `carpeta — codigo nombre` y al elegir una muestra su descripcion", async () => {
       const { wrapper, crear } = await montar(PROCESO);
 
-      const select = wrapper.find('[data-testid="crear-plantilla-select"]');
-      const opciones = wrapper.findAll('[data-testid="crear-plantilla-opcion"]');
-      expect(opciones.length).toBe(2);
-      expect(opciones[0].text()).toBe("PLANTILLA_A — PRC Proceso de referencia");
-      expect(opciones[1].text()).toBe("PLANTILLA_B — SEC Segunda plantilla");
+      // El Select de shadcn vive en el body (teleportado) y sus opciones solo
+      // se montan con el menu abierto: se abre con tecla y se busca en el
+      // document.
+      await wrapper.find('[data-testid="crear-plantilla-select"]').trigger("keydown", { key: "ArrowDown" });
+      await flushPromises();
+
+      const opciones = document.querySelectorAll('[data-testid="crear-plantilla-opcion"]');
+      const textos = Array.from(opciones).map((o) => o.textContent);
+      expect(textos).toEqual([
+        "PLANTILLA_A — PRC Proceso de referencia",
+        "PLANTILLA_B — SEC Segunda plantilla",
+      ]);
       expect(wrapper.find('[data-testid="crear-plantilla-descripcion"]').exists()).toBe(false);
 
-      await select.setValue("PLANTILLA_A");
+      // Un click sobre la opcion la elige (el menu esta abierto y teletransportado).
+      opciones[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await flushPromises();
 
       expect(crear.plantillaSeleccionada).toBe("PLANTILLA_A");
       expect(
