@@ -240,7 +240,7 @@ onMounted(() => {
 
       <!-- la tabla del diff -->
       <div
-        class="flex-1 min-h-0 overflow-auto bg-surface-raised border border-line rounded mt-2"
+        class="flex-1 min-h-[14rem] overflow-auto bg-surface-raised border border-line rounded mt-2"
       >
         <table v-if="dispositivos.hayPrevision" class="w-full text-xs" data-testid="dispositivos-tabla">
           <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">

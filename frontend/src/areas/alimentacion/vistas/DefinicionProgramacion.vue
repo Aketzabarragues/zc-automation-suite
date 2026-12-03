@@ -196,85 +196,87 @@ onMounted(() => {
 
 <template>
   <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="definicion-programacion">
-    <!-- ── CARGA EXCEL ────────────────────────────────────────────────── -->
-    <section class="bg-surface-raised border border-line rounded p-4" data-testid="definicion-carga">
-      <h2 class="text-xs font-semibold text-ink-muted uppercase mb-3">Carga excel</h2>
+    <!-- ── CABECERA (carga, error y avisos): bloque con scroll propio ── -->
+    <div class="max-h-[40%] overflow-y-auto flex flex-col gap-4">
+      <section class="flex-none bg-surface-raised border border-line rounded p-4" data-testid="definicion-carga">
+        <h2 class="text-xs font-semibold text-ink-muted uppercase mb-3">Carga excel</h2>
 
-      <div class="flex items-center gap-3">
-        <input
-          ref="inputFichero"
-          type="file"
-          accept=".xlsx"
-          data-testid="definicion-fichero"
-          class="flex-1 text-xs text-ink file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-surface-sunken file:text-ink"
-          :disabled="excel.subiendo"
-          @change="elegirFichero"
-        />
+        <div class="flex items-center gap-3">
+          <input
+            ref="inputFichero"
+            type="file"
+            accept=".xlsx"
+            data-testid="definicion-fichero"
+            class="flex-1 text-xs text-ink file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-surface-sunken file:text-ink"
+            :disabled="excel.subiendo"
+            @change="elegirFichero"
+          />
+          <Button
+            type="button"
+            data-testid="definicion-reseleccionar"
+            variant="ghost"
+            size="sm"
+            class="h-[30px] text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
+            :disabled="excel.subiendo"
+            @click="abrirSelector"
+          >
+            🔄 Volver a seleccionar
+          </Button>
+        </div>
+
+        <p v-if="excel.subiendo" class="mt-2 text-xs text-ink-muted" data-testid="definicion-subiendo">
+          ⏳ Subiendo el Excel…
+        </p>
+
+        <div v-if="excel.cargado" class="mt-2 text-xs">
+          <p class="text-ok-texto font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
+          <p class="text-ink-muted mt-1" data-testid="definicion-archivo">
+            📎 Último archivo: <span class="font-mono text-ink">{{ excel.archivo }}</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- ── ERROR ──────────────────────────────────────────────────── -->
+      <div
+        v-if="excel.error"
+        class="flex items-start gap-3 bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
+        data-testid="definicion-error"
+      >
+        <span class="flex-1">✗ {{ excel.error }}</span>
         <Button
           type="button"
-          data-testid="definicion-reseleccionar"
           variant="ghost"
-          size="sm"
-          class="h-[30px] text-xs font-semibold text-accent bg-surface-sunken border border-line rounded-md transition-colors duration-200 gap-1.5 hover:bg-accent-subtle hover:text-accent disabled:pointer-events-auto disabled:cursor-not-allowed"
-          :disabled="excel.subiendo"
-          @click="abrirSelector"
+          size="icon-xs"
+          class="text-peligro-texto hover:text-ink bg-transparent border-0 w-auto h-auto p-0"
+          title="Cerrar el aviso"
+          data-testid="definicion-error-cerrar"
+          @click="excel.limpiarError()"
         >
-          🔄 Volver a seleccionar
+          ✕
         </Button>
       </div>
 
-      <p v-if="excel.subiendo" class="mt-2 text-xs text-ink-muted" data-testid="definicion-subiendo">
-        ⏳ Subiendo el Excel…
-      </p>
-
-      <div v-if="excel.cargado" class="mt-2 text-xs">
-        <p class="text-ok-texto font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
-        <p class="text-ink-muted mt-1" data-testid="definicion-archivo">
-          📎 Último archivo: <span class="font-mono text-ink">{{ excel.archivo }}</span>
+      <!-- ── AVISOS ─────────────────────────────────────────────────── -->
+      <div
+        v-if="excel.avisos.length"
+        class="bg-surface-raised border border-aviso-borde rounded p-3 text-xs text-ink"
+        data-testid="definicion-avisos"
+      >
+        <p
+          v-for="(aviso, indice) in excel.avisos"
+          :key="indice"
+          class="flex items-start gap-2"
+          :class="indice > 0 ? 'mt-1' : ''"
+        >
+          <span class="text-aviso-punto">⚠️</span>
+          <span>{{ aviso }}</span>
         </p>
       </div>
-    </section>
-
-    <!-- ── ERROR ──────────────────────────────────────────────────────── -->
-    <div
-      v-if="excel.error"
-      class="flex items-start gap-3 bg-surface-raised border border-peligro-borde rounded p-3 text-xs text-peligro-texto"
-      data-testid="definicion-error"
-    >
-      <span class="flex-1">✗ {{ excel.error }}</span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        class="text-peligro-texto hover:text-ink bg-transparent border-0 w-auto h-auto p-0"
-        title="Cerrar el aviso"
-        data-testid="definicion-error-cerrar"
-        @click="excel.limpiarError()"
-      >
-        ✕
-      </Button>
-    </div>
-
-    <!-- ── AVISOS ─────────────────────────────────────────────────────── -->
-    <div
-      v-if="excel.avisos.length"
-      class="bg-surface-raised border border-aviso-borde rounded p-3 text-xs text-ink"
-      data-testid="definicion-avisos"
-    >
-      <p
-        v-for="(aviso, indice) in excel.avisos"
-        :key="indice"
-        class="flex items-start gap-2"
-        :class="indice > 0 ? 'mt-1' : ''"
-      >
-        <span class="text-aviso-punto">⚠️</span>
-        <span>{{ aviso }}</span>
-      </p>
     </div>
 
     <!-- ── CONTENIDO ───────────────────────────────────────────────────── -->
     <section
-      class="flex-1 min-h-0 flex flex-col bg-surface-raised border border-line rounded p-4"
+      class="flex-1 min-h-0 max-h-[85%] overflow-y-auto flex flex-col bg-surface-raised border border-line rounded p-4"
       data-testid="definicion-contenido"
     >
       <template v-if="excel.cargado">
@@ -345,7 +347,7 @@ onMounted(() => {
         </div>
 
         <div
-          class="mt-3 flex-1 min-h-0 overflow-auto bg-surface-raised border border-line rounded p-4"
+          class="mt-3 flex-1 min-h-[14rem] overflow-auto bg-surface-raised border border-line rounded p-4"
           data-testid="definicion-tabla"
         >
           <table class="w-full text-xs" data-testid="definicion-tabla-datos">

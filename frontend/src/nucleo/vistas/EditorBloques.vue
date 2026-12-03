@@ -688,7 +688,7 @@ function etiquetaTipo(tipo) {
             </p>
           </div>
 
-          <div class="flex-1 min-h-0 overflow-auto border border-line rounded">
+          <div class="flex-1 min-h-[14rem] overflow-auto border border-line rounded">
             <table class="min-w-full text-xs">
               <thead class="sticky top-0 bg-surface-raised text-ink-muted">
                 <tr>

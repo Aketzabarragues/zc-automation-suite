@@ -94,7 +94,7 @@ onMounted(() => {
 <template>
   <section class="flex-1 flex flex-col overflow-hidden" data-testid="vista-plc">
     <div
-      class="mb-4 bg-surface-raised border border-line rounded p-4 space-y-5"
+      class="mb-4 bg-surface-raised border border-line rounded p-4 space-y-5 min-h-0 overflow-y-auto"
       data-testid="plc-card-info"
     >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
@@ -257,7 +257,7 @@ onMounted(() => {
     </div>
 
     <div
-      class="flex-1 bg-surface-raised border border-line rounded p-4 mb-4 flex flex-col overflow-hidden"
+      class="flex-1 min-h-0 bg-surface-raised border border-line rounded p-4 mb-4 flex flex-col overflow-hidden"
       data-testid="plc-card-tabla"
     >
       <div v-if="plc.escaneado" class="flex border-b border-line bg-surface-sunken overflow-x-auto mb-3">
@@ -302,7 +302,7 @@ onMounted(() => {
         </button>
       </div>
 
-      <div class="flex-1 overflow-auto mt-2 bg-surface-raised border border-line rounded">
+      <div class="flex-1 min-h-[14rem] overflow-auto mt-2 bg-surface-raised border border-line rounded">
         <table v-if="pestana === 'bloques' && plc.escaneado" class="w-full text-xs">
           <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
             <tr>
