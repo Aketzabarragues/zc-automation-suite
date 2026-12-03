@@ -10,6 +10,15 @@
  * el tag y el comentario, tanto de TIA como del Excel.
  */
 import { computed, onMounted, ref } from "vue";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ENT_STATUS, useEntidadesStore } from "../stores/entidades.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -43,7 +52,7 @@ const puedeAplicar = computed(
 
 /** El estado de una fila, con su texto y su color. */
 function estadoDe(fila) {
-  return ENT_STATUS[fila.status] || { label: fila.status, clase: "text-ink-muted" };
+  return ENT_STATUS[fila.status] || { label: fila.status, clase: "text-muted-foreground" };
 }
 
 /** El texto del boton de generar. */
@@ -101,7 +110,7 @@ async function confirmar() {
 function claseDeTransaccion(estado) {
   if (estado === "confirmada") return "text-green-600";
   if (estado === "revertida") return "text-red-600";
-  return "text-ink-muted";
+  return "text-muted-foreground";
 }
 
 onMounted(() => {
@@ -114,40 +123,42 @@ onMounted(() => {
 <template>
   <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="entidades">
     <!-- ── la tarjeta de arriba: resumen y boton ────────────────────── -->
-    <section class="bg-surface-raised border border-line rounded p-4 flex justify-between items-center">
-      <p v-if="entidades.hayPrevision" class="text-xs text-ink-muted" data-testid="entidades-resumen">
+    <Card class="flex justify-between items-center gap-3 p-4">
+      <p
+        v-if="entidades.hayPrevision"
+        class="text-xs text-muted-foreground"
+        data-testid="entidades-resumen"
+      >
         {{ entidades.resumen.total }} entidades analizadas —
-        <span class="text-accent">{{ entidades.resumen.agregados }} a agregar</span> ·
+        <span class="text-primary">{{ entidades.resumen.agregados }} a agregar</span> ·
         <span class="text-amber-700">{{ entidades.resumen.renombrados }} a renombrar</span> ·
         <span class="text-red-700">{{ entidades.resumen.eliminados }} a eliminar</span> ·
-        <span class="text-ink-muted">{{ entidades.resumen.sin_cambios }} sin cambios</span>
+        <span class="text-muted-foreground">{{ entidades.resumen.sin_cambios }} sin cambios</span>
       </p>
       <span v-else></span>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         data-testid="entidades-generar"
-        class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="!puedeGenerar"
         @click="generar"
       >
         {{ textoGenerar }}
-      </button>
-    </section>
+      </Button>
+    </Card>
 
     <!-- ── el error ─────────────────────────────────────────────────── -->
     <div
       v-if="entidades.error"
-      class="bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-card border border-border rounded p-3 text-xs text-destructive"
       data-testid="entidades-error"
     >
       ✗ {{ entidades.error }}
     </div>
 
     <!-- ── la tarjeta del contenido ─────────────────────────────────── -->
-    <section
-      class="flex-1 min-h-0 bg-surface-raised border border-line rounded p-4 flex flex-col overflow-hidden"
-      data-testid="entidades-contenido"
-    >
+    <Card class="flex-1 min-h-0 flex flex-col overflow-hidden p-4" data-testid="entidades-contenido">
       <!-- la tarjeta de N_MAX -->
       <div
         v-if="entidades.hayPrevision && entidades.tarjetasNMax.length > 0"
@@ -157,9 +168,9 @@ onMounted(() => {
         <div
           v-for="tarjeta in entidades.tarjetasNMax"
           :key="tarjeta.name"
-          class="bg-surface-raised border border-line rounded p-3"
+          class="bg-card border border-border rounded p-3"
         >
-          <div class="text-[10px] uppercase text-ink-muted">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">
             {{ entidades.etiquetaNMax[tarjeta.name] || tarjeta.name }}
           </div>
           <div class="text-xl font-bold">
@@ -167,94 +178,90 @@ onMounted(() => {
               <span class="inline-flex items-baseline gap-1.5">
                 <span
                   v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
-                  class="text-accent"
+                  class="text-primary"
                 >
                   {{ tarjeta.actual }}
                 </span>
-                <span class="text-ink-muted">→</span>
+                <span class="text-muted-foreground">→</span>
                 <span class="text-amber-700">{{ tarjeta.nuevo }}</span>
               </span>
             </template>
             <template v-else>
-              <span class="text-accent">{{ tarjeta.nuevo }}</span>
+              <span class="text-primary">{{ tarjeta.nuevo }}</span>
             </template>
           </div>
         </div>
       </div>
 
       <!-- la tabla del diff -->
-      <div
-        class="flex-1 min-h-0 overflow-auto bg-surface-raised border border-line rounded mt-2"
-      >
-        <table v-if="entidades.hayPrevision" class="w-full text-xs" data-testid="entidades-tabla">
-          <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-            <tr>
-              <th class="px-3 py-2 text-left text-ink-muted w-14">#</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Tag Actual (TIA)</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Comentario Actual (TIA)</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Tag Deseado (Excel)</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Comentario Deseado (Excel)</th>
-              <th class="px-3 py-2 text-left text-ink-muted">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="fila in entidades.filas" :key="fila.plc_tag + '-' + fila.status">
-              <td class="px-3 py-1.5 font-mono text-xs text-ink-muted">
+      <div class="flex-1 min-h-0 overflow-auto rounded border border-border mt-2">
+        <table v-if="entidades.hayPrevision" class="w-full caption-bottom text-sm" data-testid="entidades-tabla">
+          <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+            <TableRow>
+              <TableHead class="w-14 text-muted-foreground">#</TableHead>
+              <TableHead class="text-muted-foreground">Tag Actual (TIA)</TableHead>
+              <TableHead class="text-muted-foreground">Comentario Actual (TIA)</TableHead>
+              <TableHead class="text-muted-foreground">Tag Deseado (Excel)</TableHead>
+              <TableHead class="text-muted-foreground">Comentario Deseado (Excel)</TableHead>
+              <TableHead class="text-muted-foreground">Estado</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow v-for="fila in entidades.filas" :key="fila.plc_tag + '-' + fila.status">
+              <TableCell class="font-mono text-muted-foreground">
                 {{ fila.numero_excel ?? fila.numero_tia ?? "—" }}
-              </td>
-              <td
-                class="px-3 py-1.5 font-mono text-xs"
-                :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-ink'"
+              </TableCell>
+              <TableCell
+                class="font-mono"
+                :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-foreground'"
               >
                 {{ fila.status === "agregar" ? "—" : fila.plc_tag }}
-              </td>
-              <td
-                class="px-3 py-1.5 text-xs"
-                :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-ink'"
+              </TableCell>
+              <TableCell
+                :class="fila.status === 'eliminar' ? 'text-red-700 line-through' : 'text-foreground'"
               >
                 {{ fila.comment_tia ?? "—" }}
-              </td>
-              <td
-                class="px-3 py-1.5 font-mono text-xs"
+              </TableCell>
+              <TableCell
+                class="font-mono"
                 :class="
                   fila.status === 'agregar'
-                    ? 'text-accent'
+                    ? 'text-primary'
                     : fila.status === 'renombrar'
                       ? 'text-amber-800'
-                      : 'text-ink-muted'
+                      : 'text-muted-foreground'
                 "
               >
                 {{ fila.status === "eliminar" ? "—" : fila.plc_tag }}
-              </td>
-              <td
-                class="px-3 py-1.5 text-xs"
+              </TableCell>
+              <TableCell
                 :class="
                   fila.status === 'agregar'
-                    ? 'text-accent'
+                    ? 'text-primary'
                     : fila.status === 'renombrar'
                       ? 'text-amber-800'
-                      : 'text-ink-muted'
+                      : 'text-muted-foreground'
                 "
               >
                 {{ fila.comment_excel ?? "—" }}
-              </td>
-              <td class="px-3 py-1.5 text-xs whitespace-nowrap" :class="estadoDe(fila).clase">
+              </TableCell>
+              <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
                 {{ estadoDe(fila).label }}
-              </td>
-            </tr>
-          </tbody>
+              </TableCell>
+            </TableRow>
+          </TableBody>
         </table>
 
         <div
           v-else
-          class="flex-1 flex items-center justify-center p-10 text-center text-ink-muted"
+          class="flex-1 flex items-center justify-center p-10 text-center text-muted-foreground"
           data-testid="entidades-vacio"
         >
           <div>
             <div class="text-5xl mb-3 opacity-40" aria-hidden="true">🗂️</div>
             <p class="mb-2">Sin prevision generada.</p>
             <p class="text-xs">
-              Pulsa <strong class="text-accent">"🔍 Generar Previsión"</strong> para ver el diff
+              Pulsa <strong class="text-primary">"🔍 Generar Previsión"</strong> para ver el diff
               completo.
             </p>
           </div>
@@ -262,38 +269,38 @@ onMounted(() => {
       </div>
 
       <!-- el boton de aplicar -->
-      <button
+      <Button
         type="button"
-        data-testid="entidades-aplicar"
-        class="mt-3 w-full py-3 font-semibold text-sm bg-accent text-ink-inverse rounded-md border border-line hover:bg-accent-hover transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="mt-3 w-full"
         :disabled="!puedeAplicar"
+        data-testid="entidades-aplicar"
         @click="abrirDialogo"
       >
         {{ textoAplicar }}
-      </button>
+      </Button>
 
       <!-- el estado de las transacciones del ultimo sync -->
       <div
         v-if="entidades.transacciones.length > 0"
-        class="mt-3 bg-surface-raised border border-line rounded p-3"
+        class="mt-3 bg-card border border-border rounded p-3"
         data-testid="entidades-transacciones"
       >
-        <div class="text-[10px] uppercase text-ink-muted mb-1">Transacciones</div>
+        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
         <ul class="text-xs">
           <li
             v-for="transaccion in entidades.transacciones"
             :key="transaccion.nombre"
             class="flex flex-wrap items-baseline gap-x-2"
           >
-            <span class="text-ink">{{ transaccion.nombre }}: </span>
+            <span class="text-foreground">{{ transaccion.nombre }}: </span>
             <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
-            <span v-if="transaccion.detalle" class="text-[10px] text-ink-muted">
+            <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
               {{ transaccion.detalle }}
             </span>
           </li>
         </ul>
       </div>
-    </section>
+    </Card>
 
     <!-- ── el dialogo de confirmacion ────────────────────────────────── -->
     <DialogoConfirmacion
