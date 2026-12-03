@@ -10,8 +10,11 @@
  * que hay en el servidor (TIA, PLCs, PLC seleccionado y su escaneo, Excel).
  *
  * El sidebar de shadcn-vue es `position: fixed`: el `SidebarProvider` envuelve
- * a `Sidebar` y a `SidebarInset`, y es el inset el que ocupa el hueco que el
- * sidebar deja en el flujo.
+ * a `Sidebar` y a `SidebarInset` como hermanos directos en un contenedor en
+ * fila; el hijo `sidebar-gap` del `Sidebar` reserva el ancho en el flujo y el
+ * `SidebarInset` empieza donde el gap termina, bajo el contenedor fijo. La
+ * raiz tiene altura fija (`h-svh`) y no scrollea: scrollean el `main` y las
+ * tablas, por separado.
  */
 import { computed, onMounted } from "vue";
 import BannerConfig from "./nucleo/componentes/BannerConfig.vue";
@@ -41,7 +44,7 @@ onMounted(() => {
 
 <template>
   <SidebarProvider>
-    <div class="flex min-h-svh w-full flex-col overflow-hidden bg-background text-foreground">
+    <div class="flex h-svh w-full flex-col overflow-hidden bg-background text-foreground">
       <BannerConfig />
 
       <template v-if="!areas.area">
@@ -49,37 +52,41 @@ onMounted(() => {
       </template>
 
       <template v-else>
-        <ShellSidebar />
+        <!-- Fila del sidebar: `ShellSidebar` y `SidebarInset` son hermanos
+             directos, como exige el `SidebarProvider`. -->
+        <div class="flex min-h-0 flex-1 overflow-hidden">
+          <ShellSidebar />
 
-        <SidebarInset class="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <ShellTopbar />
-          <FaceplateProgreso />
+          <SidebarInset class="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <ShellTopbar />
+            <FaceplateProgreso />
 
-          <main class="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
-            <VistaPlc v-if="areas.vista === 'plc'" />
-            <EditorBloques v-else-if="areas.vista === 'block-editor'" />
-            <component :is="areas.componenteVista" v-else-if="areas.componenteVista" />
+            <main class="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
+              <VistaPlc v-if="areas.vista === 'plc'" />
+              <EditorBloques v-else-if="areas.vista === 'block-editor'" />
+              <component :is="areas.componenteVista" v-else-if="areas.componenteVista" />
 
-            <div
-              v-else
-              class="flex flex-1 items-center justify-center rounded border border-dashed bg-muted/30 p-10 text-center text-muted-foreground"
-              data-testid="vista-pendiente"
-            >
-              <div>
-                <div class="mb-3 text-5xl opacity-40">{{ itemActivo ? itemActivo.icono : "📄" }}</div>
-                <p class="mb-2 font-medium text-foreground">
-                  {{ itemActivo ? itemActivo.etiqueta : "Vista" }}
-                </p>
-                <p class="text-xs text-muted-foreground">Esta vista todavía no está implementada.</p>
+              <div
+                v-else
+                class="flex flex-1 items-center justify-center rounded border border-dashed bg-muted/30 p-10 text-center text-muted-foreground"
+                data-testid="vista-pendiente"
+              >
+                <div>
+                  <div class="mb-3 text-5xl opacity-40">{{ itemActivo ? itemActivo.icono : "📄" }}</div>
+                  <p class="mb-2 font-medium text-foreground">
+                    {{ itemActivo ? itemActivo.etiqueta : "Vista" }}
+                  </p>
+                  <p class="text-xs text-muted-foreground">Esta vista todavía no está implementada.</p>
+                </div>
               </div>
-            </div>
-          </main>
+            </main>
 
-          <!-- El alto del pie: el ScrollArea de la consola hereda la altura. -->
-          <div class="shrink-0 h-64">
-            <ConsolaLogs />
-          </div>
-        </SidebarInset>
+            <!-- El alto del pie: el ScrollArea de la consola hereda la altura. -->
+            <div class="shrink-0 h-64">
+              <ConsolaLogs />
+            </div>
+          </SidebarInset>
+        </div>
       </template>
     </div>
   </SidebarProvider>

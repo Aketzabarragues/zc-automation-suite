@@ -41,11 +41,18 @@ const areas = useAreasStore();
         </p>
 
         <div class="mt-8 flex items-center justify-center gap-4">
-          <Separator class="w-8" />
+          <!-- El primitivo Separator trae w-full para la orientacion
+               horizontal y twMerge no deduplica la variante contra w-8:
+               el ancho lo pone el envoltorio. -->
+          <div class="w-8 shrink-0">
+            <Separator />
+          </div>
           <p class="text-sm font-medium uppercase tracking-widest text-muted-foreground">
             Selecciona un área para comenzar
           </p>
-          <Separator class="w-8" />
+          <div class="w-8 shrink-0">
+            <Separator />
+          </div>
         </div>
       </div>
 
