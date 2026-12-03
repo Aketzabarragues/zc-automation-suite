@@ -13,6 +13,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Changed
 
+- 2026-12-03 — Minimo de 14rem en las tablas: el contenedor de cada tabla lleva `min-h-[14rem]`, el scroll pasa a la tabla y la pagina no scrollea.
 - 2026-11-28 — `docs/NUEVA_AREA.md` refleja la firma real de `catalogo` (con `ruta_config`), el prefijo real `/api/v1/areas/<id>` y el formato real de `frontend/src/areas/<id>/index.js`. El mensaje del editor de bloques ya no dice "transacción atómica": un lote que mezcla Name/Number con Title/Comment/Author/Version abre dos transacciones. El Lote 14 (fusionar las parejas previsualizar/aplicar) queda superado. Hay CI en GitHub Actions con ruff y pytest, y con vitest y build del frontend.
 - 2026-11-19 — Menú del área de alimentación: Entidades va antes que Procesos. El inicio del área añade la tarjeta de Entidades, que en `main` no tenía.
 - 2026-11-17 — Dispositivos, Entidades y Procesos usan el módulo común; el resultado `compilacion` de los tres sync pasa a detalle string y Crear conserva el shape `{ok, error, detalle}`.
@@ -23,6 +24,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Fixed
 
+- 2026-12-03 — El boton de cerrar el aviso de error del Excel y los cuatro links del editor de bloques quedaban con el radio y la fuente heredados del primitivo `Button` de shadcn-vue (radio 6px, 14px, peso 500) en vez de los valores de `main` (radio 0, 12px, peso 400).
 - 2026-11-19 — Los errores de compilación de TIA se registran en nivel `error` y llevan en `detalle` todos los mensajes de cada bloque: antes la consola web solo recibía un resumen en ámbar con el primer mensaje de cada bloque, y el resto se perdía en el DEBUG que el bus no publica.
 - 2026-11-19 — La consola web vuelve a tener colores: el verde, el ámbar y el rojo salían de un nivel `success` que el backend ya no publicaba.
 - 2026-11-19 — Los avisos del Excel maestro y el aviso de cancelación se pintan en ámbar en vez de en neutro.

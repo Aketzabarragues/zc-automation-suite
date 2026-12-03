@@ -2,20 +2,21 @@
 
 ## Objetivo actual
 
-La fase de shadcn-vue y tokens de color esta **cerrada** en la rama
-`feature/ui-shadcn-tokens`: tokens de color como unica fuente, los 13
-primitivos de `frontend/src/components/ui/` instalados y mapeados a tokens,
-los controles migrables migrados y los dos guards (tokens y controles)
-verdes. La comparacion visual por DOM contra `main` se repitio tras migrar
-los botones, corrigio las desviaciones que encontro (boton del aviso de
-error del Excel y los links del editor) y quedo documentada en
-`docs/CAMBIOS_VISUALES.md`. Falta la revision en vivo del operario (los 14
-cambios de color documentados) y el merge a `main`.
+La fase de shadcn-vue y tokens de color esta **cerrada y fusionada en
+`main`**: tokens de color como unica fuente, los 13 primitivos de
+`frontend/src/components/ui/` instalados y mapeados a tokens, los
+controles migrables migrados y los dos guards (tokens y controles) verdes.
+El repositorio queda con una sola rama, `main`: `rewrite/arquitectura-simple`
+se borro (era un puntero al mismo commit que `main`, sin commits propios) y
+la rama de trabajo `feature/ui-shadcn-tokens` se borro tras la fusion. La
+comparacion visual por DOM contra `main` se repitio tras migrar los botones,
+corrigio las desviaciones que encontro y quedo documentada en
+`docs/CAMBIOS_VISUALES.md`.
 
 Diseno aprobado: `/root/proyectos/_informes/06_variantes.md`.
 Inventario: `/root/proyectos/_informes/02_controles.md`.
 
-## Cambios realizados (commits de la rama, de `8fb4115` a `bb59d45`)
+## Cambios realizados (commits de la rama, de `8fb4115` a `c9263d3`)
 
 Tokens como unica fuente de color:
 
@@ -56,6 +57,7 @@ Comparacion visual contra `main` y correcciones:
 - `cf02d9b` — minimo de 14rem en las tablas y scroll en la vista
 - `750a921` — radio y fuente heredados de los botones migrados (aviso del Excel y links del editor)
 - `bb59d45` — registrar las desviaciones de boton corregidas en el informe
+- `c9263d3` — registrar la segunda ronda de la comparacion visual
 
 Documentacion y cierre de sesion:
 
@@ -63,6 +65,7 @@ Documentacion y cierre de sesion:
 - `1293884` — registrar el cierre de la fase de shadcn-vue
 - `f57cafd` — cerrar el estado de la fase de migracion de controles
 - `ddf6878` — fundir el estado de la fase con las decisiones de la base shadcn
+- `[HASH]` — fusion de la rama de tokens y shadcn-vue en `main` (hash pendiente de completar: el commit de fusion lo crea el operario)
 
 Verificacion actual (tras la segunda ronda de la comparacion): `npm test`
 22 ficheros / 264 tests verdes; `npm run build` verde; `ruff check .`
@@ -113,21 +116,22 @@ limpio; `pytest -q` 1132 passed.
   scrollea: lo que scrollea es cada tabla, y los bloques que no caben
   (`DefinicionProgramacion`: cabecera con avisos y contenido) scrollean
   dentro con `max-h-[40%]` / `max-h-[85%]`.
+- **La rama de UI se integra en `main` por ff-only, sin commit de merge**:
+  `main` era ancestro directo de la rama y la rama solo tocaba `frontend/`
+  y `docs/` (cero solapamiento con `main`).
 
 ## Pendientes
 
-1. Revisar en la maquina del operario si los 14 cambios de color
-   documentados en `docs/CAMBIOS_VISUALES.md` se ven bien. El aviso ambar
-   es el mas perceptible: `aviso-texto` es mas claro que el `amber-800`
-   original.
-2. Merge a `main` cuando el operario apruebe.
+1. Revision en vivo del operario de los 14 cambios de color documentados en
+   `docs/CAMBIOS_VISUALES.md`. El aviso ambar es el mas perceptible:
+   `aviso-texto` es mas claro que el `amber-800` original.
+2. Smoke contra un proyecto de TIA de PRUEBA: lo corre el operario (nunca
+   contra produccion).
 3. Fuera de esta fase, en `docs/REESCRITURA_ESTADO.md`: smokes en V21 de las
    fases 4.4-4.6 y empaquetado del `.exe`.
 
 ## Siguiente paso inmediato
 
-La rama queda en `bb59d45`; el arbol esta limpio salvo
-`docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
-No hay mas trabajo de codigo en esta fase: el siguiente paso es la revision
-de los cambios de color en la maquina del operario y, tras el OK, el
-PR/merge.
+La rama queda fusionada en `main`; el arbol esta limpio salvo
+`docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar,
+decidir si se borran). No hay mas trabajo de codigo en esta fase.

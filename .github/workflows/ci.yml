@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, rewrite/arquitectura-simple]
+    branches: [main]
 
 jobs:
   backend:
