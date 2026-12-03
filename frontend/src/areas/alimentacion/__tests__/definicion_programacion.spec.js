@@ -124,8 +124,10 @@ describe("DefinicionProgramacion", () => {
     const { wrapper } = montar();
     await flushPromises();
 
-    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("click");
-    await wrapper.find('[data-testid="definicion-subpestana-DispEA"]').trigger("click");
+    // Las Tabs de reka activan con `mousedown`, no con `click`.
+    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("mousedown");
+    await wrapper.find('[data-testid="definicion-subpestana-DispEA"]').trigger("mousedown");
+    await flushPromises();
 
     const tabla = wrapper.find('[data-testid="definicion-tabla-datos"]');
     expect(tabla.text()).toContain("V_EA_002");
@@ -137,7 +139,8 @@ describe("DefinicionProgramacion", () => {
     const { wrapper } = montar();
     await flushPromises();
 
-    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("click");
+    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("mousedown");
+    await flushPromises();
 
     const tabla = wrapper.find('[data-testid="definicion-tabla-datos"]');
     expect(tabla.text()).toContain("V_ED_001");
@@ -149,7 +152,8 @@ describe("DefinicionProgramacion", () => {
     const { wrapper } = montar();
     await flushPromises();
 
-    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("click");
+    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("mousedown");
+    await flushPromises();
 
     const tabla = wrapper.find('[data-testid="definicion-tabla-datos"]');
     expect(tabla.text()).toContain("Número");

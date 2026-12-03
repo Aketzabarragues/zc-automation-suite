@@ -8,6 +8,16 @@
  * termina, asi que la vista se recarga sola.
  */
 import { computed, onMounted, ref, watch } from "vue";
+import { Button } from "@/components/ui/button";
+import {
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExcelStore } from "../stores/excel.js";
 
 const excel = useExcelStore();
@@ -196,38 +206,41 @@ onMounted(() => {
 <template>
   <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="definicion-programacion">
     <!-- ── CARGA EXCEL ────────────────────────────────────────────────── -->
-    <section class="bg-surface-raised border border-line rounded p-4" data-testid="definicion-carga">
-      <h2 class="text-xs font-semibold text-ink-muted uppercase mb-3">Carga excel</h2>
+    <section class="bg-card border border-border rounded p-4" data-testid="definicion-carga">
+      <h2 class="text-xs font-semibold text-muted-foreground uppercase mb-3">Carga excel</h2>
 
       <div class="flex items-center gap-3">
+        <!-- Fichero nativo: el primitivo Input no sirve para elegir fichero
+             (no reenvia `files` ni `accept`). -->
         <input
           ref="inputFichero"
           type="file"
           accept=".xlsx"
           data-testid="definicion-fichero"
-          class="flex-1 text-xs text-ink file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-surface-sunken file:text-ink"
+          class="flex-1 text-xs text-foreground file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-muted file:text-foreground"
           :disabled="excel.subiendo"
           @change="elegirFichero"
         />
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           data-testid="definicion-reseleccionar"
-          class="px-3 py-1.5 text-xs font-semibold text-accent bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="excel.subiendo"
           @click="abrirSelector"
         >
           🔄 Volver a seleccionar
-        </button>
+        </Button>
       </div>
 
-      <p v-if="excel.subiendo" class="mt-2 text-xs text-ink-muted" data-testid="definicion-subiendo">
+      <p v-if="excel.subiendo" class="mt-2 text-xs text-muted-foreground" data-testid="definicion-subiendo">
         ⏳ Subiendo el Excel…
       </p>
 
       <div v-if="excel.cargado" class="mt-2 text-xs">
         <p class="text-green-600 font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
-        <p class="text-ink-muted mt-1" data-testid="definicion-archivo">
-          📎 Último archivo: <span class="font-mono text-ink">{{ excel.archivo }}</span>
+        <p class="text-muted-foreground mt-1" data-testid="definicion-archivo">
+          📎 Último archivo: <span class="font-mono text-foreground">{{ excel.archivo }}</span>
         </p>
       </div>
     </section>
@@ -235,25 +248,27 @@ onMounted(() => {
     <!-- ── ERROR ──────────────────────────────────────────────────────── -->
     <div
       v-if="excel.error"
-      class="flex items-start gap-3 bg-surface-raised border border-red-600 rounded p-3 text-xs text-red-600"
+      class="flex items-start gap-3 bg-card border border-red-600 rounded p-3 text-xs text-red-600"
       data-testid="definicion-error"
     >
       <span class="flex-1">✗ {{ excel.error }}</span>
-      <button
+      <Button
         type="button"
-        class="text-red-600 hover:text-ink"
+        variant="ghost"
+        size="icon"
+        class="shrink-0 text-red-600"
         title="Cerrar el aviso"
         data-testid="definicion-error-cerrar"
         @click="excel.limpiarError()"
       >
         ✕
-      </button>
+      </Button>
     </div>
 
     <!-- ── AVISOS ─────────────────────────────────────────────────────── -->
     <div
       v-if="excel.avisos.length"
-      class="bg-surface-raised border border-amber-500 rounded p-3 text-xs text-ink"
+      class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
       data-testid="definicion-avisos"
     >
       <p
@@ -269,120 +284,110 @@ onMounted(() => {
 
     <!-- ── CONTENIDO ───────────────────────────────────────────────────── -->
     <section
-      class="flex-1 min-h-0 flex flex-col bg-surface-raised border border-line rounded p-4"
+      class="flex-1 min-h-0 flex flex-col bg-card border border-border rounded p-4"
       data-testid="definicion-contenido"
     >
       <template v-if="excel.cargado">
-        <div class="flex border-b-2 border-line bg-surface-sunken overflow-x-auto" data-testid="definicion-pestanas">
-          <button
-            v-for="item in pestanas"
-            :key="item.clave"
-            type="button"
-            class="px-6 py-3 text-sm font-semibold border-r border-line whitespace-nowrap"
-            :class="
-              item.clave === pestana
-                ? 'bg-surface-raised text-ink border-b-2 border-accent -mb-px'
-                : 'bg-surface-sunken text-ink-muted hover:bg-surface-raised'
-            "
-            :data-testid="'definicion-pestana-' + item.clave"
-            @click="pestana = item.clave"
+        <Tabs v-model="pestana">
+          <div class="overflow-x-auto border-b border-border" data-testid="definicion-pestanas">
+            <TabsList>
+              <TabsTrigger
+                v-for="item in pestanas"
+                :key="item.clave"
+                :value="item.clave"
+                :data-testid="'definicion-pestana-' + item.clave"
+              >
+                <span class="mr-1">{{ item.icono }}</span>
+                {{ item.etiqueta }}
+                <span class="ml-2 text-xs opacity-70">({{ item.contador }})</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+        </Tabs>
+
+        <Tabs v-if="pestana === 'dispositivos'" v-model="tipoDispositivo" class="mt-3">
+          <div
+            class="overflow-x-auto border-b border-border"
+            data-testid="definicion-subpestanas-dispositivos"
           >
-            <span class="mr-1">{{ item.icono }}</span>
-            {{ item.etiqueta }}
-            <span class="ml-2 text-[11px] opacity-70">({{ item.contador }})</span>
-          </button>
-        </div>
+            <TabsList>
+              <TabsTrigger
+                v-for="tipo in tiposDispositivo"
+                :key="tipo.canonico"
+                :value="tipo.canonico"
+                :data-testid="'definicion-subpestana-' + tipo.canonico"
+              >
+                {{ tipo.etiqueta }}
+                <span class="ml-1 text-xs opacity-70">({{ tipo.contador }})</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+        </Tabs>
+
+        <Tabs v-if="pestana === 'procesos'" v-model="subdominioProceso" class="mt-3">
+          <div
+            class="overflow-x-auto border-b border-border"
+            data-testid="definicion-subpestanas-procesos"
+          >
+            <TabsList>
+              <TabsTrigger
+                v-for="sub in subdominiosProceso"
+                :key="sub.clave"
+                :value="sub.clave"
+                :data-testid="'definicion-subpestana-' + sub.clave"
+              >
+                {{ sub.etiqueta }}
+                <span class="ml-1 text-xs opacity-70">({{ sub.contador }})</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+        </Tabs>
 
         <div
-          v-if="pestana === 'dispositivos'"
-          class="flex border-b border-line bg-surface-sunken overflow-x-auto mt-3"
-          data-testid="definicion-subpestanas-dispositivos"
-        >
-          <button
-            v-for="tipo in tiposDispositivo"
-            :key="tipo.canonico"
-            type="button"
-            class="px-4 py-2 text-xs font-semibold border-r border-line whitespace-nowrap"
-            :class="
-              tipo.canonico === tipoDispositivo
-                ? 'bg-surface-raised text-ink border-b-2 border-accent -mb-px'
-                : 'bg-surface-sunken text-ink-muted hover:bg-surface-raised'
-            "
-            :data-testid="'definicion-subpestana-' + tipo.canonico"
-            @click="tipoDispositivo = tipo.canonico"
-          >
-            {{ tipo.etiqueta }}
-            <span class="ml-1 text-[10px] opacity-70">({{ tipo.contador }})</span>
-          </button>
-        </div>
-
-        <div
-          v-if="pestana === 'procesos'"
-          class="flex border-b border-line bg-surface-sunken overflow-x-auto mt-3"
-          data-testid="definicion-subpestanas-procesos"
-        >
-          <button
-            v-for="sub in subdominiosProceso"
-            :key="sub.clave"
-            type="button"
-            class="px-4 py-2 text-xs font-semibold border-r border-line whitespace-nowrap"
-            :class="
-              sub.clave === subdominioProceso
-                ? 'bg-surface-raised text-ink border-b-2 border-accent -mb-px'
-                : 'bg-surface-sunken text-ink-muted hover:bg-surface-raised'
-            "
-            :data-testid="'definicion-subpestana-' + sub.clave"
-            @click="subdominioProceso = sub.clave"
-          >
-            {{ sub.etiqueta }}
-            <span class="ml-1 text-[10px] opacity-70">({{ sub.contador }})</span>
-          </button>
-        </div>
-
-        <div
-          class="mt-3 flex-1 min-h-0 overflow-auto bg-surface-raised border border-line rounded p-4"
+          class="mt-3 flex-1 min-h-0 overflow-auto bg-background border border-border rounded"
           data-testid="definicion-tabla"
         >
           <table class="w-full text-xs" data-testid="definicion-tabla-datos">
-            <thead>
-              <tr class="bg-surface-sunken">
-                <th
+            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableRow>
+                <TableHead
                   v-for="columna in tablaActiva.columnas"
                   :key="columna"
-                  class="px-3 py-2 text-left text-[10px] uppercase text-ink-muted font-semibold border-b border-line"
+                  class="text-muted-foreground"
                 >
                   {{ etiquetaDe(columna) }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(fila, indice) in tablaActiva.filas" :key="indice" class="border-b border-line">
-                <td
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="(fila, indice) in tablaActiva.filas" :key="indice">
+                <TableCell
                   v-for="columna in tablaActiva.columnas"
                   :key="columna"
-                  class="px-3 py-1.5 text-ink"
+                  class="align-top text-foreground"
                   :class="esIdentificador(fila[columna]) ? 'font-mono' : ''"
                 >
                   {{ textoCelda(fila[columna]) }}
-                </td>
-              </tr>
-            </tbody>
+                </TableCell>
+              </TableRow>
+              <TableEmpty v-if="tablaActiva.filas.length === 0" :colspan="Math.max(tablaActiva.columnas.length, 1)">
+                Sin filas.
+              </TableEmpty>
+            </TableBody>
           </table>
-
-          <p v-if="tablaActiva.filas.length === 0" class="text-xs text-ink-muted">Sin filas.</p>
         </div>
       </template>
 
       <div
         v-else
-        class="flex-1 flex items-center justify-center border border-dashed border-line rounded p-10 text-center"
+        class="flex-1 flex items-center justify-center border border-dashed border-border rounded p-10 text-center"
         data-testid="definicion-vacio"
       >
         <div>
           <div class="text-5xl mb-3 opacity-40" aria-hidden="true">📊</div>
-          <p class="mb-2 font-semibold text-ink">La cache del excel está vacía.</p>
-          <p class="text-xs text-ink-muted">
-            Sube un Excel con el selector de ficheros de <span class="font-semibold text-accent">"Carga excel"</span>.
+          <p class="mb-2 font-semibold text-foreground">La cache del excel está vacía.</p>
+          <p class="text-xs text-muted-foreground">
+            Sube un Excel con el selector de ficheros de <span class="font-semibold text-primary">"Carga excel"</span>.
           </p>
         </div>
       </div>

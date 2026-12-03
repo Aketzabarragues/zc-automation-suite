@@ -12,6 +12,16 @@
  * dialogo de confirmacion y el estado de las transacciones tambien.
  */
 import { computed, ref } from "vue";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ARRAYS, PROC_STATUS, useProcesosStore } from "../stores/procesos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -200,7 +210,7 @@ const puedeGenerar = computed(
 
 /** El estado de una fila, con su texto y su color. */
 function estadoDe(fila) {
-  return PROC_STATUS[fila.action] || { label: fila.action, clase: "text-ink-muted" };
+  return PROC_STATUS[fila.action] || { label: fila.action, clase: "text-muted-foreground" };
 }
 
 /**
@@ -274,7 +284,7 @@ async function confirmar() {
 function claseDeTransaccion(estado) {
   if (estado === "confirmada") return "text-green-600";
   if (estado === "revertida") return "text-red-600";
-  return "text-ink-muted";
+  return "text-muted-foreground";
 }
 </script>
 
@@ -283,10 +293,10 @@ function claseDeTransaccion(estado) {
     <!-- ── la cabecera ────────────────────────────────────────────── -->
     <header class="flex justify-between items-start mb-4">
       <div>
-        <h2 class="text-lg font-bold text-ink">💬 Actualizar comentarios de DB</h2>
-        <p v-if="proceso" class="text-xs text-ink-muted mt-0.5">
+        <h2 class="text-lg font-bold text-foreground">💬 Actualizar comentarios de DB</h2>
+        <p v-if="proceso" class="text-xs text-muted-foreground mt-0.5">
           Proceso
-          <span class="font-semibold text-ink">{{ nombreProceso }}</span>
+          <span class="font-semibold text-foreground">{{ nombreProceso }}</span>
           (<span class="font-mono">{{ codigoProceso }}</span>,
           uid <span class="font-mono">{{ procUid }}</span>)
         </p>
@@ -297,46 +307,48 @@ function claseDeTransaccion(estado) {
         <!-- el resumen de la prevision -->
         <p
           v-if="hayPrevisionProceso"
-          class="text-xs text-ink-muted mt-0.5"
+          class="text-xs text-muted-foreground mt-0.5"
           data-testid="procesos-resumen"
         >
-          <span class="text-ink-muted">{{ totalOps }} slots analizados —</span>
+          <span class="text-muted-foreground">{{ totalOps }} slots analizados —</span>
           <span class="text-amber-700">{{ resumen.renombrados }} a renombrar</span>
           ·
-          <span class="text-accent">{{ resumen.agregados }} a agregar</span>
+          <span class="text-primary">{{ resumen.agregados }} a agregar</span>
           ·
           <span class="text-red-700">{{ resumen.eliminados }} a eliminar</span>
           ·
-          <span class="text-ink-muted">{{ resumen.sin_cambios }} sin cambios</span>
+          <span class="text-muted-foreground">{{ resumen.sin_cambios }} sin cambios</span>
         </p>
       </div>
 
       <div class="flex gap-2">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           data-testid="proc-sync-close"
-          class="px-3 py-1.5 text-ink-muted font-semibold text-xs bg-surface-sunken hover:bg-surface rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           @click="emit('cerrar')"
         >
           Cerrar
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           data-testid="proc-sync-generate-preview"
-          class="px-3 py-1.5 text-accent font-semibold text-xs bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="!puedeGenerar"
           @click="generar"
         >
           <span :class="procesos.generando ? 'animate-spin' : ''" aria-hidden="true">🔍</span>
           {{ textoGenerar }}
-        </button>
+        </Button>
       </div>
     </header>
 
     <!-- ── el error del flujo ─────────────────────────────────────── -->
     <div
       v-if="procesos.error"
-      class="mb-3 px-3 py-2 bg-red-100 border border-red-300 rounded text-xs text-red-800"
+      class="mb-3 px-3 py-2 bg-card border border-destructive rounded text-xs text-destructive"
       data-testid="procesos-error"
     >
       ⚠️ {{ procesos.error }}
@@ -354,19 +366,19 @@ function claseDeTransaccion(estado) {
     <!-- ── los bloques TIA objetivo ───────────────────────────────── -->
     <div
       v-if="previsionProceso && previsionProceso.db_param_name"
-      class="mb-3 bg-surface-raised border border-line rounded p-3 text-xs"
+      class="mb-3 bg-card border border-border rounded p-3 text-xs"
       data-testid="procesos-bloques-tia"
     >
-      <div class="text-ink-muted mb-1 font-semibold">Bloques TIA objetivo</div>
+      <div class="text-muted-foreground mb-1 font-semibold">Bloques TIA objetivo</div>
       <div
         v-for="row in nombresTiaConEstado"
         :key="row.label"
         class="font-mono"
-        :class="row.existe === false ? 'text-red-700' : 'text-ink'"
+        :class="row.existe === false ? 'text-red-700' : 'text-foreground'"
       >
         {{ row.label }}:
         <span class="font-semibold">{{ row.nombre }}</span>
-        <span v-if="row.existe === false" class="ml-1 text-[10px] text-red-600">
+        <span v-if="row.existe === false" class="ml-1 text-xs text-red-600">
           (no existe en PLC)
         </span>
       </div>
@@ -382,9 +394,9 @@ function claseDeTransaccion(estado) {
         v-for="tarjeta in tarjetasNMax"
         :key="tarjeta.name"
         :data-testid="'proc-sync-nmax-' + tarjeta.kind"
-        class="bg-surface-raised border border-line rounded p-3"
+        class="bg-card border border-border rounded p-3"
       >
-        <div class="text-[10px] uppercase text-ink-muted">
+        <div class="text-xs uppercase text-muted-foreground">
           {{ procesos.etiquetaNMax(tarjeta) }}
         </div>
         <div class="text-xl font-bold">
@@ -392,101 +404,84 @@ function claseDeTransaccion(estado) {
             <span class="inline-flex items-baseline gap-1.5">
               <span
                 v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
-                class="text-accent"
+                class="text-primary"
               >
                 {{ tarjeta.actual }}
               </span>
-              <span v-else class="text-ink-muted">?</span>
-              <span class="text-ink-muted">→</span>
+              <span v-else class="text-muted-foreground">?</span>
+              <span class="text-muted-foreground">→</span>
               <span class="text-amber-700">{{ tarjeta.nuevo }}</span>
             </span>
           </template>
           <template v-else>
-            <span class="text-accent">{{ tarjeta.nuevo }}</span>
+            <span class="text-primary">{{ tarjeta.nuevo }}</span>
           </template>
         </div>
       </div>
     </div>
 
     <!-- ── las pestanas de los arrays ─────────────────────────────── -->
-    <div
-      v-if="hayPrevision"
-      class="flex border-b border-line bg-surface-sunken overflow-x-auto"
-      data-testid="procesos-pestanas"
-    >
-      <button
-        v-for="array in ARRAYS"
-        :key="array"
-        type="button"
-        class="px-4 py-2 text-xs font-medium border-r border-line whitespace-nowrap"
-        :class="
-          pestanaActiva === array
-            ? 'bg-surface-raised text-ink'
-            : 'bg-surface-raised text-ink-muted hover:bg-surface-sunken'
-        "
-        @click="pestanaActiva = array"
-      >
-        {{ array === "PReal" ? "Parámetros reales" : array === "PInt" ? "Parámetros Enteros" : "Alarmas" }}
-        <span
-          v-if="cambiosDe(array) > 0"
-          class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-ink-inverse"
-        >
-          {{ cambiosDe(array) }}
-        </span>
-      </button>
-    </div>
+    <Tabs v-if="hayPrevision" v-model="pestanaActiva" class="flex flex-col">
+      <div class="overflow-x-auto" data-testid="procesos-pestanas">
+        <TabsList class="w-max min-w-full">
+          <TabsTrigger v-for="array in ARRAYS" :key="array" :value="array">
+            {{ array === "PReal" ? "Parámetros reales" : array === "PInt" ? "Parámetros Enteros" : "Alarmas" }}
+            <span
+              v-if="cambiosDe(array) > 0"
+              class="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground"
+            >
+              {{ cambiosDe(array) }}
+            </span>
+          </TabsTrigger>
+        </TabsList>
+      </div>
 
-    <!-- ── la tabla del diff ──────────────────────────────────────── -->
-    <div
-      v-if="hayPrevision"
-      class="flex-1 min-h-[14rem] bg-surface-raised border border-line rounded overflow-auto mt-2"
-    >
-      <table class="w-full text-xs" data-testid="procesos-tabla">
-        <thead class="sticky top-0 bg-surface-sunken text-[10px] uppercase">
-          <tr>
-            <th class="px-3 py-2 text-left text-ink-muted w-14">#</th>
-            <th class="px-3 py-2 text-left text-ink-muted">Actual (TIA)</th>
-            <th class="px-3 py-2 text-left text-ink-muted">Deseado (Excel)</th>
-            <th class="px-3 py-2 text-left text-ink-muted w-28">Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="fila in filas"
-            :key="pestanaActiva + '-' + fila.slot"
-            :data-testid="'proc-sync-row-' + pestanaActiva + '-' + fila.slot"
-            class="border-b border-line"
-          >
-            <td class="px-3 py-1.5 font-mono text-ink whitespace-nowrap">{{ fila.slot }}</td>
-            <td class="px-3 py-1.5 text-ink-muted">
-              <span v-if="fila.current === null || fila.current === undefined" class="italic">—</span>
-              <span v-else>{{ fila.current }}</span>
-            </td>
-            <td class="px-3 py-1.5 font-mono text-ink">{{ fila.desired }}</td>
-            <td class="px-3 py-1.5 whitespace-nowrap" :class="estadoDe(fila).clase">
-              {{ estadoDe(fila).label }}
-            </td>
-          </tr>
-          <tr v-if="filas.length === 0">
-            <td colspan="4" class="px-3 py-6 text-center text-ink-muted italic">
+      <!-- ── la tabla del diff ──────────────────────────────────────── -->
+      <div class="flex-1 min-h-[14rem] bg-card border border-border rounded overflow-auto mt-2">
+        <table class="w-full text-xs" data-testid="procesos-tabla">
+          <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+            <TableRow>
+              <TableHead class="w-14 text-muted-foreground">#</TableHead>
+              <TableHead class="text-muted-foreground">Actual (TIA)</TableHead>
+              <TableHead class="text-muted-foreground">Deseado (Excel)</TableHead>
+              <TableHead class="w-28 text-muted-foreground">Estado</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow
+              v-for="fila in filas"
+              :key="pestanaActiva + '-' + fila.slot"
+              :data-testid="'proc-sync-row-' + pestanaActiva + '-' + fila.slot"
+            >
+              <TableCell class="font-mono whitespace-nowrap">{{ fila.slot }}</TableCell>
+              <TableCell>
+                <span v-if="fila.current === null || fila.current === undefined" class="italic">—</span>
+                <span v-else>{{ fila.current }}</span>
+              </TableCell>
+              <TableCell class="font-mono">{{ fila.desired }}</TableCell>
+              <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
+                {{ estadoDe(fila).label }}
+              </TableCell>
+            </TableRow>
+            <TableEmpty v-if="filas.length === 0" :colspan="4">
               No hay slots en este array.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+            </TableEmpty>
+          </TableBody>
+        </table>
+      </div>
+    </Tabs>
 
     <!-- ── el vacio: sin prevision todavia ────────────────────────── -->
     <div
       v-else
-      class="flex-1 flex items-center justify-center p-10 text-center text-ink-muted bg-surface-raised border border-line rounded"
+      class="flex-1 flex items-center justify-center p-10 text-center text-muted-foreground bg-card border border-border rounded"
       data-testid="procesos-vacio"
     >
       <div>
         <div class="text-5xl mb-3 opacity-40" aria-hidden="true">⚙️</div>
         <p class="mb-2">Sin prevision generada.</p>
         <p class="text-xs">
-          Pulsa <strong class="text-accent">"🔍 Generar Previsión"</strong> para ver el diff completo.
+          Pulsa <strong class="text-primary">"🔍 Generar Previsión"</strong> para ver el diff completo.
         </p>
       </div>
     </div>
@@ -500,34 +495,34 @@ function claseDeTransaccion(estado) {
       >
         <span class="text-xs text-green-600">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
       </div>
-      <button
+      <Button
         type="button"
         data-testid="procesos-aplicar"
         :title="motivoAplicar"
-        class="w-full py-3 text-accent font-semibold text-sm bg-surface-sunken hover:bg-accent-subtle rounded-md transition-colors duration-200 border border-line flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="w-full"
         :disabled="!puedeAplicar"
         @click="abrirDialogo"
       >
         {{ textoAplicar }}
-      </button>
+      </Button>
     </div>
 
     <!-- ── el estado de las transacciones del ultimo sync ─────────── -->
     <div
       v-if="procesos.transacciones.length > 0"
-      class="mt-3 bg-surface-raised border border-line rounded p-3"
+      class="mt-3 bg-card border border-border rounded p-3"
       data-testid="procesos-transacciones"
     >
-      <div class="text-[10px] uppercase text-ink-muted mb-1">Transacciones</div>
+      <div class="text-xs uppercase text-muted-foreground mb-1">Transacciones</div>
       <ul class="text-xs">
         <li
           v-for="transaccion in procesos.transacciones"
           :key="transaccion.nombre"
           class="flex flex-wrap items-baseline gap-x-2"
         >
-          <span class="text-ink">{{ transaccion.nombre }}: </span>
+          <span class="text-foreground">{{ transaccion.nombre }}: </span>
           <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
-          <span v-if="transaccion.detalle" class="text-[10px] text-ink-muted">
+          <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
             {{ transaccion.detalle }}
           </span>
         </li>
