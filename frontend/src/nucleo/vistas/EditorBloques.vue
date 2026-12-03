@@ -8,6 +8,20 @@
  * (SimaticSD), que necesita TIA Portal V21 o superior.
  */
 import { computed, ref } from "vue";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { usePlcStore } from "../stores/plc.js";
 import { useTrabajosStore } from "../stores/trabajos.js";
 import { useTiaStore } from "../stores/tia.js";
@@ -258,11 +272,8 @@ function limpiarSeleccion() {
  * @param {boolean} mono si el campo va en tipografia monoespaciada.
  */
 function clasesCampo(mono) {
-  const comun = "px-1 py-0.5 rounded w-full border border-line focus:outline-none focus:border-line-strong";
-  if (!edicionOfflineDisponible.value) {
-    return `${comun} bg-surface-sunken text-ink-muted cursor-not-allowed`;
-  }
-  return `${comun} ${mono ? "font-mono" : ""} bg-surface-raised text-ink`.trim();
+  if (!edicionOfflineDisponible.value) return "disabled:bg-muted";
+  return mono ? "font-mono" : "";
 }
 
 /** El valor que trae TIA para un campo del bloque. */
@@ -463,324 +474,322 @@ function etiquetaTipo(tipo) {
 </script>
 
 <template>
-  <section class="flex-1 flex flex-col overflow-hidden gap-4" data-testid="editor-bloques">
+  <section class="flex flex-1 flex-col overflow-hidden gap-4" data-testid="editor-bloques">
     <div
       v-if="!tia.conectado"
-      class="flex-1 flex items-center justify-center bg-surface-raised border border-dashed border-line rounded p-10 text-center text-ink-muted"
+      class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
       data-testid="editor-sin-conexion"
     >
       <div>
-        <div class="text-5xl mb-3 opacity-40">🔌</div>
-        <p class="mb-2 font-semibold text-ink">Conecta a TIA Portal</p>
+        <div class="mb-3 text-5xl opacity-40">🔌</div>
+        <p class="mb-2 font-semibold text-foreground">Conecta a TIA Portal</p>
         <p class="text-xs">Desde la pestaña PLC pulsa 'Conectar' para empezar.</p>
       </div>
     </div>
 
-    <div v-else-if="!plc.seleccionado" class="flex-1 flex items-center justify-center bg-surface-raised border border-dashed border-line rounded p-10 text-center text-ink-muted">
+    <div
+      v-else-if="!plc.seleccionado"
+      class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
+    >
       <div>
-        <div class="text-5xl mb-3 opacity-40">📋</div>
-        <p class="mb-2 font-semibold text-ink">Selecciona un PLC</p>
+        <div class="mb-3 text-5xl opacity-40">📋</div>
+        <p class="mb-2 font-semibold text-foreground">Selecciona un PLC</p>
         <p class="text-xs">En la pestaña PLC elige uno de los PLCs disponibles.</p>
       </div>
     </div>
 
-    <div v-else-if="!plc.escaneado" class="flex-1 flex items-center justify-center bg-surface-raised border border-dashed border-line rounded p-10 text-center text-ink-muted">
+    <div
+      v-else-if="!plc.escaneado"
+      class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
+    >
       <div>
-        <div class="text-5xl mb-3 opacity-40">⚠️</div>
-        <p class="mb-2 font-semibold text-ink">Contenido del PLC no disponible</p>
+        <div class="mb-3 text-5xl opacity-40">⚠️</div>
+        <p class="mb-2 font-semibold text-foreground">Contenido del PLC no disponible</p>
         <p class="text-xs">Pulsa 'Actualizar' en la pestaña PLC para escanearlo.</p>
       </div>
     </div>
 
-    <div v-else class="flex-1 min-h-0 grid grid-cols-3 gap-4">
-      <div
-        class="col-span-1 flex flex-col bg-surface-raised border border-line rounded p-5 gap-3 min-h-0"
+    <div v-else class="grid min-h-0 flex-1 grid-cols-3 gap-4">
+      <Card
+        class="col-span-1 min-h-0"
         :class="bloqueado ? 'pointer-events-none opacity-50' : ''"
         data-testid="editor-arbol"
       >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h3 class="text-sm font-bold text-ink">Selección de bloques</h3>
-            <p class="text-xs text-ink-muted mt-1">Selección read-only.</p>
-          </div>
-          <div class="flex items-center gap-3 text-xs shrink-0">
-            <span class="text-ink-muted">{{ totalSeleccionados }} seleccionados</span>
-            <button
-              v-if="totalSeleccionados > 0"
-              type="button"
-              class="text-ink-muted hover:text-ink underline"
-              @click="limpiarSeleccion"
-            >
-              Limpiar
-            </button>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-3 text-xs flex-wrap">
-          <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              :checked="totalSeleccionados === totalBloques && totalBloques > 0"
-              :indeterminate.prop="totalSeleccionados > 0 && totalSeleccionados < totalBloques"
-              data-testid="editor-seleccionar-todos"
-              @change="alternarTodos"
-            />
-            <span>Seleccionar todos ({{ totalBloques }} bloques)</span>
-          </label>
-          <button type="button" class="text-xs text-ink-muted hover:text-ink underline" @click="desplegarTodo">
-            Expandir todo
-          </button>
-          <button type="button" class="text-xs text-ink-muted hover:text-ink underline" @click="colapsarTodo">
-            Colapsar todo
-          </button>
-        </div>
-
-        <div
-          class="flex-1 min-h-0 overflow-y-auto bg-surface-raised border border-line rounded text-xs"
-          data-testid="editor-arbol-lista"
-        >
-          <div
-            v-for="nodo in nodos"
-            :key="nodo.id"
-            class="flex items-center gap-2 px-2 py-0.5 hover:bg-surface-sunken"
-            :style="{ paddingLeft: nodo.profundidad * 16 + 4 + 'px' }"
-          >
-            <span
-              v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos"
-              class="cursor-pointer select-none w-4 inline-flex items-center justify-center text-gray-500 hover:text-gray-700"
-              @click="alternarDespliegue(nodo.ruta)"
-              >{{ nodo.abierto ? "▼" : "▶" }}</span
-            >
-            <span v-else class="w-4"></span>
-
-            <input
-              v-if="nodo.tipo === 'carpeta'"
-              type="checkbox"
-              :checked="carpetaMarcada(nodo)"
-              :indeterminate.prop="carpetaParcial(nodo)"
-              class="shrink-0"
-              @change="alternarCarpeta(nodo)"
-            />
-            <input
-              v-else
-              type="checkbox"
-              :checked="seleccionados.has(nodo.bloque.nombre)"
-              class="shrink-0"
-              @change="alternar(nodo.bloque)"
-            />
-
-            <span
-              v-if="nodo.tipo === 'bloque'"
-              :style="estiloTipo(nodo.bloque.tipo)"
-              class="shrink-0"
-              :title="nodo.bloque.tipo"
-              >{{ etiquetaTipo(nodo.bloque.tipo) }}</span
-            >
-            <span v-else class="w-4 text-center shrink-0" aria-hidden="true">
-              {{ nodo.abierto ? "📂" : "📁" }}
-            </span>
-
-            <span
-              :class="nodo.tipo === 'carpeta' ? 'font-semibold text-ink' : 'font-mono text-ink'"
-              class="truncate"
-            >
-              {{ nodo.tipo === 'carpeta' ? nodo.nombre : nodo.bloque.nombre }}
-            </span>
-            <span v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos" class="text-ink-muted">
-              ({{ nodo.total }} bloques)
-            </span>
-          </div>
-        </div>
-
-        <div class="flex justify-end pt-3 border-t border-line">
-          <button
-            type="button"
-            :disabled="!puedeEditar"
-            :class="puedeEditar ? 'bg-accent text-ink-inverse hover:bg-accent-hover cursor-pointer' : 'bg-surface-sunken text-ink-muted cursor-not-allowed'"
-            class="px-4 py-2 rounded text-sm font-semibold"
-            data-testid="editor-editar"
-            @click="preparar"
-          >
-            Editar
-          </button>
-        </div>
-      </div>
-
-      <div
-        class="col-span-2 flex flex-col bg-surface-raised border border-line rounded p-5 gap-3 min-h-0"
-        data-testid="editor-propiedades"
-      >
-        <p v-if="error" class="text-xs text-red-600" data-testid="editor-error">✗ {{ error }}</p>
-
-        <div v-if="modo === 'idle'" class="flex-1 min-h-0 flex flex-col">
-          <div>
-            <h3 class="text-sm font-bold text-ink">Edición de propiedades</h3>
-            <p class="text-xs text-ink-muted mt-1">Edición transaccional de las propiedades del bloque.</p>
-          </div>
-          <div
-            class="flex-1 min-h-0 flex flex-col items-center justify-center border border-dashed border-line rounded bg-surface-sunken text-xs text-ink-muted gap-2 p-6 text-center"
-          >
-            <span class="text-3xl opacity-40">🛠️</span>
-            <p>
-              <span v-if="totalSeleccionados > 0"
-                >{{ totalSeleccionados }} bloques seleccionados. Pulsa "Editar" para preparar los
-                datos contra TIA.</span
+        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-medium">Selección de bloques</h3>
+              <p class="mt-1 text-sm text-muted-foreground">Selección read-only.</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-3 text-sm">
+              <Badge variant="secondary">{{ totalSeleccionados }} seleccionados</Badge>
+              <Button
+                v-if="totalSeleccionados > 0"
+                type="button"
+                variant="link"
+                size="xs"
+                @click="limpiarSeleccion"
               >
-              <span v-else>Selecciona bloques en el árbol para empezar.</span>
-            </p>
+                Limpiar
+              </Button>
+            </div>
           </div>
-          <div class="flex justify-end pt-3 border-t border-line">
-            <button
+
+          <div class="flex flex-wrap items-center gap-3 text-sm">
+            <Label class="flex items-center gap-2">
+              <Checkbox
+                :model-value="
+                  totalSeleccionados === totalBloques && totalBloques > 0
+                    ? true
+                    : totalSeleccionados > 0
+                      ? 'indeterminate'
+                      : false
+                "
+                data-testid="editor-seleccionar-todos"
+                @update:model-value="alternarTodos"
+              />
+              <span>Seleccionar todos ({{ totalBloques }} bloques)</span>
+            </Label>
+            <Button type="button" variant="link" size="xs" @click="desplegarTodo">
+              Expandir todo
+            </Button>
+            <Button type="button" variant="link" size="xs" @click="colapsarTodo">
+              Colapsar todo
+            </Button>
+          </div>
+
+          <div
+            class="min-h-0 flex-1 overflow-y-auto rounded-lg border text-sm"
+            data-testid="editor-arbol-lista"
+          >
+            <div
+              v-for="nodo in nodos"
+              :key="nodo.id"
+              class="flex items-center gap-2 px-2 py-0.5 hover:bg-muted"
+              :style="{ paddingLeft: nodo.profundidad * 16 + 4 + 'px' }"
+            >
+              <span
+                v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos"
+                class="inline-flex w-4 cursor-pointer select-none items-center justify-center text-muted-foreground hover:text-foreground"
+                @click="alternarDespliegue(nodo.ruta)"
+                >{{ nodo.abierto ? "▼" : "▶" }}</span
+              >
+              <span v-else class="w-4"></span>
+
+              <Checkbox
+                v-if="nodo.tipo === 'carpeta'"
+                class="shrink-0"
+                :model-value="carpetaMarcada(nodo) ? true : carpetaParcial(nodo) ? 'indeterminate' : false"
+                @update:model-value="alternarCarpeta(nodo)"
+              />
+              <Checkbox
+                v-else
+                class="shrink-0"
+                :model-value="seleccionados.has(nodo.bloque.nombre)"
+                @update:model-value="alternar(nodo.bloque)"
+              />
+
+              <span
+                v-if="nodo.tipo === 'bloque'"
+                :style="estiloTipo(nodo.bloque.tipo)"
+                class="shrink-0"
+                :title="nodo.bloque.tipo"
+                >{{ etiquetaTipo(nodo.bloque.tipo) }}</span
+              >
+              <span v-else class="w-4 shrink-0 text-center" aria-hidden="true">
+                {{ nodo.abierto ? "📂" : "📁" }}
+              </span>
+
+              <span
+                :class="nodo.tipo === 'carpeta' ? 'font-semibold text-foreground' : 'font-mono text-foreground'"
+                class="truncate"
+              >
+                {{ nodo.tipo === 'carpeta' ? nodo.nombre : nodo.bloque.nombre }}
+              </span>
+              <span v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos" class="text-muted-foreground">
+                ({{ nodo.total }} bloques)
+              </span>
+            </div>
+          </div>
+
+          <div class="flex justify-end border-t pt-3">
+            <Button
               type="button"
-              disabled
-              class="px-4 py-2 rounded text-sm font-semibold bg-surface-sunken text-ink-muted cursor-not-allowed"
-              data-testid="editor-aplicar"
+              :disabled="!puedeEditar"
+              data-testid="editor-editar"
+              @click="preparar"
             >
-              Aplicar
-            </button>
+              Editar
+            </Button>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div
-          v-else-if="modo === 'preparando'"
-          class="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 text-xs text-ink-muted"
-          data-testid="editor-preparando"
-        >
-          <span class="inline-block animate-spin text-3xl text-accent">↻</span>
-          <p>Preparando {{ totalSeleccionados }} bloques contra TIA Portal…</p>
-        </div>
+      <Card class="col-span-2 min-h-0" data-testid="editor-propiedades">
+        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
+          <p v-if="error" class="text-xs text-destructive" data-testid="editor-error">
+            ✗ {{ error }}
+          </p>
 
-        <div v-else class="flex-1 min-h-0 flex flex-col gap-3" data-testid="editor-tabla">
-          <div>
-            <h3 class="text-sm font-bold text-ink">Edición de propiedades</h3>
-            <p class="text-xs text-ink-muted mt-1">
-              <strong class="text-ink">Name</strong> y <strong class="text-ink">Number</strong> se aplican contra TIA Portal.
-              <strong class="text-ink">Title</strong>, <strong class="text-ink">Comment</strong>,
-              <strong class="text-ink">Author</strong> y
-              <strong class="text-ink">Version</strong> se aplican despues, en una segunda fase sobre el bloque exportado (SimaticSD).
-            </p>
-            <p v-if="notaVersionVisible" class="text-xs text-ink-muted mt-1" data-testid="editor-nota-version">
-              Editar Title, Comment, Author y Version necesita TIA Portal V21 o superior.
-            </p>
-            <p
-              v-if="aplicando"
-              class="text-xs text-accent mt-1"
-              data-testid="editor-aplicando"
+          <div v-if="modo === 'idle'" class="flex min-h-0 flex-1 flex-col">
+            <div>
+              <h3 class="text-sm font-medium">Edición de propiedades</h3>
+              <p class="mt-1 text-sm text-muted-foreground">
+                Edición transaccional de las propiedades del bloque.
+              </p>
+            </div>
+            <div
+              class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted p-6 text-center text-xs text-muted-foreground"
             >
-              <span class="inline-block animate-spin mr-1">↻</span>
-              Aplicando cambios en TIA Portal (puede tardar minutos)…
-            </p>
-          </div>
-
-          <div class="flex-1 min-h-0 overflow-auto border border-line rounded">
-            <table class="min-w-full text-xs">
-              <thead class="sticky top-0 bg-surface-raised text-ink-muted">
-                <tr>
-                  <th class="px-2 py-1 text-left whitespace-nowrap">Tipo</th>
-                  <th class="px-2 py-1 text-left whitespace-nowrap">Name*</th>
-                  <th class="px-2 py-1 text-right whitespace-nowrap">Number*</th>
-                  <th class="px-2 py-1 text-left whitespace-nowrap">Title</th>
-                  <th class="px-2 py-1 text-left whitespace-nowrap">Comment</th>
-                  <th class="px-2 py-1 text-left whitespace-nowrap">Author</th>
-                  <th class="px-2 py-1 text-left whitespace-nowrap">Version</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="bloque in preparados" :key="bloque.nombre" class="border-t border-line">
-                  <td class="px-2 py-1 whitespace-nowrap">
-                    <span :style="estiloTipo(bloque.tipo)" class="shrink-0" :title="bloque.tipo">
-                      {{ etiquetaTipo(bloque.tipo) }}
-                    </span>
-                  </td>
-                  <td class="px-2 py-1">
-                    <input
-                      type="text"
-                      :value="valorPreparado(bloque.nombre, 'Name')"
-                      :disabled="aplicando"
-                      class="font-mono px-1 py-0.5 rounded w-full border border-line bg-surface-raised text-ink focus:outline-none focus:border-line-strong"
-                      :data-testid="'editor-nombre-' + bloque.nombre"
-                      @input="guardarValor(bloque.nombre, 'Name', $event.target.value)"
-                    />
-                  </td>
-                  <td class="px-2 py-1">
-                    <input
-                      type="number"
-                      :value="valorPreparado(bloque.nombre, 'Number')"
-                      :disabled="aplicando"
-                      class="font-mono px-1 py-0.5 rounded w-full text-right border border-line bg-surface-raised text-ink focus:outline-none focus:border-line-strong"
-                      :data-testid="'editor-numero-' + bloque.nombre"
-                      @input="guardarValor(bloque.nombre, 'Number', $event.target.value)"
-                    />
-                  </td>
-                  <td class="px-2 py-1">
-                    <input
-                      type="text"
-                      :value="valorPreparado(bloque.nombre, 'Title')"
-                      :disabled="aplicando || !edicionOfflineDisponible"
-                      :class="clasesCampo(true)"
-                      :data-testid="'editor-titulo-' + bloque.nombre"
-                      @input="guardarValor(bloque.nombre, 'Title', $event.target.value)"
-                    />
-                  </td>
-                  <td class="px-2 py-1">
-                    <textarea
-                      :value="valorPreparado(bloque.nombre, 'Comment')"
-                      :disabled="aplicando || !edicionOfflineDisponible"
-                      style="min-height: 24px; min-width: 160px;"
-                      :class="clasesCampo(true)"
-                      :data-testid="'editor-comentario-' + bloque.nombre"
-                      @input="guardarValor(bloque.nombre, 'Comment', $event.target.value)"
-                    ></textarea>
-                  </td>
-                  <td class="px-2 py-1">
-                    <input
-                      type="text"
-                      :value="valorPreparado(bloque.nombre, 'Author')"
-                      :disabled="aplicando || !edicionOfflineDisponible"
-                      :class="clasesCampo(false)"
-                      :data-testid="'editor-autor-' + bloque.nombre"
-                      @input="guardarValor(bloque.nombre, 'Author', $event.target.value)"
-                    />
-                  </td>
-                  <td class="px-2 py-1">
-                    <input
-                      type="text"
-                      :value="valorPreparado(bloque.nombre, 'Version')"
-                      :disabled="aplicando || !edicionOfflineDisponible"
-                      :class="clasesCampo(true)"
-                      :data-testid="'editor-version-' + bloque.nombre"
-                      @input="guardarValor(bloque.nombre, 'Version', $event.target.value)"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+              <span class="text-3xl opacity-40">🛠️</span>
+              <p>
+                <span v-if="totalSeleccionados > 0"
+                  >{{ totalSeleccionados }} bloques seleccionados. Pulsa "Editar" para preparar los
+                  datos contra TIA.</span
+                >
+                <span v-else>Selecciona bloques en el árbol para empezar.</span>
+              </p>
+            </div>
+            <div class="flex justify-end border-t pt-3">
+              <Button type="button" disabled data-testid="editor-aplicar">
+                Aplicar
+              </Button>
+            </div>
           </div>
 
-          <div class="flex justify-between pt-3 border-t border-line">
-            <button
-              type="button"
-              :disabled="aplicando"
-              :class="aplicando ? 'text-ink-muted cursor-not-allowed' : 'text-ink-muted hover:text-ink underline'"
-              class="text-sm"
-              data-testid="editor-cancelar"
-              @click="cancelar"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              :disabled="!numeroCambios || aplicando"
-              :class="!numeroCambios || aplicando ? 'bg-surface-sunken text-ink-muted cursor-not-allowed' : 'bg-accent text-ink-inverse hover:bg-accent-hover cursor-pointer'"
-              class="px-4 py-2 rounded text-sm font-semibold"
-              data-testid="editor-aplicar-cambios"
-              @click="aplicar"
-            >
-              Aplicar ({{ numeroCambios }})
-            </button>
+          <div
+            v-else-if="modo === 'preparando'"
+            class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-xs text-muted-foreground"
+            data-testid="editor-preparando"
+          >
+            <span class="inline-block animate-spin text-3xl text-primary">↻</span>
+            <p>Preparando {{ totalSeleccionados }} bloques contra TIA Portal…</p>
           </div>
-        </div>
-      </div>
+
+          <div v-else class="flex min-h-0 flex-1 flex-col gap-3" data-testid="editor-tabla">
+            <div>
+              <h3 class="text-sm font-medium">Edición de propiedades</h3>
+              <p class="mt-1 text-sm text-muted-foreground">
+                <strong class="text-foreground">Name</strong> y
+                <strong class="text-foreground">Number</strong> se aplican contra TIA Portal.
+                <strong class="text-foreground">Title</strong>,
+                <strong class="text-foreground">Comment</strong>,
+                <strong class="text-foreground">Author</strong> y
+                <strong class="text-foreground">Version</strong> se aplican despues, en una segunda
+                fase sobre el bloque exportado (SimaticSD).
+              </p>
+              <p
+                v-if="notaVersionVisible"
+                class="mt-1 text-sm text-muted-foreground"
+                data-testid="editor-nota-version"
+              >
+                Editar Title, Comment, Author y Version necesita TIA Portal V21 o superior.
+              </p>
+              <p v-if="aplicando" class="mt-1 text-sm text-primary" data-testid="editor-aplicando">
+                <span class="mr-1 inline-block animate-spin">↻</span>
+                Aplicando cambios en TIA Portal (puede tardar minutos)…
+              </p>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-auto rounded-lg border">
+              <table class="w-full caption-bottom text-sm">
+                <TableHeader class="sticky top-0 bg-card text-muted-foreground">
+                  <TableRow>
+                    <TableHead class="whitespace-nowrap">Tipo</TableHead>
+                    <TableHead class="whitespace-nowrap">Name*</TableHead>
+                    <TableHead class="text-right whitespace-nowrap">Number*</TableHead>
+                    <TableHead class="whitespace-nowrap">Title</TableHead>
+                    <TableHead class="whitespace-nowrap">Comment</TableHead>
+                    <TableHead class="whitespace-nowrap">Author</TableHead>
+                    <TableHead class="whitespace-nowrap">Version</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="bloque in preparados" :key="bloque.nombre">
+                    <TableCell class="whitespace-nowrap">
+                      <span :style="estiloTipo(bloque.tipo)" class="shrink-0" :title="bloque.tipo">
+                        {{ etiquetaTipo(bloque.tipo) }}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="text"
+                        class="font-mono"
+                        :disabled="aplicando"
+                        :model-value="valorPreparado(bloque.nombre, 'Name')"
+                        :data-testid="'editor-nombre-' + bloque.nombre"
+                        @update:model-value="guardarValor(bloque.nombre, 'Name', $event)"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        class="text-right font-mono"
+                        :disabled="aplicando"
+                        :model-value="valorPreparado(bloque.nombre, 'Number')"
+                        :data-testid="'editor-numero-' + bloque.nombre"
+                        @update:model-value="guardarValor(bloque.nombre, 'Number', $event)"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        :model-value="valorPreparado(bloque.nombre, 'Title')"
+                        :disabled="aplicando || !edicionOfflineDisponible"
+                        :class="clasesCampo(true)"
+                        :data-testid="'editor-titulo-' + bloque.nombre"
+                        @update:model-value="guardarValor(bloque.nombre, 'Title', $event)"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Textarea
+                        rows="1"
+                        class="min-h-8 min-w-40"
+                        :model-value="valorPreparado(bloque.nombre, 'Comment')"
+                        :disabled="aplicando || !edicionOfflineDisponible"
+                        :class="clasesCampo(true)"
+                        :data-testid="'editor-comentario-' + bloque.nombre"
+                        @update:model-value="guardarValor(bloque.nombre, 'Comment', $event)"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        :model-value="valorPreparado(bloque.nombre, 'Author')"
+                        :disabled="aplicando || !edicionOfflineDisponible"
+                        :class="clasesCampo(false)"
+                        :data-testid="'editor-autor-' + bloque.nombre"
+                        @update:model-value="guardarValor(bloque.nombre, 'Author', $event)"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        :model-value="valorPreparado(bloque.nombre, 'Version')"
+                        :disabled="aplicando || !edicionOfflineDisponible"
+                        :class="clasesCampo(true)"
+                        :data-testid="'editor-version-' + bloque.nombre"
+                        @update:model-value="guardarValor(bloque.nombre, 'Version', $event)"
+                      />
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </table>
+            </div>
+
+            <div class="flex justify-between border-t pt-3">
+              <Button type="button" variant="link" :disabled="aplicando" data-testid="editor-cancelar" @click="cancelar">
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                :disabled="!numeroCambios || aplicando"
+                data-testid="editor-aplicar-cambios"
+                @click="aplicar"
+              >
+                Aplicar ({{ numeroCambios }})
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   </section>
 </template>

@@ -37,7 +37,7 @@ function montar(versionTia) {
 
 /** Abre la tabla de propiedades con el bloque de ejemplo preparado. */
 async function abrirTabla({ wrapper, trabajos }) {
-  await wrapper.find('[data-testid="editor-arbol"] input[type="checkbox"]').trigger("change");
+  await wrapper.find('[data-testid="editor-arbol"] [role="checkbox"]').trigger("click");
   await wrapper.find('[data-testid="editor-editar"]').trigger("click");
   trabajos.aplicar({
     type: "job",
@@ -82,7 +82,7 @@ describe("EditorBloques", () => {
     );
     const { wrapper, trabajos } = montar();
 
-    await wrapper.find('[data-testid="editor-arbol"] input[type="checkbox"]').trigger("change");
+    await wrapper.find('[data-testid="editor-arbol"] [role="checkbox"]').trigger("click");
     await wrapper.find('[data-testid="editor-editar"]').trigger("click");
 
     // El evento sale antes de que el POST conteste.
@@ -104,7 +104,7 @@ describe("EditorBloques", () => {
     // El resultado del trabajo es lo que rellena la tabla de propiedades.
     const { wrapper, trabajos } = montar();
 
-    await wrapper.find('[data-testid="editor-arbol"] input[type="checkbox"]').trigger("change");
+    await wrapper.find('[data-testid="editor-arbol"] [role="checkbox"]').trigger("click");
     await wrapper.find('[data-testid="editor-editar"]').trigger("click");
     await flushPromises();
 
@@ -125,7 +125,7 @@ describe("EditorBloques", () => {
   it("un trabajo que falla enseña el error en la vista", async () => {
     const { wrapper, trabajos } = montar();
 
-    await wrapper.find('[data-testid="editor-arbol"] input[type="checkbox"]').trigger("change");
+    await wrapper.find('[data-testid="editor-arbol"] [role="checkbox"]').trigger("click");
     await wrapper.find('[data-testid="editor-editar"]').trigger("click");
     await flushPromises();
 
@@ -147,7 +147,7 @@ describe("EditorBloques", () => {
 
     expect(wrapper.find('[data-testid="editor-arbol"]').classes()).not.toContain("opacity-50");
 
-    await wrapper.find('[data-testid="editor-arbol"] input[type="checkbox"]').trigger("change");
+    await wrapper.find('[data-testid="editor-arbol"] [role="checkbox"]').trigger("click");
     await wrapper.find('[data-testid="editor-editar"]').trigger("click");
     await flushPromises();
 
@@ -177,7 +177,7 @@ describe("EditorBloques", () => {
     for (const campo of [titulo, comentario, autor, version]) {
       expect(campo.exists()).toBe(true);
       expect(campo.attributes("disabled")).toBeUndefined();
-      expect(campo.classes()).not.toContain("bg-surface-sunken");
+      expect(campo.classes()).not.toContain("disabled:bg-muted");
     }
     expect(titulo.element.value).toBe("Principal");
     expect(comentario.element.value).toBe("Ciclo principal");
@@ -215,8 +215,8 @@ describe("EditorBloques", () => {
     ]) {
       const campo = wrapper.find(`[data-testid="${testid}"]`);
       expect(campo.attributes("disabled")).toBeDefined();
-      expect(campo.classes()).toContain("bg-surface-sunken");
-      expect(campo.classes()).toContain("cursor-not-allowed");
+      expect(campo.classes()).toContain("disabled:bg-muted");
+      expect(campo.classes()).toContain("disabled:cursor-not-allowed");
     }
     expect(wrapper.find('[data-testid="editor-nota-version"]').exists()).toBe(true);
   });
