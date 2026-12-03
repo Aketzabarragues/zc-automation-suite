@@ -6,12 +6,16 @@ La fase de shadcn-vue y tokens de color esta **cerrada** en la rama
 `feature/ui-shadcn-tokens`: tokens de color como unica fuente, los 13
 primitivos de `frontend/src/components/ui/` instalados y mapeados a tokens,
 los controles migrables migrados y los dos guards (tokens y controles)
-verdes. Falta la revision en vivo del operario y el merge a `main`.
+verdes. La comparacion visual por DOM contra `main` se repitio tras migrar
+los botones, corrigio las desviaciones que encontro (boton del aviso de
+error del Excel y los links del editor) y quedo documentada en
+`docs/CAMBIOS_VISUALES.md`. Falta la revision en vivo del operario (los 14
+cambios de color documentados) y el merge a `main`.
 
 Diseno aprobado: `/root/proyectos/_informes/06_variantes.md`.
 Inventario: `/root/proyectos/_informes/02_controles.md`.
 
-## Cambios realizados (commits de la rama, de `8fb4115` a `1999a96`)
+## Cambios realizados (commits de la rama, de `8fb4115` a `bb59d45`)
 
 Tokens como unica fuente de color:
 
@@ -49,6 +53,9 @@ Comparacion visual contra `main` y correcciones:
 - `fedbbe2` — peso de fuente del boton de cierre del faceplate
 - `7676f66` — altura de linea de los labels migrados
 - `591f305` — informe `docs/CAMBIOS_VISUALES.md` de la comparacion
+- `cf02d9b` — minimo de 14rem en las tablas y scroll en la vista
+- `750a921` — radio y fuente heredados de los botones migrados (aviso del Excel y links del editor)
+- `bb59d45` — registrar las desviaciones de boton corregidas en el informe
 
 Documentacion y cierre de sesion:
 
@@ -57,8 +64,9 @@ Documentacion y cierre de sesion:
 - `f57cafd` — cerrar el estado de la fase de migracion de controles
 - `ddf6878` — fundir el estado de la fase con las decisiones de la base shadcn
 
-Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
-`npm run build` verde (744 modulos).
+Verificacion actual (tras la segunda ronda de la comparacion): `npm test`
+22 ficheros / 264 tests verdes; `npm run build` verde; `ruff check .`
+limpio; `pytest -q` 1132 passed.
 
 ## Decisiones tecnicas
 
@@ -66,6 +74,12 @@ Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
   (`sm` -> `h-8`, `lg` -> `h-10`); se fuerza por la prop `class`, que manda
   en `cn()`: `h-7` (28px) para los pequenos, `h-11 px-6` (44px) para los de
   accion.
+- **Radio y fuente heredados** (`750a921`): el primitivo `Button` impone
+  `text-sm font-medium` a todos los botones y `size="icon-xs"` impone
+  `size-6 rounded-md`; neutralizar solo el tamano con `class` dejaba
+  heredar radio y fuente. La vista anade `rounded-none text-xs font-normal`
+  (boton del aviso del Excel) y `font-normal` (links con `variant="link"`
+  del editor) para volver a la geometria y tipografia de `main`.
 - **Anillos de foco**: el par de anillos de foco se porta solo a botones que
   ya lo traian; el resto conserva `focus-visible:ring-3` del primitivo.
 - **`type="button"` explicito SIEMPRE** en botones: el primitivo no lo pone y
@@ -102,15 +116,18 @@ Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
 
 ## Pendientes
 
-1. Revision en vivo del operario sobre la rama; el smoke contra un proyecto
-   de TIA de PRUEBA lo corre el operario (nunca contra produccion).
+1. Revisar en la maquina del operario si los 14 cambios de color
+   documentados en `docs/CAMBIOS_VISUALES.md` se ven bien. El aviso ambar
+   es el mas perceptible: `aviso-texto` es mas claro que el `amber-800`
+   original.
 2. Merge a `main` cuando el operario apruebe.
 3. Fuera de esta fase, en `docs/REESCRITURA_ESTADO.md`: smokes en V21 de las
    fases 4.4-4.6 y empaquetado del `.exe`.
 
 ## Siguiente paso inmediato
 
-La rama queda en `cf02d9b`; el arbol esta limpio salvo
+La rama queda en `bb59d45`; el arbol esta limpio salvo
 `docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
 No hay mas trabajo de codigo en esta fase: el siguiente paso es la revision
-del operario y el PR/merge.
+de los cambios de color en la maquina del operario y, tras el OK, el
+PR/merge.

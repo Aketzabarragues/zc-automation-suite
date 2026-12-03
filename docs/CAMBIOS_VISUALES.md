@@ -92,7 +92,7 @@ Arreglo: `rounded-none text-xs font-normal` al boton del aviso y
 
 Nota de cobertura: el boton del aviso se habia escapado de la comparacion
 anterior porque solo aparece cuando hay error del Excel, y en modo demo no
-se mide solo. Se fuerza subiendo un fichero por el `input[type=file]` de
+aparece nunca. Se fuerza subiendo un fichero por el `input[type=file]` de
 `DefinicionProgramacion.vue`, que falla al no haber backend, y deja el
 aviso visible para medirlo.
 
