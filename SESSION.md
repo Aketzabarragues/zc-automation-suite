@@ -92,6 +92,13 @@ Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
   `frontend/src/__tests__/controles_guard.spec.js`.
 - Se conserva en la migracion `data-testid`, `v-model`, eventos, textos,
   `v-if`/`v-for`, slots y posicion DOM.
+- **Layout de las tablas** (`cf02d9b`): el contenedor de cada tabla lleva
+  `min-h-[14rem]`, no `min-h-0`. Con `min-h-0` los hermanos de flex (banda
+  de error, tarjetas N_MAX, pestanas, boton de aplicar) le quitan la altura
+  y la tabla se queda en una franja de 52px con 150 filas. La pagina no
+  scrollea: lo que scrollea es cada tabla, y los bloques que no caben
+  (`DefinicionProgramacion`: cabecera con avisos y contenido) scrollean
+  dentro con `max-h-[40%]` / `max-h-[85%]`.
 
 ## Pendientes
 
@@ -103,7 +110,7 @@ Verificacion del cierre: `npm test` 22 ficheros / 264 tests verdes;
 
 ## Siguiente paso inmediato
 
-La rama queda en `591f305`; el arbol esta limpio salvo
+La rama queda en `cf02d9b`; el arbol esta limpio salvo
 `docs/_prueba_modelo/` y `docs/analisis.md` (preexistentes, no versionar).
 No hay mas trabajo de codigo en esta fase: el siguiente paso es la revision
 del operario y el PR/merge.
