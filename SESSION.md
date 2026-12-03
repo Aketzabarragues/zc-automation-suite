@@ -2,75 +2,76 @@
 
 ## Objetivo actual
 
-Siguiente funcionalidad del area `alimentacion`: el **lote "programa completo"**,
-un trabajo unico que sincroniza dispositivos, sincroniza entidades y luego, por
-cada proceso del Excel maestro, crea el proceso desde su plantilla (si sus
-bloques no existen aun) y sincroniza los comentarios de sus DB con el Excel.
+Fase **shadcn-vue puro** en la rama `feature/ui-shadcn-puro` (base: `main`
+`8a03217`, HEAD `9a79e1d`, 17 commits propios, sin merge ni push): la SPA usa
+los primitivos de shadcn-vue tal cual los genera el CLI, con el tema neutro
+por defecto. Los tokens de marca llegan en la fase siguiente.
 
-Contrato completo en `docs/LOTE_PROGRAMA.md`.
+## Cambios realizados (resumen por commits)
 
-## Decisiones del operario (2026-12-01)
+- `3f23784` base shadcn-vue: `components.json`, alias `@` en Vite y helper
+  `cn()` en `frontend/src/lib/utils.js` (clsx + tailwind-merge).
+- `65d6528` tema neutral y componentes: tokens shadcn en
+  `frontend/src/style.css` y los primitivos instalados en
+  `frontend/src/components/ui/`.
+- `ef7da05` shell migrado al `Sidebar` de shadcn (claro, colapsable a
+  icono).
+- `77c5930` la fuente Geist remota sale de `style.css` (la app funciona
+  offline).
+- `0d24bc1` registro del indice de cambios visuales.
+- `2998f86` el dialogo de confirmacion pasa a `AlertDialog` (misma API y
+  testids; el panel se teletransporta al `body` y el fondo cancela por un
+  `div` oculto).
+- `312b604` consola de logs, banner de config y bienvenida migrados.
+- `c444175` y `bf36ea4` vista de PLC y editor de bloques migrados.
+- `04227d7`, `09e703c`, `22236e5`, `0db4524`, `3592e0b`, `f7aa940` las
+  vistas del area `alimentacion`: inicio, dispositivos, entidades, procesos,
+  crear proceso y definicion de programacion.
+- `afd3ca8` los dos guards de `src/__tests__/`: controles nativos y medidas
+  en `px`.
+- `9a79e1d` limpieza del import muerto de `CardContent`.
 
-1. **Emparejamiento proceso-plantilla: lo elige el operario** en la vista del
-   lote (no hay relacion en el Excel, ni en el config, ni en el codigo). Viaja
-   en el body de las dos rutas como `{proc_uid: dir_plantilla_nombre}`.
-2. **Fallo a mitad: seguir con el resto y reportar.** El lote captura el fallo
-   de cada unidad, lo registra como error en el log y lo anade a `fallos`. El
-   trabajo termina `ok`.
-3. **Alcance: disp + ent + por proceso** (crear si falta + sincronizar sus
-   comentarios de DB). 2 + N pasos.
+Documentacion: `docs/componentes-ui.md` (uso, tablas, prohibido,
+excepciones, guards, diferencias de reka-ui) y `docs/CAMBIOS_VISUALES.md`
+(actualizado: aspecto, comportamiento, primitivos, pendientes de tokens,
+anomalias).
 
-Ademas: `main` **no tenia** lote (los ocho flujos de `docs/FLUJOS_ALIMENTACION.md`
-son de un dominio o de un proceso). Es funcionalidad nueva, no una replica.
+## Decisiones tecnicas (operario)
 
-## Cambios realizados
+- **Tablas con sub-primitivos**: no se usa el componente `Table` (su wrapper
+  `overflow-x-auto` no es estilizable desde fuera y rompe el `thead sticky`);
+  se usan `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`,
+  `TableEmpty` dentro del `div.overflow-auto` propio de la vista, con el
+  `<table>` desnudo.
+- **`frontend/src/components/ui/**` no se toca**: los primitivos van tal
+  cual los genera el CLI (`npx shadcn-vue@latest add <componente>`); sin red
+  no se escriben a mano, se para y se avisa.
+- **Colores de dominio intactos**: los `bg-/text-/border-/ring-` crudos de
+  dominio (estados del diff, PLC seleccionado, avisos) no se han tocado;
+  `docs/CAMBIOS_VISUALES.md` los inventaria por fichero para la fase de
+  tokens. `text-green-500` y `text-amber-500` son tokens del proyecto en
+  `style.css`, no paleta cruda.
+- **Geist fuera**: la app funciona offline; `--font-sans` sigue declarando
+  `'Geist Variable'` pero resuelve a la sans del sistema.
+- **Dos guards** en `frontend/src/__tests__/` (controles nativos y medidas
+  en `px`), con excepciones por marcador estable de elemento + motivo, nunca
+  por numero de linea.
+- **Excepciones vivas**: `<input type="file">` de `DefinicionProgramacion.vue`
+  (el primitivo `Input` no reenvia `files` ni `accept`), el `<table>`
+  desnudo, `min-h-[14rem]` de `CrearProceso.vue` y
+  `ComentariosProceso.vue` (alto minimo de tabla, en `rem`).
+- Lo demas (sidebar, faceplate, dialogo, banner, aspecto general) esta en
+  `docs/CAMBIOS_VISUALES.md`.
 
-- `docs/LOTE_PROGRAMA.md`: contrato del lote (fases, emparejamiento, semantica
-  de fallo, shapes de prevision y resultado, rutas, y el refactor de nucleos que
-  lo habilita).
-- Mapa de la capa de FB, del contrato del nucleo, del frontend del area y de la
-  relacion proceso-plantilla, en `/root/proyectos/_informes/` (fuera del repo).
+## Pendientes / siguiente paso inmediato
 
-**Implementacion: NO empezada.** El operario pidio el plan antes de tocar
-codigo. Se descarto un refactor a medias (extraccion de los nucleos, 5 ficheros
-backend, sin commit) y una plantilla de vista con mock; esta ultima quedo en la
-cuarentena `_borrar/ProgramaCompleto.vue` (ignorado por git, recuperable).
-
-## Estado previo que sigue vigente
-
-- La reescritura esta integrada en `main`: `rewrite/arquitectura-simple` y
-  `main` apuntan a `69fa62b`, con fast-forward y sin commit de merge.
-- Edicion de bloques (SimaticSD offline) cerrada: `Name`/`Number` en linea y
-  `Title`/`Comment`/`Author`/`Version` por via offline, en dos fases y dos
-  transacciones.
-
-## Pendientes
-
-- **Smokes en V21** (los lanza el operario, sobre copia PRUEBA): fases 4.4, 4.5
-  y 4.6, y `scripts/smoke/bloques_editar.py` (la edicion offline no esta
-  probada contra TIA de verdad).
-- **Empaquetado del `.exe`**.
-- `target_folder_path=""` en Dispositivos/Entidades: no tocar sin V21.
-- Lotes H (hallazgos 4 y 9) y J (hallazgo 10): aplazados por decision del
-  operario.
-- 5 funciones siguen por encima de 100 lineas (`generar_prevision` de procesos
-  202, `ent_calcular_diff_constantes` 188, `generar_prevision` de entidades 146,
-  `generar_prevision` de dispositivos 119, `proc_construir_diccionarios` 102):
-  por eso NO se anade `test_ninguna_funcion_supera_las_100_lineas`.
-
-## Plan de trabajo del lote
-
-1. **Extraccion de los nucleos** (4 FB de aplicacion): el cuerpo pasa a un
-   nucleo de modulo con la fabrica `paso` inyectada; el FB conserva su
-   comportamiento. Anadir `con_pasos` a `generar_prevision_crear`.
-2. **FB del lote**: `funciones/programa/generar_prevision.py` y
-   `funciones/programa/crear_programa.py`, mas las dos rutas.
-3. **Frontend**: vista `ProgramaCompleto.vue` (plantilla del `designer`),
-   store `programa.js` y entrada en el `menu` del area.
-4. Tests de backend y frontend en cada paso.
-
-## Siguiente paso inmediato
-
-Esperar al operario. El plan esta en `docs/LOTE_PROGRAMA.md` y el arbol esta
-limpio (solo `SESSION.md` y ese doc). Cuando digas adelante, la fase 1 es la
-extraccion de los nucleos de aplicacion.
+- **Fase de tokens de marca**: los colores de dominio de
+  `docs/CAMBIOS_VISUALES.md` (seccion "Pendiente de tokens") se sustituyen
+  por tokens semanticos de la marca; ahi se resuelve tambien la etiqueta
+  AGREGAR blanca sobre blanco (`text-accent`).
+- **Anomalias de `docs/CAMBIOS_VISUALES.md`**: colision de `sidebar-plc`
+  (decidir si separar testids), el `div` de `sidebar-menu`, las clases
+  legacy de los stores `dispositivos`/`entidades`/`procesos` y el chip de
+  tipo de bloque inline de `EditorBloques.vue`.
+- **La rama no esta fusionada**: 17 commits ahead de `main`; no merge ni push
+  hasta la decision del operario.

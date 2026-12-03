@@ -6,6 +6,17 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Added
 
+- 2026-12-03 — Dos guards de la SPA en `frontend/src/__tests__/` que vigilan todo `src/` excepto `src/components/ui/` y los tests: `controles_guard.spec.js` (no deja `<button>`, `<select>`, `<textarea>` ni `<input>` nativos sin excepcion documentada, y obliga a las tablas a usar los sub-primitivos de shadcn dentro del `<table>` desnudo) y `medidas_guard.spec.js` (no deja medidas arbitrarias en `px`: `h-`, `w-`, `text-`, `p-`, `m-`, `gap-`, `min-w-`, etc.). Las excepciones se declaran por marcador estable de elemento + motivo, nunca por numero de linea.
+- 2026-12-03 — `docs/componentes-ui.md`: como se anade un primitivo con el CLI (`npx shadcn-vue@latest add`, sin red no se escriben componentes a mano), como se usa cada uno, la regla obligatoria de las tablas (sub-primitivos, no el componente `Table`), lo prohibido, las excepciones vivas y las diferencias de reka-ui que importan.
+
+### Changed
+
+- 2026-12-03 — La SPA pasa a los primitivos de shadcn-vue instalados con el CLI en `frontend/src/components/ui/`, tal cual los genera el CLI (ninguno adaptado a mano), con el tema neutro por defecto: el tema "Industrial Claro" y sus tokens legacy desaparecen y los botones, inputs y tablas usan los tamanos y radios de los primitivos, sin alturas forzadas.
+- 2026-12-03 — El shell se migra al `Sidebar` de shadcn (claro, colapsable a icono); la pantalla de inicio deja de ser navy; el banner de config pasa a `bg-destructive` solido; el faceplate de progreso sale del sidebar y vive en el inset.
+- 2026-12-03 — Los controles nativos de las vistas se sustituyen por los primitivos: `Select` ya no es un `<select>`, `Tabs` sustituye a las pestanas caseras, `Checkbox` sustituye a los `input[type=checkbox]` y `DialogoConfirmacion` pasa a `AlertDialog` (mismas props, emits y testids; el panel se teletransporta al `body` y el clic en el fondo sigue cancelando por un `div` oculto).
+- 2026-12-03 — La fuente Geist remota se elimina de `frontend/src/style.css`; la app funciona offline y resuelve a la sans del sistema.
+- 2026-12-03 — `docs/CAMBIOS_VISUALES.md` queda completo para la migracion: aspecto y comportamiento respecto a `main`, primitivos (ninguno adaptado), inventario de los colores de dominio pendientes de tokens por fichero y lineas, y las anomalias conocidas.
+
 - 2026-11-20 — Edición de las propiedades de cabecera de un bloque (`Title`, `Comment`, `Author`, `Version`): el bloque se exporta a SimaticSD, se edita en disco y se reimporta en TIA (match UPDATE por nombre). El editor de bloques habilita los cuatro campos; solo en TIA Portal V21 o superior.
 - 2026-11-19 — Nivel de log propio `OK` (26) en el núcleo y `normalizar_nivel`: el evento `log` publica un `nivel` cerrado (`info`, `success`, `warning`, `error`) y el trabajo terminado se registra en `OK`, que la consola web pinta en verde.
 - 2026-11-17 — Módulo común de sincronización en `areas/alimentacion/sincronizacion_comun.py`: estado de transacciones, `compilar_con_aviso`, `datos_compilacion`, `mensaje_corto` y `localizar_xml`, reutilizados por los cuatro FB.
