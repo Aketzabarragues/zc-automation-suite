@@ -1,7 +1,185 @@
-# Cambios visuales pendientes de decidir
+# Cambios visuales de la migracion a shadcn-vue
 
-Registro de los cambios visuales que esta migracion documenta pero no
-resuelve. Se cierra cuando el operario decida el estado final de cada punto.
+Registro de la migracion de la SPA a shadcn-vue puro: lo que cambia en
+aspecto y en comportamiento respecto a `main`, los colores de dominio
+pendientes de tokens, las anomalias conocidas y lo que queda pendiente de
+decidir. Se cierra cuando el operario decida el estado final de cada punto.
+
+## Aspecto respecto a `main`
+
+- El tema neutro del CLI sustituye al tema "Industrial Claro": desaparecen
+  los tokens legacy (`bg-surface*`, `text-ink*`, `border-line*`,
+  `bg-shell*`, `text-on-shell*`, `text-accent`, `bg-accent`), que solo
+  sobreviven en `frontend/src/style.css` y en los usos que anota la seccion
+  de anomalias.
+- Botones, inputs y tablas usan los tamanos y radios de los primitivos:
+  nada de alturas forzadas ni de `font-*` sobre controles.
+- El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
+- La pantalla de inicio deja de ser navy.
+- El banner de config pasa a `bg-destructive` solido
+  (`BannerConfig.vue`).
+- El faceplate de progreso sale del sidebar y vive en el inset
+  (`App.vue` lo monta dentro de `SidebarInset`, junto al
+  `ShellTopbar`).
+
+## Comportamiento respecto a `main`
+
+- `DialogoConfirmacion` mantiene sus props, emits y los 5 testids, pero el
+  panel se teletransporta al `body` (el primitivo lo hace) y el clic en el
+  fondo sigue cancelando a traves de un `div` oculto dentro del
+  `DialogContent` que solo aporta el testid y el `@click="emit('cancelar')"`.
+- `Select` ya no es un `<select>` nativo: es el primitivo de shadcn.
+- `Tabs` sustituye a las pestanas caseras.
+- `Checkbox` sustituye a los `input[type=checkbox]`: fuera de un `<form>`
+  no renderiza el input nativo, se busca `[role="checkbox"]`.
+- La fuente Geist remota se elimino de `frontend/src/style.css`: la app
+  funciona offline; `--font-sans` sigue declarando `'Geist Variable',
+  sans-serif`, pero sin `@import` remoto resuelve a la sans del sistema.
+
+## Primitivos adaptados
+
+NINGUNO. `frontend/src/components/ui/**` esta tal cual lo genero el CLI. La
+adaptacion de las tablas (que no usan el componente `Table`) se resuelve en
+las vistas con los sub-primitivos; ver `docs/componentes-ui.md`.
+
+## Pendiente de tokens
+
+Colores de dominio que NO se han tocado y que la fase de tokens de marca
+debe sustituir por tokens semanticos. Lista real obtenida con:
+
+```
+rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}' frontend/src --glob '!frontend/src/components/ui/**' --glob '!**/__tests__/**'
+```
+
+### `frontend/src/areas/alimentacion/stores/dispositivos.js`
+
+- L34 `text-amber-700`: estado RENOMBRAR del diff de dispositivos.
+- L35 `text-red-700`: estado ELIMINAR del diff de dispositivos.
+
+### `frontend/src/areas/alimentacion/stores/entidades.js`
+
+- L34 `text-amber-700`: estado RENOMBRAR del diff de entidades.
+- L35 `text-red-700`: estado ELIMINAR del diff de entidades.
+
+### `frontend/src/areas/alimentacion/stores/procesos.js`
+
+- L37 `text-green-600`: estado AGREGAR del diff de procesos.
+- L38 `text-amber-600`: estado RENOMBRAR del diff de procesos.
+- L39 `text-red-700`: estado ELIMINAR del diff de procesos.
+
+### `frontend/src/areas/alimentacion/vistas/CrearProceso.vue`
+
+- L142 `text-green-700` / `text-red-700`: estado de un bloque previsto (OK /
+  no-OK).
+- L147 `text-green-600`: transaccion confirmada.
+- L148 `text-red-600`: transaccion revertida.
+- L262 `text-amber-700`: aviso de ruta de plantillas no configurada.
+- L321 `text-red-700`: error de la ruta de plantillas.
+- L329 `border-amber-300` / `text-amber-800`: aviso del listado de
+  plantillas (carpeta inexistente o caida).
+- L392 `bg-red-50`: fila del N_MAX con problema (fondo).
+- L398 `text-red-700`: valor del N_MAX con problema.
+- L410 `border-red-600` / `text-red-600`: aviso de minimos incumplidos.
+- L431 `border-red-600` / `text-red-600`: error del store.
+- L445 `border-amber-300` / `text-amber-800`: aviso de bloques ausentes y
+  warnings de la prevision.
+- L459 `border-red-600` / `text-red-700`: banner de colisiones con bloques
+  existentes.
+- L473 `text-red-600`: consejo de colisiones (cambiar proceso o plantilla).
+- L546 `text-red-700` / `text-green-700`: dependencia FALTA / OK.
+- L586 `border-green-600` / `text-green-700`: banner de resultado de
+  aplicar.
+- L622 `text-amber-700`: aviso de compilacion con errores.
+- L631 `text-amber-700`: aviso de escaneo no refrescado.
+
+### `frontend/src/areas/alimentacion/vistas/Entidades.vue`
+
+- L111 `text-green-600`: transaccion confirmada.
+- L112 `text-red-600`: transaccion revertida.
+- L134 `text-amber-700`: resumen, entidades a renombrar.
+- L135 `text-red-700`: resumen, entidades a eliminar.
+- L186 `text-amber-700`: nombre nuevo en la tarjeta del diff.
+- L216 `text-red-700`: fila del diff con estado eliminar (tachado).
+- L221 `text-red-700`: ditto, segunda columna.
+- L231 `text-amber-800`: etiqueta de estado renombrar de la fila.
+- L242 `text-amber-800`: ditto, columna del PLC tag.
+
+### `frontend/src/areas/alimentacion/vistas/Procesos.vue`
+
+- L109 `border-amber-300` / `text-amber-800`: banner sin Excel / sin PLC /
+  sin procesos.
+
+### `frontend/src/areas/alimentacion/vistas/DefinicionProgramacion.vue`
+
+- L241 `text-green-600`: aviso "Excel cargado".
+- L251 `border-red-600` / `text-red-600`: error del Excel.
+- L259 `text-red-600`: boton de cerrar el aviso de error.
+- L271 `border-amber-300` / `text-amber-800`: avisos del Excel maestro.
+- L280 `text-amber-600`: icono del aviso.
+
+### `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue`
+
+- L285 `text-green-600`: transaccion confirmada.
+- L286 `text-red-600`: transaccion revertida.
+- L303 `text-amber-700`: aviso de que falta proceso seleccionado.
+- L314 `text-amber-700`: resumen, slots a renombrar.
+- L318 `text-red-700`: resumen, slots a eliminar.
+- L360 `bg-amber-100` / `border-amber-300` / `text-amber-800`: banner de
+  precondition.
+- L377 `text-red-700`: etiqueta de fila que no existe en el PLC.
+- L381 `text-red-600`: nota "(no existe en PLC)".
+- L413 `text-amber-700`: nombre nuevo en la tarjeta del diff.
+- L496 `text-green-600`: marca "Aplicado" del proceso.
+
+### `frontend/src/areas/alimentacion/vistas/Dispositivos.vue`
+
+- L125 `text-green-600`: transaccion confirmada.
+- L126 `text-red-600`: transaccion revertida.
+- L163 `text-amber-700`: resumen, dispositivos a renombrar.
+- L164 `text-red-700`: resumen, dispositivos a eliminar.
+- L215 `text-amber-700`: nombre nuevo en la tarjeta del diff.
+- L268 `text-red-700`: fila del diff con estado eliminar (tachado).
+- L278 `text-amber-800`: etiqueta de estado renombrar de la fila.
+
+### `frontend/src/nucleo/vistas/Plc.vue`
+
+- L37 `text-green-600`: TIA conectado.
+- L113 / L115 `text-green-600`: worker activo (punto y texto).
+- L190 `border-green-500` / `bg-green-50` / `ring-green-500`: PLC
+  seleccionado (tarjeta).
+- L200 `bg-green-500`: icono del PLC seleccionado.
+- L210 `text-green-800`: nombre del PLC seleccionado.
+- L224 `border-green-300` / `text-green-700`: chip del PLC seleccionado.
+
+### `frontend/src/nucleo/componentes/FaceplateProgreso.vue`
+
+- L25 `text-green-500`: icono del paso `done` (token del proyecto en
+  `style.css`, ver la excepcion (d) de `docs/componentes-ui.md`).
+
+### `frontend/src/nucleo/componentes/ConsolaLogs.vue`
+
+- L44 `text-green-500` / `text-amber-500` y L49 `text-green-500`, L50
+  `text-amber-500`: niveles `success` y `warning` de la consola (tokens del
+  proyecto en `style.css`, ditto).
+
+## Anomalias conocidas que quedan sin resolver
+
+- La colision de `data-testid="sidebar-plc"` (grupo + boton): se mantiene a
+  proposito; detalle abajo.
+- El `div` sin estilos de `sidebar-menu`: detalle abajo.
+- En los stores `frontend/src/areas/alimentacion/stores/dispositivos.js`,
+  `entidades.js` y `procesos.js` quedan clases legacy (`text-accent`,
+  `text-ink-muted`): `text-accent` resuelve ahora al acento casi blanco de
+  shadcn, asi que la etiqueta AGREGAR se ve blanca sobre blanco hasta la
+  fase de tokens.
+- El chip de tipo de bloque de `frontend/src/nucleo/vistas/EditorBloques.vue`
+  (`estiloTipo`, `COLORES_TIPO`) sigue con `style` inline en pixeles.
+
+## Lo que NO se ha migrado y por que
+
+Nada pendiente de migrar. El unico caso es funcional, no estético: el
+`<input type="file">` de `DefinicionProgramacion.vue` (el primitivo `Input`
+no reenvia `files` ni `accept`).
 
 ## Colision de `data-testid="sidebar-plc"`
 
