@@ -2,8 +2,10 @@
 
 Informe de la comparacion visual entre la rama `feature/ui-shadcn-tokens`
 (tokens de color + shadcn-vue) y `main`. Mide lo que la migracion cambio en
-pantalla: geometria de botones (igualada a `main` sin diferencias) y los
-cambios de color que quedan (previstos, todos medidos).
+pantalla: geometria de botones (igualada a `main`; tras repetir la
+comparacion se corrigieron las desviaciones de la segunda ronda, ver
+`Segunda ronda`) y los cambios de color que quedan (previstos, todos
+medidos).
 
 ## Como se comparo
 
@@ -35,8 +37,11 @@ rama) y los recortes (`cmp-*`, `zoom*`, `diff-*`) estan en
 
 ## Resultado
 
-54 elementos comparados por DOM entre rama y base: **0 diferencias** en
-alto, ancho, radio de borde, tamano y peso de fuente.
+Primera ronda: 54 elementos comparados por DOM entre rama y base, **0
+diferencias** en alto, ancho, radio de borde, tamano y peso de fuente.
+La comparacion se repitio tras migrar los botones y encontro dos
+desviaciones que la primera ronda no cubria; ambas corregidas y
+volidas contra `main` (ver `Segunda ronda`).
 
 | Grupo | Elementos |
 |---|---|
@@ -66,6 +71,30 @@ Cuatro desviaciones detectadas en la comparacion, corregidas en la rama
 | 2 | Escala de radios | shadcn calcula la escala de radios sobre `--radius: 0.625rem` (da 8/10/14px) | `--radius: 0.25rem` y `--radius-sm/md/lg/xl` fijos a 0.25/0.375/0.5/0.75rem (4/6/8/12px, los de Tailwind v3) | La app usa radios 6/8/12px; la escala calculada de shadcn daba 8/10/14px |
 | 3 | Peso de fuente del boton de cierre del faceplate | El primitivo `Button` aporta `font-medium` (500) | `font-normal` | El boton nativo no fijaba peso y se veia a 400 |
 | 4 | Altura de linea de los labels migrados | El `Label` de shadcn trae `leading-none` | `leading-4` | Igualar la altura de linea de los labels de `main` |
+
+## Segunda ronda: botones con radio y fuente heredados
+
+Tras migrar los botones a shadcn-vue se repitio la comparacion por DOM con
+el mismo metodo (Playwright en modo demo, rama en `5173` y `main` en `5174`,
+viewport `1440x900`) y se encontraron dos desviaciones que la primera
+ronda no cubria. Causa comun: el primitivo `Button` de shadcn-vue impone
+`text-sm font-medium` a todos los botones y `size="icon-xs"` impone
+`size-6 rounded-md`; las vistas neutralizaban solo el tamano con su
+`class`, y dejaban heredar el radio y la fuente del primitivo.
+
+| Elemento | En `main` | En la rama antes | Despues del arreglo |
+|---|---|---|---|
+| Boton de cerrar el aviso de error del Excel (`DefinicionProgramacion.vue`, `data-testid="definicion-error-cerrar"`) | 9x16px, radio 0px, 12px, peso 400 | 11x20px, radio 6px, 14px, peso 500 | Igual que `main` |
+| Links «Limpiar», «Expandir todo», «Colapsar todo» y «Cancelar» del editor de bloques (`EditorBloques.vue`) | 12px, peso 400 | 12px, peso 500 (`text-sm font-medium` de `variant="link"`) | 12px, peso 400 (`font-normal`) |
+
+Arreglo: `rounded-none text-xs font-normal` al boton del aviso y
+`font-normal` a los cuatro links (commit `750a921`).
+
+Nota de cobertura: el boton del aviso se habia escapado de la comparacion
+anterior porque solo aparece cuando hay error del Excel, y en modo demo no
+se mide solo. Se fuerza subiendo un fichero por el `input[type=file]` de
+`DefinicionProgramacion.vue`, que falla al no haber backend, y deja el
+aviso visible para medirlo.
 
 ## Cambios de color que quedan (previstos y medidos)
 
