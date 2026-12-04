@@ -4,11 +4,11 @@
  *
  * - `button`, `select`, `textarea`: cualquier aparicion es un fallo; se
  *   usan los primitivos de shadcn-vue.
- * - `input`: solo se admite `<input type="file">`, y solo con excepcion
- *   documentada. Las excepciones se identifican por un marcador estable
- *   (fichero + trozo de atributo unico del elemento, nunca por numero de
- *   linea). Si una excepcion apunta a un elemento que ya no existe, el
- *   guard falla (excepcion obsoleta).
+ * - `input`: cualquier `<input>` nativo es un fallo; se usa el primitivo
+ *   `Input`. Si en el futuro un caso no cubierto lo necesita, se anade su
+ *   excepcion documentada (marcador estable: fichero + trozo de atributo
+ *   unico del elemento, nunca por numero de linea); si una excepcion apunta
+ *   a un elemento que ya no existe, el guard falla (excepcion obsoleta).
  * - `table`: cualquier etiqueta nativa de tabla es un fallo; se usa el
  *   primitivo `Table` de `@/components/ui/table` (la etiqueta que el
  *   primitivo genera vive en `src/components/ui/`, exento de la vigilancia).
@@ -29,16 +29,12 @@ const RAIZ_SRC = fileURLToPath(import.meta.url).replace(
   "",
 );
 
-/** Excepciones del `<input type="file">`: marcador estable + motivo. */
-const EXCEPCIONES_INPUT = [
-  {
-    fichero: join("areas", "alimentacion", "vistas", "DefinicionProgramacion.vue"),
-    marcador: 'data-testid="definicion-fichero"',
-    motivo:
-      "selector de fichero nativo: el primitivo Input no reenvia `files` ni `accept`, " +
-      "y la vista necesita inputFichero.value.files en @change",
-  },
-];
+/**
+ * Excepciones del `<input type="file">`: marcador estable + motivo. Vacio:
+ * desde que el selector de ficheros usa el primitivo `Input`, no queda
+ * ningun input nativo en `src/`.
+ */
+const EXCEPCIONES_INPUT = [];
 
 /** Etiquetas nativas vigiladas. */
 const NATIVOS = new Set(["button", "select", "input", "textarea", "table"]);

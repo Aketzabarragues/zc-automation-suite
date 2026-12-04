@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExcelStore } from "../stores/excel.js";
 
@@ -191,12 +192,14 @@ async function elegirFichero(evento) {
   await excel.subir(fichero);
   // Se vacia el input para que elegir el MISMO fichero otra vez dispare
   // el cambio.
-  if (inputFichero.value) inputFichero.value.value = "";
+  const el = inputFichero.value && inputFichero.value.$el;
+  if (el) el.value = "";
 }
 
 /** Abre el selector de ficheros. */
 function abrirSelector() {
-  if (inputFichero.value) inputFichero.value.click();
+  const el = inputFichero.value && inputFichero.value.$el;
+  if (el) el.click();
 }
 
 onMounted(() => {
@@ -211,9 +214,11 @@ onMounted(() => {
       <h2 class="text-xs font-semibold text-muted-foreground uppercase mb-3">Carga excel</h2>
 
       <div class="flex items-center gap-3">
-        <!-- Fichero nativo: el primitivo Input no sirve para elegir fichero
-             (no reenvia `files` ni `accept`). -->
-        <input
+        <!-- El primitivo Input sirve para fichero: `type` y `accept` caen al
+             input nativo por fall-through. `inputFichero.value` es la
+             instancia; el nodo nativo esta en `.$el` (`.files`, `.value`,
+             `.click()`). -->
+        <Input
           ref="inputFichero"
           type="file"
           accept=".xlsx"
