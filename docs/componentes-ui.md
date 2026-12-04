@@ -152,13 +152,12 @@ text-sm`) vive en `src/components/ui/`, exento del guard de controles.
 
 ## Excepciones vivas
 
-Cada una con su motivo:
+No queda ningun control nativo en `src/` fuera de `src/components/ui/`: el
+selector de ficheros de `DefinicionProgramacion.vue` usa el primitivo
+`Input` (`type` y `accept` caen al input nativo por fall-through; el nodo
+nativo se alcanza en `ref.$el`), asi que `EXCEPCIONES_INPUT` del guard de
+controles esta vacia. Las excepciones vivas son:
 
-- `<input type="file">` en
-  `frontend/src/areas/alimentacion/vistas/DefinicionProgramacion.vue`: el
-  primitivo `Input` no reenvia `files` ni `accept`, y la vista necesita
-  `inputFichero.value.files` en `@change`. Lleva excepcion documentada en el
-  guard de controles.
 - El chip de tipo de bloque de
   `frontend/src/nucleo/vistas/EditorBloques.vue` (`estiloTipo` y `COLORES_TIPO`):
   color de dominio del tipo de bloque, con los valores en pixeles de TIA
@@ -176,9 +175,9 @@ Cada una con su motivo:
 `src/components/ui/` y los tests.
 
 - **controles_guard**: parsea cada `.vue` y falla ante `<button>`,
-  `<select>`, `<textarea>` y `<table>` (cualquier aparicion; la tabla va por
-  el primitivo `Table` de `@/components/ui/table`) y ante `<input>` que no
-  sea `type="file"` con excepcion documentada. Tambien falla si una excepcion
+  `<select>`, `<textarea>`, `<table>` (cualquier aparicion; la tabla va por
+  el primitivo `Table` de `@/components/ui/table`) y ante cualquier `<input>`
+  nativo (se usa el primitivo `Input`). Tambien falla si una excepcion
   declarada apunta a un elemento que ya no existe (excepcion obsoleta).
 - **medidas_guard**: falla ante cualquier clase con valor arbitrario con
   unidad (`[..]` con `px`, `rem`, `em`, `vh`, `vw`, `ch`, `%` o `%`) en un
@@ -191,9 +190,9 @@ Cada una con su motivo:
 Como se anade una excepcion al guard de controles: un objeto en
 `EXCEPCIONES_INPUT` con `fichero` (ruta relativa a `src/`), `marcador`
 (trozo de atributo unico y estable del elemento, por ejemplo
-`data-testid="definicion-fichero"`, **nunca** un numero de linea) y `motivo`
-(el por que, una frase). Si el elemento desaparece, el guard falla hasta que
-se borre la excepcion.
+`data-testid="algo"`, **nunca** un numero de linea) y `motivo` (el por que,
+una frase). Si el elemento desaparece, el guard falla hasta que se borre la
+excepcion. Hoy la lista esta vacia.
 
 ## Diferencias reales de reka-ui
 

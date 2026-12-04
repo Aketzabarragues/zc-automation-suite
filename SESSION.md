@@ -2,16 +2,18 @@
 
 ## Objetivo actual
 
-Rama `feature/ui-shadcn-puro` (base `main` `8a03217`, 31 commits propios,
-sin merge ni push): SPA shadcn-vue puro, primitivos tal cual los genera el
-CLI, tema neutral por defecto; los tokens de marca llegan en la fase
-siguiente. Esta sesion cerro las cinco decisiones del operario: las clases
-de estado de los stores pasan a tokens de shadcn, el tema anterior se retira
-de `style.css`, los primitivos sin uso (`dialog`, `skeleton` y el skeleton
-del sidebar) se retiran, el guard de medidas arbitrarias se amplía a
-cualquier valor con unidad, y las 11 tablas nativas migran al primitivo
-`Table` (única adaptación deliberada del primitivo: su wrapper pierde
-`overflow-x-auto` para no romper el `thead sticky`).
+Rama `feature/ui-shadcn-puro` (base `main` `8a03217`, sin merge ni push):
+SPA shadcn-vue puro, primitivos tal cual los genera el CLI, tema neutral por
+defecto; los tokens de marca llegan en la fase siguiente. Esta sesion cerro
+las cinco decisiones del operario: las clases de estado de los stores pasan a
+tokens de shadcn, el tema anterior se retira de `style.css`, los primitivos
+sin uso (`dialog`, `skeleton` y el skeleton del sidebar) se retiran, el
+guard de medidas arbitrarias se amplía a cualquier valor con unidad, las 11
+tablas nativas migran al primitivo `Table` (única adaptación deliberada del
+primitivo: su wrapper pierde `overflow-x-auto` para no romper el `thead
+sticky`) y el selector de ficheros de `DefinicionProgramacion.vue` pasa al
+primitivo `Input`. Estado: **no queda ningún control nativo en `src/` fuera
+de `src/components/ui/`**; el guard de controles queda sin excepciones.
 
 ## Cambios realizados (resumen por commits)
 
@@ -75,6 +77,15 @@ cualquier valor con unidad, y las 11 tablas nativas migran al primitivo
 - `docs(frontend)` (esta sesion): `docs/componentes-ui.md` y
   `docs/CAMBIOS_VISUALES.md` registran el wrapper adaptado del primitivo
   `Table`, los primitivos retirados y la etiqueta AGREGAR provisional.
+- `refactor(alimentacion)` (esta sesion, `b5c5e1b`): el selector de ficheros
+  de `DefinicionProgramacion.vue` pasa al primitivo `Input` (`type` y
+  `accept` por fall-through; el nodo nativo en `ref.$el` para `.files`,
+  `.value` y `.click()`); `EXCEPCIONES_INPUT` del guard de controles queda
+  vacia. El spec de `definicion_programacion` no cambio (el `data-testid`
+  sigue cayendo al input nativo).
+- `docs(frontend)` (esta sesion): `docs/componentes-ui.md` y
+  `docs/CAMBIOS_VISUALES.md` registran que ya no queda ningun control
+  nativo; CHANGELOG y SESSION actualizados.
 
 ## Decisiones tecnicas (operario)
 
@@ -104,10 +115,11 @@ cualquier valor con unidad, y las 11 tablas nativas migran al primitivo
   arbitrarias), con excepciones por marcador estable de elemento + motivo,
   nunca por numero de linea; una excepcion que apunte a un fragmento que ya
   no existe falla el guard.
-- **Excepciones vivas**: `<input type="file">` de `DefinicionProgramacion.vue`
-  (el primitivo `Input` no reenvia `files` ni `accept`) y el chip de tipo de
-  bloque de `EditorBloques.vue` (color de dominio en pixeles, pendiente de
-  tokens).
+- **Excepciones vivas**: solo el chip de tipo de bloque de
+  `EditorBloques.vue` (color de dominio en pixeles, pendiente de tokens).
+  El `<input type="file">` de `DefinicionProgramacion.vue` ya no es
+  excepcion: usa el primitivo `Input`, asi que `EXCEPCIONES_INPUT` esta
+  vacia.
 - Lo demas (sidebar, faceplate, dialogo, banner, aspecto general) esta en
   `docs/CAMBIOS_VISUALES.md`.
 

@@ -36,6 +36,9 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 - `Tabs` sustituye a las pestanas caseras.
 - `Checkbox` sustituye a los `input[type=checkbox]`: fuera de un `<form>`
   no renderiza el input nativo, se busca `[role="checkbox"]`.
+- El selector de ficheros de `DefinicionProgramacion.vue` usa el primitivo
+  `Input`: el input nativo sigue siendo el mismo nodo, con su aspecto de
+  shadcn; no queda ningun control nativo en `src/`.
 - La fuente Geist remota se elimino de `frontend/src/style.css`: la app
   funciona offline; `--font-sans` sigue declarando `'Geist Variable',
   sans-serif`, pero sin `@import` remoto resuelve a la sans del sistema.
@@ -120,11 +123,11 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
 
 ### `frontend/src/areas/alimentacion/vistas/DefinicionProgramacion.vue`
 
-- L241 `text-green-600`: aviso "Excel cargado".
-- L251 `border-red-600` / `text-red-600`: error del Excel.
-- L259 `text-red-600`: boton de cerrar el aviso de error.
-- L271 `border-amber-300` / `text-amber-800`: avisos del Excel maestro.
-- L280 `text-amber-600`: icono del aviso.
+- L247 `text-green-600`: aviso "Excel cargado".
+- L257 `border-red-600` / `text-red-600`: error del Excel.
+- L265 `text-red-600`: boton de cerrar el aviso de error.
+- L277 `border-amber-300` / `text-amber-800`: avisos del Excel maestro.
+- L286 `text-amber-600`: icono del aviso.
 
 ### `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue`
 
@@ -190,9 +193,11 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
 
 ## Lo que NO se ha migrado y por que
 
-Nada pendiente de migrar. El unico caso es funcional, no estético: el
-`<input type="file">` de `DefinicionProgramacion.vue` (el primitivo `Input`
-no reenvia `files` ni `accept`).
+Nada pendiente de migrar. No queda ningun control nativo en `src/` fuera de
+`src/components/ui/`: el selector de ficheros de `DefinicionProgramacion.vue`
+paso al primitivo `Input` (el input nativo sigue siendo el mismo nodo, con su
+aspecto de shadcn; `type` y `accept` caen por fall-through y el nodo nativo se
+alcanza en `ref.$el` para `.files`, `.value` y `.click()`).
 
 ## Colision de `data-testid="sidebar-plc"`
 
