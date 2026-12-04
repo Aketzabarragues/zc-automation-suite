@@ -198,7 +198,7 @@ onMounted(() => {
                   'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg transition-colors',
                   disponible.nombre === plc.seleccionado
                     ? 'bg-green-500 text-white'
-                    : 'bg-muted text-muted-foreground group-hover:bg-accent group-hover:text-primary',
+                    : 'bg-muted text-muted-foreground group-hover:text-primary',
                 ]"
               >
                 <span aria-hidden="true">&#128187;</span>
@@ -222,7 +222,7 @@ onMounted(() => {
                 'shrink-0 rounded-full border px-5 py-2 text-xs font-bold transition-colors',
                 disponible.nombre === plc.seleccionado
                   ? 'border-green-300 bg-muted text-green-700'
-                  : 'border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:bg-accent group-hover:text-primary',
+                  : 'border-border bg-muted text-muted-foreground group-hover:border-primary group-hover:text-primary',
               ]"
             >
               {{ disponible.nombre === plc.seleccionado ? "Seleccionado" : "Seleccionar" }}
