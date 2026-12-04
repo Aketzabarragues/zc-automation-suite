@@ -7,11 +7,12 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 
 ## Aspecto respecto a `main`
 
-- El tema neutro del CLI sustituye al tema "Industrial Claro": desaparecen
-  los tokens legacy (`bg-surface*`, `text-ink*`, `border-line*`,
-  `bg-shell*`, `text-on-shell*`, `text-accent`, `bg-accent`), que solo
-  sobreviven en `frontend/src/style.css` y en los usos que anota la seccion
-  de anomalias.
+- El tema neutro del CLI sustituye al tema "Industrial Claro": los tokens
+  legacy (`bg-surface*`, `text-ink*`, `border-line*`, `bg-shell*`,
+  `text-on-shell*`, `text-accent`, `bg-accent`) han salido de
+  `frontend/src/style.css` (queda solo `--color-green-500` y
+  `--color-amber-500`, tokens del proyecto que usa `ConsolaLogs` y
+  `FaceplateProgreso`) y las vistas usan los tokens de shadcn.
 - Botones, inputs y tablas usan los tamanos y radios de los primitivos:
   nada de alturas forzadas ni de `font-*` sobre controles.
 - El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
@@ -41,9 +42,14 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 
 ## Primitivos adaptados
 
-NINGUNO. `frontend/src/components/ui/**` esta tal cual lo genero el CLI. La
-adaptacion de las tablas (que no usan el componente `Table`) se resuelve en
-las vistas con los sub-primitivos; ver `docs/componentes-ui.md`.
+- `Table.vue`: el wrapper `div[data-slot="table-container"]` ha perdido la
+  `overflow-x-auto` que anade el CLI (queda `class="relative w-full"`); con
+  ella el scroll horizontal vivia en el `div` y rompía el `thead sticky`.
+  El scroll horizontal lo resuelve el `overflow-auto` de la vista. Detalle en
+  `docs/componentes-ui.md`.
+- `sidebar/index.js`: se ha quitado la export de `SidebarMenuSkeleton` (el
+  fichero tambien: no lo usaba nadie).
+- El resto, `frontend/src/components/ui/**`, esta tal cual lo genero el CLI.
 
 ## Pendiente de tokens
 
@@ -170,13 +176,17 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
 - La colision de `data-testid="sidebar-plc"` (grupo + boton): se mantiene a
   proposito; detalle abajo.
 - El `div` sin estilos de `sidebar-menu`: detalle abajo.
-- En los stores `frontend/src/areas/alimentacion/stores/dispositivos.js`,
-  `entidades.js` y `procesos.js` quedan clases legacy (`text-accent`,
-  `text-ink-muted`): `text-accent` resuelve ahora al acento casi blanco de
-  shadcn, asi que la etiqueta AGREGAR se ve blanca sobre blanco hasta la
-  fase de tokens.
+- **PROVISIONAL** — etiqueta AGREGAR de los stores
+  `frontend/src/areas/alimentacion/stores/dispositivos.js` y
+  `entidades.js`: antes usaba `text-accent`, que resuelve al acento casi
+  blanco de shadcn (etiqueta blanca sobre blanco). Ahora mapea a
+  `text-primary` (y la etiqueta OK, `text-ink-muted`, a
+  `text-muted-foreground`, en los tres stores: `dispositivos.js`,
+  `entidades.js`, `procesos.js`). **PROVISIONAL**: el color definitivo del
+  estado AGREGAR llega con los tokens de marca.
 - El chip de tipo de bloque de `frontend/src/nucleo/vistas/EditorBloques.vue`
-  (`estiloTipo`, `COLORES_TIPO`) sigue con `style` inline en pixeles.
+  (`estiloTipo`, `COLORES_TIPO`) sigue con `style` inline en pixeles; lleva
+  excepcion documentada en el guard de medidas.
 
 ## Lo que NO se ha migrado y por que
 

@@ -82,30 +82,31 @@ import Input from "@/components/ui/input";
 - **Badge** (`@/components/ui/badge`).
 - **Progress** (`@/components/ui/progress`).
 - **Tooltip**: `Tooltip`, `TooltipTrigger`, `TooltipContent` de
-  `@/components/ui/tooltip`.
-- **AlertDialog** / **Dialog**: `@/components/ui/alert-dialog` y
-  `@/components/ui/dialog` (el dialogo de confirmacion de la app usa
-  AlertDialog).
+  `@/components/ui/tooltip`; lo usa el propio `sidebar`
+  (`SidebarMenuButton.vue`).
+- **AlertDialog** (`@/components/ui/alert-dialog`): el dialogo de
+  confirmacion de la app lo usa (`DialogoConfirmacion.vue`).
 - **Separator** (`@/components/ui/separator`).
 - **ScrollArea** (`@/components/ui/scroll-area`).
+- **Breadcrumb** (`@/components/ui/breadcrumb`): lo usa `ShellTopbar.vue`.
+- **Sheet**: `Sheet`, `SheetContent`, `SheetHeader`, `SheetTitle`,
+  `SheetClose` de `@/components/ui/sheet`; lo usa el propio `sidebar`
+  (`Sidebar.vue`).
+- **Table** (`@/components/ui/table`): ver la seccion "Tablas".
 - **sidebar**: `SidebarProvider`, `Sidebar`, `SidebarInset`,
   `SidebarHeader`, `SidebarGroup`, `SidebarGroupLabel`, `SidebarMenu`,
   `SidebarMenuButton`, `SidebarTrigger` de `@/components/ui/sidebar`.
 
 ## Tablas: regla obligatoria
 
-NO se usa el componente `Table` de `@/components/ui/table`: su contenedor
-`div[data-slot="table-container"]` lleva `overflow-x-auto` en el propio
-primitivo, no es estilizable desde fuera y rompe el `thead sticky` (medido en
-Chromium: el scroll horizontal vive en el `div`, no en la tabla).
-
-Se usan los sub-primitivos `TableHeader`, `TableBody`, `TableRow`,
-`TableHead`, `TableCell` y `TableEmpty` dentro del `div.overflow-auto` propio
-de la vista, con el `<table>` escrito a mano:
+Se usa el componente `Table` de `@/components/ui/table` con los
+sub-primitivos `TableHeader`, `TableBody`, `TableRow`, `TableHead`,
+`TableCell` y `TableEmpty` dentro del `div.overflow-auto` propio de la
+vista:
 
 ```vue
 <div class="overflow-auto ...">
-  <table class="w-full caption-bottom text-sm">
+  <Table>
     <TableHeader class="sticky top-0 bg-muted">
       <TableRow>
         <TableHead>...</TableHead>
@@ -116,19 +117,28 @@ de la vista, con el `<table>` escrito a mano:
         <TableCell>...</TableCell>
       </TableRow>
     </TableBody>
-  </table>
+  </Table>
 </div>
 ```
 
-El `<table>` desnudo es la unica excepcion a la prohibicion de controles
-nativos, y el guard de controles la exige asi (ver abajo).
+Adaptacion deliberada del primitivo (el unico): el wrapper
+`div[data-slot="table-container"]` de `Table.vue` NO lleva
+`overflow-x-auto` (el CLI lo anade), se quedo en `class="relative w-full"`.
+Con `overflow-x-auto` el scroll horizontal vive en el `div` y rompe el
+`thead sticky` (medido en Chromium: la cabecera se iba a -199px al hacer
+scroll); sin ella el sticky funciona y el scroll horizontal lo resuelve el
+`overflow-auto` de la vista (una tabla de 1600px en un contenedor de 800px
+hace scroll en la vista: `scrollWidth 1600 > clientWidth 798`). El
+`<table>` que el primitivo genera (con sus clases `w-full caption-bottom
+text-sm`) vive en `src/components/ui/`, exento del guard de controles.
 
 ## Prohibido
 
-- Medidas arbitrarias en `px` en vistas y componentes propios (fuera de
-  `src/components/ui/`): `h-[..px]`, `w-[..px]`, `text-[..px]`, `p-[..px]`,
-  `m-[..px]`, `gap-[..px]`, `min-w-[..px]`. Se usan las escalas de Tailwind
-  (`p-2`, `w-64`, `text-xs`) o unidades relativas (`rem`, `%`, `vh`).
+- Medidas arbitrarias con unidad en vistas y componentes propios (fuera de
+  `src/components/ui/`): cualquier clase con `[..]` y una unidad (`px`,
+  `rem`, `em`, `vh`, `vw`, `ch`, `%`), por ejemplo `text-[10px]`,
+  `min-h-[14rem]`, y un `style` inline con valores en `px`. Se usan las
+  escalas de Tailwind (`p-2`, `w-64`, `text-xs`, `min-h-56`).
 - `font-*` sobre un control para imitar el diseno anterior: los primitivos
   ya llevan su fuente y su peso.
 - Clases de paleta cruda (`bg-red-500`, `text-green-600`, ...): no en nada
@@ -137,8 +147,8 @@ nativos, y el guard de controles la exige asi (ver abajo).
 - Tokens legacy del tema anterior: `bg-surface*`, `text-ink*`,
   `border-line*`, `bg-shell*`, `text-on-shell*`, `text-accent`,
   `bg-accent`.
-- Controles nativos (`<button>`, `<select>`, `<input>`, `<textarea>`) fuera
-  de `src/components/ui/`.
+- Controles nativos (`<button>`, `<select>`, `<input>`, `<textarea>`,
+  `<table>`) fuera de `src/components/ui/`.
 
 ## Excepciones vivas
 
@@ -149,11 +159,11 @@ Cada una con su motivo:
   primitivo `Input` no reenvia `files` ni `accept`, y la vista necesita
   `inputFichero.value.files` en `@change`. Lleva excepcion documentada en el
   guard de controles.
-- El `<table>` desnudo que exigen los sub-primitivos (ver arriba).
-- `min-h-[14rem]` de `frontend/src/areas/alimentacion/vistas/CrearProceso.vue`
-  y `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue`: alto
-  minimo de la tabla de la vista. En `rem`, no en `px`, asi no cae en el
-  guard de medidas.
+- El chip de tipo de bloque de
+  `frontend/src/nucleo/vistas/EditorBloques.vue` (`estiloTipo` y `COLORES_TIPO`):
+  color de dominio del tipo de bloque, con los valores en pixeles de TIA
+  Portal, pendiente de tokens. Lleva excepcion documentada en el guard de
+  medidas.
 - `text-green-500` y `text-amber-500`: son tokens del proyecto definidos en
   `frontend/src/style.css` (`--color-green-500`, `--color-amber-500`), no
   clases de paleta cruda. shadcn no trae color de exito ni de aviso; se usan
@@ -166,16 +176,17 @@ Cada una con su motivo:
 `src/components/ui/` y los tests.
 
 - **controles_guard**: parsea cada `.vue` y falla ante `<button>`,
-  `<select>`, `<textarea>` (cualquier aparicion) y ante `<input>` que no sea
-  `type="file"` con excepcion documentada. Ante un `<table>` falla si el
-  fichero no importa de `@/components/ui/table` o si dentro del `<table>`
-  aparece un hijo nativo (`thead`, `tbody`, `tr`, `th`, `td`): los hijos van
-  por `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`,
-  `TableEmpty`. Tambien falla si una excepcion declarada apunta a un elemento
-  que ya no existe (excepcion obsoleta).
-- **medidas_guard**: busca lineas con
-  `(min-w|min-h|max-w|h|w|text|p|m|gap|top|left)-[Npx]` y falla en cada
-  aparicion. `min-h-[14rem]` no falla: el regex exige `px`.
+  `<select>`, `<textarea>` y `<table>` (cualquier aparicion; la tabla va por
+  el primitivo `Table` de `@/components/ui/table`) y ante `<input>` que no
+  sea `type="file"` con excepcion documentada. Tambien falla si una excepcion
+  declarada apunta a un elemento que ya no existe (excepcion obsoleta).
+- **medidas_guard**: falla ante cualquier clase con valor arbitrario con
+  unidad (`[..]` con `px`, `rem`, `em`, `vh`, `vw`, `ch`, `%` o `%`) en un
+  atributo `class`/`:class` y ante un `style` inline con valores en `px`. La
+  unica excepcion documentada es el chip de tipo de bloque de
+  `EditorBloques.vue` (color de dominio en pixeles, pendiente de tokens); si
+  la excepcion apunta a un fragmento que ya no existe, el guard falla
+  (excepcion obsoleta).
 
 Como se anade una excepcion al guard de controles: un objeto en
 `EXCEPCIONES_INPUT` con `fichero` (ruta relativa a `src/`), `marcador`

@@ -4,6 +4,12 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ## [No publicado]
 
+### Changed
+
+- 2026-12-04 — Las 11 tablas de las vistas pasan al primitivo `Table` de shadcn-vue (con `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableEmpty` dentro del `div.overflow-auto` de la vista); el wrapper del primitivo pierde la `overflow-x-auto` que anade el CLI (queda `class="relative w-full"`): con ella el scroll horizontal vivía en el `div` y rompía el `thead sticky`, y sin ella lo resuelve el `overflow-auto` de la vista. El guard de controles ya no conoce la excepcion del `<table>` desnudo: cualquier `<table>` nativo en una vista es un fallo.
+- 2026-12-04 — Se retiran los primitivos sin uso `dialog` y `skeleton` (y `SidebarMenuSkeleton`, que importaba `skeleton` y no lo usaba nadie) y las variables del tema "Industrial Claro" salen de `frontend/src/style.css`: solo quedan `--color-green-500` y `--color-amber-500` (tokens del proyecto que usa `ConsolaLogs` y `FaceplateProgreso`). Las etiquetas de estado de los stores de la area mapean a tokens de shadcn: AGREGAR a `text-primary` (PROVISIONAL, el color definitivo llega con los tokens de marca) y OK a `text-muted-foreground`.
+- 2026-12-04 — El guard de medidas se amplía a cualquier valor arbitrario con unidad: clases con `[..]` y unidad (`px`, `rem`, `em`, `vh`, `vw`, `ch`, `%`) y `style` inline con valores en `px`. La unica excepcion es el chip de tipo de bloque de `EditorBloques.vue` (color de dominio en pixeles, pendiente de tokens), con excepcion documentada en el guard. Los `min-h-[14rem]` de `CrearProceso.vue` y `ComentariosProceso.vue` pasan a `min-h-56` (la escala de Tailwind, 14rem).
+
 ### Added
 
 - 2026-12-03 — Dos guards de la SPA en `frontend/src/__tests__/` que vigilan todo `src/` excepto `src/components/ui/` y los tests: `controles_guard.spec.js` (no deja `<button>`, `<select>`, `<textarea>` ni `<input>` nativos sin excepcion documentada, y obliga a las tablas a usar los sub-primitivos de shadcn dentro del `<table>` desnudo) y `medidas_guard.spec.js` (no deja medidas arbitrarias en `px`: `h-`, `w-`, `text-`, `p-`, `m-`, `gap-`, `min-w-`, etc.). Las excepciones se declaran por marcador estable de elemento + motivo, nunca por numero de linea.
