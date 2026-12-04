@@ -13,6 +13,7 @@ import { computed, onMounted, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -195,7 +196,7 @@ onMounted(() => {
 
       <!-- la tabla del diff -->
       <div class="flex-1 min-h-0 overflow-auto rounded border border-border mt-2">
-        <table v-if="entidades.hayPrevision" class="w-full caption-bottom text-sm" data-testid="entidades-tabla">
+        <Table v-if="entidades.hayPrevision" data-testid="entidades-tabla">
           <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
             <TableRow>
               <TableHead class="w-14 text-muted-foreground">#</TableHead>
@@ -250,7 +251,7 @@ onMounted(() => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </table>
+        </Table>
 
         <div
           v-else

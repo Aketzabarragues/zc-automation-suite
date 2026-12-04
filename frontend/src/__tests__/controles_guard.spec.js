@@ -9,11 +9,9 @@
  *   (fichero + trozo de atributo unico del elemento, nunca por numero de
  *   linea). Si una excepcion apunta a un elemento que ya no existe, el
  *   guard falla (excepcion obsoleta).
- * - `table`: solo se admite la tabla desnuda que exigen los
- *   sub-primitivos de shadcn: el fichero importa de `@/components/ui/table`
- *   y dentro del `<table>` no aparece ningun hijo nativo (`thead`, `tbody`,
- *   `tr`, `th`, `td`); los hijos van por los componentes `TableHeader`,
- *   `TableBody`, `TableRow`, `TableHead`, `TableCell` y `TableEmpty`.
+ * - `table`: cualquier etiqueta nativa de tabla es un fallo; se usa el
+ *   primitivo `Table` de `@/components/ui/table` (la etiqueta que el
+ *   primitivo genera vive en `src/components/ui/`, exento de la vigilancia).
  *
  * Si un dia se necesita otro `<input type="file">`, se anade su excepcion
  * aqui, con su motivo, antes de tocar el template.
@@ -42,9 +40,8 @@ const EXCEPCIONES_INPUT = [
   },
 ];
 
-/** Etiquetas nativas vigiladas y sus hijos nativos de tabla. */
+/** Etiquetas nativas vigiladas. */
 const NATIVOS = new Set(["button", "select", "input", "textarea", "table"]);
-const HIJOS_TABLA = new Set(["thead", "tbody", "tr", "th", "td"]);
 
 /** Todos los .vue bajo src/ (recursivo). */
 function ficherosVue(dir = RAIZ_SRC) {
@@ -99,25 +96,11 @@ describe("guard de controles nativos fuera de src/components/ui/", () => {
       const { ast } = compile(descriptor.template.content);
       const base = descriptor.template.loc.start.line - 1;
       const linea = (nodo) => base + nodo.loc.start.line;
-      const importaTablaShadcn = /@\/components\/ui\/table/.test(fuente);
 
       for (const el of elementosDe(ast)) {
         if (!NATIVOS.has(el.tag)) continue;
         const donde = `${rel}:${linea(el)} <${el.tag}>`;
-        if (el.tag === "table") {
-          if (!importaTablaShadcn) {
-            problemas.push(
-              `${donde}: la tabla no usa los sub-primitivos de shadcn (falta el import de @/components/ui/table)`,
-            );
-          }
-          const nativosDentro = elementosDe(el).filter((h) => HIJOS_TABLA.has(h.tag));
-          for (const h of nativosDentro) {
-            problemas.push(
-              `${rel}:${linea(h)} <${h.tag}>: hijo nativo de tabla dentro del <table> de ${rel}:${linea(el)}; ` +
-                "usar TableHeader, TableBody, TableRow, TableHead, TableCell o TableEmpty",
-            );
-          }
-        } else if (el.tag === "input") {
+        if (el.tag === "input") {
           if (valorAtributo(el, "type") !== "file") {
             problemas.push(`${donde}: input nativo; usar el primitivo Input`);
             continue;

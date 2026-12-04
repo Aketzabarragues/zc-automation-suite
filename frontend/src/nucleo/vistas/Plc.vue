@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Table,
   TableBody,
   TableCell,
   TableEmpty,
@@ -260,7 +261,7 @@ onMounted(() => {
 
           <TabsContent value="bloques" class="min-h-0">
             <div class="h-full overflow-auto rounded-lg border">
-              <table class="w-full caption-bottom text-sm">
+              <Table>
                 <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
                   <TableRow>
                     <TableHead class="text-muted-foreground">Nombre</TableHead>
@@ -298,13 +299,13 @@ onMounted(() => {
                     ⚠️ No hay bloques escaneados. Pulsa "↻ Actualizar" para escanear el PLC.
                   </TableEmpty>
                 </TableBody>
-              </table>
+              </Table>
             </div>
           </TabsContent>
 
           <TabsContent value="variables" class="min-h-0">
             <div class="h-full overflow-auto rounded-lg border">
-              <table class="w-full caption-bottom text-sm">
+              <Table>
                 <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
                   <TableRow>
                     <TableHead class="text-muted-foreground">Nombre</TableHead>
@@ -322,13 +323,13 @@ onMounted(() => {
                     ⚠️ No hay variables (tablas de tags) escaneadas. Pulsa "↻ Actualizar".
                   </TableEmpty>
                 </TableBody>
-              </table>
+              </Table>
             </div>
           </TabsContent>
 
           <TabsContent value="udt" class="min-h-0">
             <div class="h-full overflow-auto rounded-lg border">
-              <table class="w-full caption-bottom text-sm">
+              <Table>
                 <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
                   <TableRow>
                     <TableHead class="text-muted-foreground">Nombre</TableHead>
@@ -348,7 +349,7 @@ onMounted(() => {
                     ⚠️ No hay tipos de datos de usuario escaneados. Pulsa "↻ Actualizar".
                   </TableEmpty>
                 </TableBody>
-              </table>
+              </Table>
             </div>
           </TabsContent>
         </Tabs>

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Table,
   TableBody,
   TableCell,
   TableEmpty,
@@ -251,7 +252,7 @@ onMounted(() => {
           class="min-h-0 flex flex-1 flex-col"
         >
           <div class="flex-1 min-h-0 overflow-auto rounded border border-border mt-2">
-            <table class="w-full caption-bottom text-sm" data-testid="dispositivos-tabla">
+            <Table data-testid="dispositivos-tabla">
               <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
                 <TableRow>
                   <TableHead class="w-14 text-muted-foreground">#</TableHead>
@@ -289,7 +290,7 @@ onMounted(() => {
                   ⚠️ Sin dispositivos para "{{ tipoActivo }}".
                 </TableEmpty>
               </TableBody>
-            </table>
+            </Table>
           </div>
         </TabsContent>
       </Tabs>

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -692,7 +693,7 @@ function etiquetaTipo(tipo) {
             </div>
 
             <div class="min-h-0 flex-1 overflow-auto rounded-lg border">
-              <table class="w-full caption-bottom text-sm">
+              <Table>
                 <TableHeader class="sticky top-0 bg-card text-muted-foreground">
                   <TableRow>
                     <TableHead class="whitespace-nowrap">Tipo</TableHead>
@@ -771,7 +772,7 @@ function etiquetaTipo(tipo) {
                     </TableCell>
                   </TableRow>
                 </TableBody>
-              </table>
+              </Table>
             </div>
 
             <div class="flex justify-between border-t pt-3">

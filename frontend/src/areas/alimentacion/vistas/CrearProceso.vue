@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
+  Table,
   TableBody,
   TableCell,
   TableEmpty,
@@ -377,7 +378,7 @@ onMounted(() => {
       class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded"
       data-testid="crear-tabla-nmax"
     >
-      <table class="w-full text-xs">
+      <Table>
         <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
           <TableRow>
             <TableHead class="text-muted-foreground">DATO</TableHead>
@@ -401,7 +402,7 @@ onMounted(() => {
             </TableCell>
           </TableRow>
         </TableBody>
-      </table>
+      </Table>
     </div>
 
     <!-- el aviso de minimos incumplidos -->
@@ -481,7 +482,7 @@ onMounted(() => {
           Bloques a generar ({{ crear.bloquesPrevistos.length }})
         </h3>
         <div class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded">
-          <table class="w-full text-xs">
+          <Table>
             <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
               <TableRow>
                 <TableHead class="text-muted-foreground">BLOQUE ORIGINAL</TableHead>
@@ -511,7 +512,7 @@ onMounted(() => {
                 (no hay bloques previstos)
               </TableEmpty>
             </TableBody>
-          </table>
+          </Table>
         </div>
       </div>
 
@@ -525,7 +526,7 @@ onMounted(() => {
           }})
         </h3>
         <div class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded">
-          <table class="w-full text-xs">
+          <Table>
             <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
               <TableRow>
                 <TableHead class="text-muted-foreground">DEPENDENCIA PLC</TableHead>
@@ -555,7 +556,7 @@ onMounted(() => {
                 (la plantilla no declara dependencias externas)
               </TableEmpty>
             </TableBody>
-          </table>
+          </Table>
         </div>
       </div>
     </div>

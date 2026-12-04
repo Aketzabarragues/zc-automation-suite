@@ -15,6 +15,7 @@ import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Table,
   TableBody,
   TableCell,
   TableEmpty,
@@ -438,7 +439,7 @@ function claseDeTransaccion(estado) {
 
       <!-- ── la tabla del diff ──────────────────────────────────────── -->
       <div class="flex-1 min-h-[14rem] bg-card border border-border rounded overflow-auto mt-2">
-        <table class="w-full text-xs" data-testid="procesos-tabla">
+        <Table data-testid="procesos-tabla">
           <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
             <TableRow>
               <TableHead class="w-14 text-muted-foreground">#</TableHead>
@@ -467,7 +468,7 @@ function claseDeTransaccion(estado) {
               No hay slots en este array.
             </TableEmpty>
           </TableBody>
-        </table>
+        </Table>
       </div>
     </Tabs>
 

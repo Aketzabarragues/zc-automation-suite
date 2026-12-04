@@ -10,6 +10,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import {
+  Table,
   TableBody,
   TableCell,
   TableEmpty,
@@ -347,7 +348,7 @@ onMounted(() => {
           class="mt-3 flex-1 min-h-0 overflow-auto bg-background border border-border rounded"
           data-testid="definicion-tabla"
         >
-          <table class="w-full text-xs" data-testid="definicion-tabla-datos">
+          <Table data-testid="definicion-tabla-datos">
             <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
               <TableRow>
                 <TableHead
@@ -374,7 +375,7 @@ onMounted(() => {
                 Sin filas.
               </TableEmpty>
             </TableBody>
-          </table>
+          </Table>
         </div>
       </template>
 
