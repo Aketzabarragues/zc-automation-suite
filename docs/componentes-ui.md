@@ -25,6 +25,37 @@ componentes a mano**: se para la tarea y se avisa. Un primitivo a mano no es
 el mismo que el del CLI y rompe la regla de que `frontend/src/components/ui/**`
 esta tal cual lo genero el CLI.
 
+## Ficheros vendorizados
+
+El CSS de los paquetes NO va por `@import` desde `node_modules`: en Windows
+rompia el arranque, porque `@tailwindcss/vite` resuelve los imports de CSS
+con `enhanced-resolve` sin la condicion `style`, y `shadcn-vue` solo exporta
+su CSS con esa condicion (`Can't resolve 'shadcn-vue/tailwind.css'`).
+
+`frontend/src/assets/` lleva el CSS de los paquetes copiado byte a byte, con
+una cabecera que indica el origen y el comando para regenerarlo. `style.css`
+lo referencia por ruta local:
+
+- `shadcn-vue.css` — `node_modules/shadcn-vue/dist/tailwind.css` de
+  `shadcn-vue@2.9.0`.
+- `tw-animate.css` — `node_modules/tw-animate-css/dist/tw-animate.css` de
+  `tw-animate-css@1.4.0`.
+
+Al subir la version del paquete, regenerar despues de `npm install`:
+
+```
+cd frontend
+cp node_modules/shadcn-vue/dist/tailwind.css src/assets/shadcn-vue.css
+cp node_modules/tw-animate-css/dist/tw-animate.css src/assets/tw-animate.css
+```
+
+`shadcn-vue` esta fijado a `2.9.0` (version exacta) en `devDependencies`:
+ya no hace falta en el runtime de la app (los primitivos estan copiados en
+`src/components/ui/`), solo para el CLI y para regenerar el CSS. El guard
+`frontend/src/__tests__/imports_guard.spec.js` impide que un `@import` de
+CSS vuelva a apuntar a un paquete: solo `tailwindcss` se permite; el resto
+se vendoriza en `src/assets/`.
+
 ## Como usarlos
 
 Import desde `@/components/ui/<componente>`:

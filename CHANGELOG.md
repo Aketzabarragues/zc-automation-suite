@@ -33,6 +33,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Fixed
 
+- 2026-12-04 — El CSS de `shadcn-vue` y `tw-animate-css` se vendoriza en `frontend/src/assets/` (`shadcn-vue.css`, `tw-animate.css`): el `@import` desde `node_modules` rompía el arranque en Windows, porque `@tailwindcss/vite` resuelve los imports de CSS con `enhanced-resolve` sin la condición `style` y `shadcn-vue` solo exporta su CSS con esa condición. `shadcn-vue` queda fijado a `2.9.0` en `devDependencies` (ya no hace falta en el runtime de la app).
 - 2026-11-19 — Los errores de compilación de TIA se registran en nivel `error` y llevan en `detalle` todos los mensajes de cada bloque: antes la consola web solo recibía un resumen en ámbar con el primer mensaje de cada bloque, y el resto se perdía en el DEBUG que el bus no publica.
 - 2026-11-19 — La consola web vuelve a tener colores: el verde, el ámbar y el rojo salían de un nivel `success` que el backend ya no publicaba.
 - 2026-11-19 — Los avisos del Excel maestro y el aviso de cancelación se pintan en ámbar en vez de en neutro.

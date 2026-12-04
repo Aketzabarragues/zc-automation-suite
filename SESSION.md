@@ -3,9 +3,15 @@
 ## Objetivo actual
 
 Fase **shadcn-vue puro** en la rama `feature/ui-shadcn-puro` (base: `main`
-`8a03217`, HEAD `9a79e1d`, 17 commits propios, sin merge ni push): la SPA usa
-los primitivos de shadcn-vue tal cual los genera el CLI, con el tema neutro
-por defecto. Los tokens de marca llegan en la fase siguiente.
+`8a03217`, 20 commits propios, sin merge ni push; los tres ultimos son
+`764c624` vendorizacion del CSS de los paquetes, `9661cd3` guard de
+imports de CSS y este commit de documentacion): la SPA usa los primitivos de
+shadcn-vue tal cual los genera el CLI, con el tema neutro por defecto. Los tokens de marca llegan en la fase siguiente. El CSS
+de los paquetes (`shadcn-vue`, `tw-animate-css`) esta vendorizado en
+`frontend/src/assets/` (los `@import` desde `node_modules` rompian el
+arranque en Windows), `shadcn-vue` esta fijado a `2.9.0` en
+`devDependencies` y el guard `imports_guard.spec.js` impide que un `@import`
+de CSS vuelva a apuntar a un paquete de node_modules.
 
 ## Cambios realizados (resumen por commits)
 
@@ -30,6 +36,14 @@ por defecto. Los tokens de marca llegan en la fase siguiente.
 - `afd3ca8` los dos guards de `src/__tests__/`: controles nativos y medidas
   en `px`.
 - `9a79e1d` limpieza del import muerto de `CardContent`.
+- `764c624` el CSS de `shadcn-vue` y `tw-animate-css` se vendoriza en
+  `frontend/src/assets/` (copia byte a byte con cabecera de origen y comando
+  de regeneracion) y `style.css` lo referencia por ruta local; `shadcn-vue`
+  pasa a `devDependencies` fijado a `2.9.0` (solo CLI y regeneracion del
+  CSS).
+- `9661cd3` guard `imports_guard.spec.js`: ningun `@import` de CSS de
+  `src/` puede apuntar a un paquete de node_modules (solo `tailwindcss`);
+  los CSS de paquete se vendorizan en `src/assets/`.
 
 Documentacion: `docs/componentes-ui.md` (uso, tablas, prohibido,
 excepciones, guards, diferencias de reka-ui) y `docs/CAMBIOS_VISUALES.md`
@@ -65,6 +79,9 @@ anomalias).
 
 ## Pendientes / siguiente paso inmediato
 
+- **Comprobacion del arranque en Windows**: el operario verifica que la app
+  arranca con el CSS vendorizado (el fallo era
+  `Can't resolve 'shadcn-vue/tailwind.css'`).
 - **Fase de tokens de marca**: los colores de dominio de
   `docs/CAMBIOS_VISUALES.md` (seccion "Pendiente de tokens") se sustituyen
   por tokens semanticos de la marca; ahi se resuelve tambien la etiqueta

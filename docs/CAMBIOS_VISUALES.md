@@ -15,6 +15,9 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 - Botones, inputs y tablas usan los tamanos y radios de los primitivos:
   nada de alturas forzadas ni de `font-*` sobre controles.
 - El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
+- La barra de scroll del sidebar deja de ser la del navegador: la aplica la
+  clase `no-scrollbar` del primitivo
+  (`frontend/src/components/ui/sidebar/SidebarContent.vue`).
 - La pantalla de inicio deja de ser navy.
 - El banner de config pasa a `bg-destructive` solido
   (`BannerConfig.vue`).
