@@ -15,7 +15,6 @@ export { default as SidebarMenuAction } from "./SidebarMenuAction.vue";
 export { default as SidebarMenuBadge } from "./SidebarMenuBadge.vue";
 export { default as SidebarMenuButton } from "./SidebarMenuButton.vue";
 export { default as SidebarMenuItem } from "./SidebarMenuItem.vue";
-export { default as SidebarMenuSkeleton } from "./SidebarMenuSkeleton.vue";
 export { default as SidebarMenuSub } from "./SidebarMenuSub.vue";
 export { default as SidebarMenuSubButton } from "./SidebarMenuSubButton.vue";
 export { default as SidebarMenuSubItem } from "./SidebarMenuSubItem.vue";
