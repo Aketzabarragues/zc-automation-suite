@@ -37,7 +37,7 @@ export const PROC_STATUS = Object.freeze({
   agregar: { label: "➕ AGREGAR", clase: "text-green-600 font-semibold" },
   renombrar: { label: "✏️ RENOMBRAR", clase: "text-amber-600 font-semibold" },
   eliminar: { label: "🗑️ ELIMINAR", clase: "text-red-700 font-semibold" },
-  sin_cambios: { label: "✓ OK", clase: "text-ink-muted italic" },
+  sin_cambios: { label: "✓ OK", clase: "text-muted-foreground italic" },
 });
 
 /** Los arrays del proceso, en el orden de las pestanas. */

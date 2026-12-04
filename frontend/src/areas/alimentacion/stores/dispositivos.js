@@ -30,10 +30,10 @@ export const RUTA_CATALOGO = "/api/v1/catalogo";
 
 /** Los estados del diff y como se pintan. */
 export const DISP_STATUS = Object.freeze({
-  agregar: { label: "➕ AGREGAR", clase: "text-accent font-semibold" },
+  agregar: { label: "➕ AGREGAR", clase: "text-primary font-semibold" },
   renombrar: { label: "✏️ RENOMBRAR", clase: "text-amber-700 font-semibold" },
   eliminar: { label: "🗑️ ELIMINAR", clase: "text-red-700 font-semibold" },
-  sin_cambios: { label: "✓ OK", clase: "text-ink-muted" },
+  sin_cambios: { label: "✓ OK", clase: "text-muted-foreground" },
 });
 
 export const useDispositivosStore = defineStore("dispositivos", {
