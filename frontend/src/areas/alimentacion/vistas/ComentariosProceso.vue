@@ -438,7 +438,7 @@ function claseDeTransaccion(estado) {
       </div>
 
       <!-- ── la tabla del diff ──────────────────────────────────────── -->
-      <div class="flex-1 min-h-[14rem] bg-card border border-border rounded overflow-auto mt-2">
+      <div class="flex-1 min-h-56 bg-card border border-border rounded overflow-auto mt-2">
         <Table data-testid="procesos-tabla">
           <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
             <TableRow>

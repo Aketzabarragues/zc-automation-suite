@@ -375,7 +375,7 @@ onMounted(() => {
 
     <!-- ── la tabla comparativa DATO / PLANTILLA / PROCESO NUEVO ───── -->
     <div
-      class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded"
+      class="flex-1 min-h-56 overflow-auto bg-card border border-border rounded"
       data-testid="crear-tabla-nmax"
     >
       <Table>
@@ -481,7 +481,7 @@ onMounted(() => {
         <h3 class="text-sm font-semibold text-foreground mb-2">
           Bloques a generar ({{ crear.bloquesPrevistos.length }})
         </h3>
-        <div class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded">
+        <div class="flex-1 min-h-56 overflow-auto bg-card border border-border rounded">
           <Table>
             <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
               <TableRow>
@@ -525,7 +525,7 @@ onMounted(() => {
               crear.dependenciasFaltantes.length
           }})
         </h3>
-        <div class="flex-1 min-h-[14rem] overflow-auto bg-card border border-border rounded">
+        <div class="flex-1 min-h-56 overflow-auto bg-card border border-border rounded">
           <Table>
             <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
               <TableRow>

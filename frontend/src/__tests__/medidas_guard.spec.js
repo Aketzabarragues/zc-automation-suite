@@ -1,12 +1,27 @@
 /**
- * Guard: medidas arbitrarias en px en vistas y componentes propios
- * (todo `src/` excepto `src/components/ui/` y los tests).
+ * Guard: medidas arbitrarias en vistas y componentes propios (todo `src/`
+ * excepto `src/components/ui/` y los tests).
  *
- * Busca clases utilitarias con valor arbitrario en px, por ejemplo un alto
- * o una fuente con valor en `px` dentro de corchetes. El px arbitrario no
- * escala con los tokens del tema: se usan las escalas de Tailwind (p-2,
- * w-64, text-xs) o unidades relativas (`rem`, `%`, `vh`); un minimo de alto
- * en `rem` dentro de corchetes no es un fallo.
+ * Prohibe dos cosas, porque ninguna escala con los tokens del tema:
+ *
+ * - una clase utilitaria con valor arbitrario con unidad: cualquier `[..]`
+ *   con un numero y una unidad (`px`, `rem`, `em`, `vh`, `vw`, `ch`, `%`,
+ *   `pt`) dentro de un atributo `class`/`:class`, por ejemplo `text-[10px]`
+ *   o `min-h-[14rem]`. Se usan las escalas de Tailwind (`p-2`, `w-64`,
+ *   `text-xs`, `min-h-56`).
+ * - un `style` inline con valores en pixeles (`prop: "Npx"` en un objeto
+ *   `:style`): la medida vive en el codigo, fuera de los tokens.
+ *
+ * Los valores arbitrarios sin unidad (`data-[state=on]`,
+ * `group-data-[collapsible=icon]`) no son medidas: no fallan.
+ *
+ * La unica excepcion es el chip de tipo de bloque de
+ * `nucleo/vistas/EditorBloques.vue` (la funcion `estiloTipo` y su `style`
+ * inline en pixeles): es el color de dominio del tipo de bloque, con los
+ * valores en pixeles que usa TIA Portal, pendiente de tokens. La excepcion
+ * se identifica por un marcador estable (fichero + fragmento unico de
+ * codigo, nunca un numero de linea); si apunta a algo que ya no existe, el
+ * guard falla.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -19,8 +34,25 @@ const RAIZ_SRC = fileURLToPath(import.meta.url).replace(
   "",
 );
 
-/** Prefijos de utilidad vigilados, seguidos de `[NUMpx]`. */
-const MEDIDA_PX = /\b(?:min-w|min-h|max-w|h|w|text|p|m|gap|top|left)-\[\d+px\]/;
+/** Excepciones de medidas arbitrarias: marcador estable + motivo. */
+const EXCEPCIONES = [
+  {
+    fichero: join("nucleo", "vistas", "EditorBloques.vue"),
+    marcador: "COLORES_TIPO",
+    motivo:
+      "chip de tipo de bloque (estiloTipo): color de dominio del tipo, con los " +
+      "valores en pixeles de TIA Portal, pendiente de tokens",
+  },
+];
+
+/** Un atributo `class`/`:class` (comillas dobles o simples, multi-linea). */
+const ATRIBUTO_CLASE = /(?::?class)\s*=\s*("[^"]*"|'[^']*')/g;
+
+/** Una unidad de medida al final de un valor arbitrario. */
+const UNIDAD = /\[[^\]]*\d(?:px|rem|em|vh|vw|ch|pt)\]|\d%]/;
+
+/** Un valor de `style` inline en pixeles: `prop: "Npx"`. */
+const STYLE_PX = /["'][A-Za-z-]+["']\s*:\s*["'][^"']*\dpx["']/g;
 
 /** Todos los .vue bajo src/ (recursivo). */
 function ficherosVue(dir = RAIZ_SRC) {
@@ -33,23 +65,57 @@ function ficherosVue(dir = RAIZ_SRC) {
   return salida;
 }
 
-describe("guard de medidas arbitrarias en px fuera de src/components/ui/", () => {
-  it("no deja medidas en px arbitrarias en vistas y componentes propios", () => {
+/** La linea (1-based) donde empieza un offset dentro de `fuente`. */
+function lineaDe(fuente, offset) {
+  return fuente.slice(0, offset).split("\n").length;
+}
+
+/**
+ * Las medidas de un fichero: `null` si no hay, la lista de fallos si los
+ * hay, o un fallo unico si el fichero es la excepcion y esta obsoleta.
+ */
+function medir(rutaRel, fuente) {
+  const excepcion = EXCEPCIONES.find((e) => e.fichero === rutaRel);
+  if (excepcion) {
+    if (!fuente.includes(excepcion.marcador)) {
+      return [
+        `excepcion obsoleta en ${rutaRel} (marcador ${excepcion.marcador}): ` +
+          "el fragmento ya no existe; borrarla del guard",
+      ];
+    }
+    return null;
+  }
+  const problemas = [];
+  for (const m of fuente.matchAll(ATRIBUTO_CLASE)) {
+    if (UNIDAD.test(m[1])) {
+      problemas.push(
+        `${rutaRel}:${lineaDe(fuente, m.index)}: clase con medida arbitraria con unidad`,
+      );
+    }
+  }
+  for (const m of fuente.matchAll(STYLE_PX)) {
+    problemas.push(
+      `${rutaRel}:${lineaDe(fuente, m.index)}: style inline con valores en pixeles`,
+    );
+  }
+  return problemas.length ? problemas : null;
+}
+
+describe("guard de medidas arbitrarias fuera de src/components/ui/", () => {
+  it("no deja clases con [..] y unidad ni style inline en px fuera de la excepcion", () => {
     const problemas = [];
     for (const ruta of ficherosVue()) {
       const rel = relative(RAIZ_SRC, ruta).split(sep).join("/");
       if (rel.startsWith("components/ui/") || rel.includes("__tests__/")) continue;
-      const lineas = readFileSync(ruta, "utf8").split("\n");
-      lineas.forEach((linea, i) => {
-        if (MEDIDA_PX.test(linea)) {
-          problemas.push(`${rel}:${i + 1}: ${MEDIDA_PX.exec(linea)[0]} (medida arbitraria en px)`);
-        }
-      });
+      const fuente = readFileSync(ruta, "utf8");
+      const medidas = medir(rel, fuente);
+      if (medidas) problemas.push(...medidas);
     }
     expect(problemas).toEqual([]);
   });
 });
 
 // Ejemplo que este guard detectaria (no esta en ningun fichero de src/):
-// un div con la clase de fuente arbitraria de diez pixeles (text- con
-// corchetes y valor en px). Fallo: `.../X.vue:NN: <clase> (medida arbitraria en px)`
+// un div con una clase de fuente arbitraria en pixeles (text- con corchetes
+// y valor en px) o una altura minima arbitraria en rem (min-h-[14rem]).
+// Fallo: `.../X.vue:NN: clase con medida arbitraria con unidad`
