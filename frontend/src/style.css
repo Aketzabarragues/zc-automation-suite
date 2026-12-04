@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn-vue/tailwind.css";
+@import "./assets/tw-animate.css";
+@import "./assets/shadcn-vue.css";
 
 @custom-variant dark (&:is(.dark *));
 
