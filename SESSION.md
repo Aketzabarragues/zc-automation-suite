@@ -42,7 +42,7 @@ Verificacion ejecutada: `npm test` (23 ficheros / 267 tests) OK,
 
 ## Pendientes / siguiente paso inmediato
 
-- **Sin verificacion en navegador**: solo jsdom + build. El scroll del
-  `<ol>` con muchos pasos y el ocultado al colapsar no se han medido en
-  pantalla. Si se pide: modo demo + Playwright
-  (`docs/comparar-frontend.md`).
+- El operario confirmo visualmente el layout del pie del sidebar: el
+  faceplate queda pegado al borde inferior, con su linea arriba, la linea
+  del footer debajo y el boton de volver al final. Nada abierto en el
+  shell.

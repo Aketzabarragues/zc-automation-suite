@@ -6,6 +6,8 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Changed
 
+- 2026-12-09 — El faceplate de progreso vive al pie del sidebar: `ShellSidebar.vue` lo monta como hermano del `SidebarFooter`, justo encima y pegado al borde inferior: su `border-t` cierra el contenido por arriba y el `border-t` del footer, debajo, delimita el botón de volver al inicio (el `p-2` del footer queda solo alrededor del botón). Se oculta al colapsar el sidebar a icono.
+
 - 2026-12-04 — El selector de ficheros de `DefinicionProgramacion.vue` pasa del `<input type="file">` nativo al primitivo `Input` (`type` y `accept` caen al input nativo por fall-through; el nodo nativo se alcanza en `ref.$el` para `.files`, `.value` y `.click()`). No queda ningún control nativo en `src/` fuera de `src/components/ui/`: el guard de controles queda sin excepciones (`EXCEPCIONES_INPUT = []`) y el spec de `definicion_programacion` sigue funcionando sin cambios, porque el `data-testid` sigue cayendo al input nativo.
 
 - 2026-12-04 — Las 11 tablas de las vistas pasan al primitivo `Table` de shadcn-vue (con `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell`, `TableEmpty` dentro del `div.overflow-auto` de la vista); el wrapper del primitivo pierde la `overflow-x-auto` que anade el CLI (queda `class="relative w-full"`): con ella el scroll horizontal vivía en el `div` y rompía el `thead sticky`, y sin ella lo resuelve el `overflow-auto` de la vista. El guard de controles ya no conoce la excepcion del `<table>` desnudo: cualquier `<table>` nativo en una vista es un fallo.
@@ -40,6 +42,8 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 - 2026-11-17 — Documentación de reescritura actualizada: forma real de `compilacion` y lista de textos nuevos deliberados.
 
 ### Fixed
+
+- 2026-12-09 — El icono del título del faceplate solo gira en curso: `FaceplateProgreso.vue` aplicaba `animate-spin` si `iconoTitulo` era truthy y el computed devuelve glifo (✗/✓/↻) en los tres modos, así que el check de "Completado" y la ✗ de error giraban. La condición es ahora `modo === 'running'`.
 
 - 2026-12-04 — El CSS de `shadcn-vue` y `tw-animate-css` se vendoriza en `frontend/src/assets/` (`shadcn-vue.css`, `tw-animate.css`): el `@import` desde `node_modules` rompía el arranque en Windows, porque `@tailwindcss/vite` resuelve los imports de CSS con `enhanced-resolve` sin la condición `style` y `shadcn-vue` solo exporta su CSS con esa condición. `shadcn-vue` queda fijado a `2.9.0` en `devDependencies` (ya no hace falta en el runtime de la app).
 - 2026-11-19 — Los errores de compilación de TIA se registran en nivel `error` y llevan en `detalle` todos los mensajes de cada bloque: antes la consola web solo recibía un resumen en ámbar con el primer mensaje de cada bloque, y el resto se perdía en el DEBUG que el bus no publica.
