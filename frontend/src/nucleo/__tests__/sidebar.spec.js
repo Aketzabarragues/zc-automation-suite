@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import ShellSidebar from "../componentes/ShellSidebar.vue";
 import { useAreasStore } from "../stores/areas.js";
+import { useTrabajosStore } from "../stores/trabajos.js";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
 /**
@@ -74,5 +75,32 @@ describe("ShellSidebar", () => {
 
     await wrapper.find('[data-area-key="proc"]').trigger("click");
     expect(areas.vista).toBe("proc");
+  });
+
+  it("el faceplate vive en el pie, encima del boton de volver", () => {
+    useTrabajosStore().aplicar({
+      type: "progress",
+      active: true,
+      operation: "sincronizar",
+      label: "Sincronizar dispositivos",
+      current: 1,
+      total: 2,
+      percent: 50,
+      stages: [{ id: "a", label: "Paso", status: "running", detail: null }],
+      started_at: null,
+      finished_at: null,
+      error: null,
+    });
+    const wrapper = montar(pinia);
+
+    const faceplate = wrapper.find('[data-testid="faceplate-progreso"]');
+    expect(faceplate.exists()).toBe(true);
+    // Mismo contenedor (SidebarFooter) y delante del boton de volver.
+    expect(faceplate.element.parentElement).toBe(
+      wrapper.find('[data-testid="sidebar-volver"]').element.parentElement,
+    );
+    expect(
+      wrapper.find('[data-testid="sidebar-volver"]').element.previousElementSibling,
+    ).toBe(faceplate.element);
   });
 });

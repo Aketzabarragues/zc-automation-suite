@@ -3,8 +3,9 @@
  * Barra lateral del shell.
  *
  * Sidebar de shadcn-vue puro, colapsable a icono: cabecera del area, vistas
- * del shell (PLC y editor de bloques), menu del area y boton de volver al
- * inicio. El faceplate de progreso vive fuera del sidebar, en el inset.
+ * del shell (PLC y editor de bloques), menu del area, faceplate de progreso
+ * y boton de volver al inicio. Al colapsar a icono el faceplate se oculta
+ * (no cabe en la rail de 3rem).
  */
 import { computed } from "vue";
 import { CpuIcon, FolderIcon, WrenchIcon, ArrowLeftIcon } from "lucide-vue-next";
@@ -22,6 +23,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import FaceplateProgreso from "./FaceplateProgreso.vue";
 import { useAreasStore, VISTAS_SHELL } from "../stores/areas.js";
 
 const areas = useAreasStore();
@@ -104,6 +106,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "—"));
     </SidebarContent>
 
     <SidebarFooter class="border-t border-sidebar-border">
+      <FaceplateProgreso />
       <Button
         variant="outline"
         class="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"

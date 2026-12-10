@@ -3,8 +3,7 @@
  * Shell de la SPA.
  *
  * Dos niveles: la pantalla de inicio (selector de area) y el interior del
- * area (barra lateral, barra superior, faceplate de progreso, contenido y
- * consola).
+ * area (barra lateral, barra superior, contenido y consola).
  *
  * Al cargar, la SPA se hidrata con el estado de la sesion del backend: lo
  * que hay en el servidor (TIA, PLCs, PLC seleccionado y su escaneo, Excel).
@@ -20,7 +19,6 @@ import { computed, onMounted } from "vue";
 import BannerConfig from "./nucleo/componentes/BannerConfig.vue";
 import Bienvenida from "./nucleo/componentes/Bienvenida.vue";
 import ConsolaLogs from "./nucleo/componentes/ConsolaLogs.vue";
-import FaceplateProgreso from "./nucleo/componentes/FaceplateProgreso.vue";
 import ShellSidebar from "./nucleo/componentes/ShellSidebar.vue";
 import ShellTopbar from "./nucleo/componentes/ShellTopbar.vue";
 import EditorBloques from "./nucleo/vistas/EditorBloques.vue";
@@ -59,7 +57,6 @@ onMounted(() => {
 
           <SidebarInset class="flex min-w-0 flex-1 flex-col overflow-hidden">
             <ShellTopbar />
-            <FaceplateProgreso />
 
             <main class="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
               <VistaPlc v-if="areas.vista === 'plc'" />
