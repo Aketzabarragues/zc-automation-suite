@@ -20,6 +20,10 @@ existe: JavaScript (`"typescript": false`), Tailwind v4 (config vacia, CSS en
 `src/style.css`), `baseColor: "neutral"`, alias `@/components/ui` y `cn` en
 `@/lib/utils`.
 
+`cn` sale de `frontend/src/lib/utils.js` (clsx + tailwind-merge) y es lo que
+usan **todos** los primitivos: es lo que hace que el `class` que se pasa por
+prop pise las clases del primitivo. No se usa ningun otro helper de clases.
+
 Si el CLI no tiene red y no puede descargar el primitivo, **no se escriben
 componentes a mano**: se para la tarea y se avisa. Un primitivo a mano no es
 el mismo que el del CLI y rompe la regla de que `frontend/src/components/ui/**`

@@ -28,35 +28,24 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   `border-t` del footer, pegado debajo, delimita el boton de volver al
   inicio. Al colapsar el sidebar a icono se oculta: no cabe en la rail de
   3rem.
-- El shell toma la retícula de la propuesta de rediseño
-  (`docs/referencia_ui/propuesta_rediseño.html`):
+- El shell toma la composicion de shadcn-vue por defecto:
   - La cabecera del sidebar es de marca (logo "ZC", "Zeus Control" y
     "Automatización TIA Portal"), no del area: el area activa vive en las
     migas del topbar. El logo es un `div` con "ZC", no el asset
     `logo-zeus-control.png` (que es el logo de la empresa, con "Ingenieros"),
-    para que no quede una imagen con texto a media resolución.
-  - La cabecera del sidebar y el topbar miden `h-14`: sus bordes inferiores
-    quedan a la misma altura y la línea cruza el shell sin escalones.
-  - El topbar es `h-14` fijo (sin `flex-wrap`), `bg-card` y `px-5`; sus
-    migas van en caso normal (`text-sm`) en vez de mayúsculas con tracking.
+    para que no quede una imagen con texto a media resolución. El layout lo
+    impone el `SidebarHeader` del primitivo: la cabecera no lleva alto ni
+    borde propios.
+  - Los grupos del menu llevan `SidebarGroupContent`, como en la
+    composicion oficial, y sus etiquetas son las del primitivo
+    (`SidebarGroupLabel`), sin tocar.
+  - Los items del menu se pintan con iconos lucide (el emoji del menu queda
+    como dato del area, pero el shell lo traduce a lucide).
+  - El topbar es `h-14` fijo (sin `flex-wrap`) con las migas en caso normal
+    (`text-sm`), que es lo que trae el primitivo `Breadcrumb`.
   - La pastilla del PLC es `rounded-full` con icono `CpuIcon`.
-  - Las etiquetas de los grupos del menu (`PLC` y el nombre del area) van en
-    `text-xs font-medium uppercase tracking-tight`; la de "Navegación" se
-    sustituye por el nombre del area.
-  - Los items del menu del area se pintan con iconos lucide (el emoji del
-    menu queda como dato del area, pero el shell lo traduce a lucide).
-  - El sidebar mide 15rem (240px), antes 16rem: cambio en
-    `ui/sidebar/utils.js`, no en el primitivo.
-  - Los textos del shell van un escalon por debajo de la escala de shadcn
-    (items y migas en `text-xs`, 12px, en vez del `text-sm` del primitivo)
-    para acercarse a la maqueta, que usa 13px: no hay medidas arbitrarias ni
-    tokens nuevos, solo clases de la escala.
-  - Los fondos pasan a los de la maqueta: `--background` es gris (0.985) y
-    `--card` blanco, el orden que ya tenian en el modo oscuro. El sidebar
-    lleva `bg-card` (como el topbar) y las superficies que eran
-    `bg-background` pasan a `bg-card`: el icono del area en `Inicio.vue` y
-    la caja de la tabla en `DefinicionProgramacion.vue`. La raiz de la app y
-    el `SidebarInset` se quedan con `bg-background`.
+  - Los tokens son los de fabrica: `--background` blanco, `--card` blanco y
+    `--sidebar` gris (0.985), el color que define el propio shadcn-vue.
 
 ## Comportamiento respecto a `main`
 
@@ -84,6 +73,11 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   `docs/componentes-ui.md`.
 - `sidebar/index.js`: se ha quitado la export de `SidebarMenuSkeleton` (el
   fichero tambien: no lo usaba nadie).
+- `cn`: los primitivos usaban el paquete npm `cn` en vez del helper del
+  CLI. Ahora todos importan `cn` de `@/lib/utils` (clsx + tailwind-merge),
+  que es lo que genera el CLI, y el paquete `cn` se ha desinstalado. Con el
+  paquete npm, el `class` que se pasa por prop no pisaba de forma fiable las
+  clases del primitivo.
 - El resto, `frontend/src/components/ui/**`, esta tal cual lo genero el CLI.
 
 ## Pendiente de tokens
