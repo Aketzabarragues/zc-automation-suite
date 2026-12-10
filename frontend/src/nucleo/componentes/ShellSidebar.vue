@@ -4,8 +4,10 @@
  *
  * Sidebar de shadcn-vue puro, colapsable a icono: cabecera del area, vistas
  * del shell (PLC y editor de bloques), menu del area, faceplate de progreso
- * y boton de volver al inicio. Al colapsar a icono el faceplate se oculta
- * (no cabe en la rail de 3rem).
+ * y boton de volver al inicio. El faceplate va como hermano del footer,
+ * pegado al borde inferior: su linea de arriba cierra el faceplate y la del
+ * footer, debajo, el boton de volver. Al colapsar a icono el faceplate se
+ * oculta (no cabe en la rail de 3rem).
  */
 import { computed } from "vue";
 import { CpuIcon, FolderIcon, WrenchIcon, ArrowLeftIcon } from "lucide-vue-next";
@@ -105,8 +107,12 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "—"));
       </div>
     </SidebarContent>
 
+    <!-- El faceplate va fuera del footer: asi su border-t queda arriba del
+         contenido y el border-t del footer, pegado debajo, delimita el boton
+         de volver. -->
+    <FaceplateProgreso />
+
     <SidebarFooter class="border-t border-sidebar-border">
-      <FaceplateProgreso />
       <Button
         variant="outline"
         class="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"

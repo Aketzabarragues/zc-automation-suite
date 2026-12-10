@@ -77,7 +77,7 @@ describe("ShellSidebar", () => {
     expect(areas.vista).toBe("proc");
   });
 
-  it("el faceplate vive en el pie, encima del boton de volver", () => {
+  it("el faceplate va pegado encima del pie, fuera del contenedor del boton de volver", () => {
     useTrabajosStore().aplicar({
       type: "progress",
       active: true,
@@ -95,12 +95,11 @@ describe("ShellSidebar", () => {
 
     const faceplate = wrapper.find('[data-testid="faceplate-progreso"]');
     expect(faceplate.exists()).toBe(true);
-    // Mismo contenedor (SidebarFooter) y delante del boton de volver.
-    expect(faceplate.element.parentElement).toBe(
-      wrapper.find('[data-testid="sidebar-volver"]').element.parentElement,
-    );
-    expect(
-      wrapper.find('[data-testid="sidebar-volver"]').element.previousElementSibling,
-    ).toBe(faceplate.element);
+    // Fuera del footer (no comparte padre con el boton de volver) y
+    // inmediatamente antes del footer, para que las dos lineas queden
+    // pegadas: la del faceplate arriba y la del footer debajo.
+    const boton = wrapper.find('[data-testid="sidebar-volver"]');
+    expect(faceplate.element.parentElement).not.toBe(boton.element.parentElement);
+    expect(boton.element.parentElement.previousElementSibling).toBe(faceplate.element);
   });
 });

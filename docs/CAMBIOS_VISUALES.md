@@ -22,10 +22,12 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 - La pantalla de inicio deja de ser navy.
 - El banner de config pasa a `bg-destructive` solido
   (`BannerConfig.vue`).
-- El faceplate de progreso sale del inset y vive en el pie del sidebar
-  (`ShellSidebar.vue` lo monta dentro del `SidebarFooter`, sobre el boton
-  de volver al inicio). Al colapsar el sidebar a icono se oculta: no cabe
-  en la rail de 3rem.
+- El faceplate de progreso sale del inset y vive al pie del sidebar, pegado
+  al borde inferior (`ShellSidebar.vue` lo monta como hermano del
+  `SidebarFooter`, justo encima): su `border-t` va arriba del contenido y el
+  `border-t` del footer, pegado debajo, delimita el boton de volver al
+  inicio. Al colapsar el sidebar a icono se oculta: no cabe en la rail de
+  3rem.
 
 ## Comportamiento respecto a `main`
 
@@ -169,9 +171,9 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
 - L25 `text-green-500`: icono del paso `done` (token del proyecto en
   `style.css`, ver la excepcion (d) de `docs/componentes-ui.md`).
 
-El faceplate vive al pie del sidebar, con sus tokens (`bg-sidebar`,
-`border-sidebar-border`, `text-sidebar-foreground`) y sin barra propia: usa
-el primitivo `Progress`.
+El faceplate vive al pie del sidebar, como hermano del `SidebarFooter` y
+justo encima de el, con sus tokens (`bg-sidebar`, `border-sidebar-border`,
+`text-sidebar-foreground`) y sin barra propia: usa el primitivo `Progress`.
 
 ### `frontend/src/nucleo/componentes/ConsolaLogs.vue`
 
