@@ -46,8 +46,11 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   - La pastilla del PLC es `rounded-full` con icono `CpuIcon`.
   - Los tokens son los de fabrica: `--background` blanco, `--card` blanco y
     `--sidebar` gris (0.985), el color que define el propio shadcn-vue. El
-    preset de la web de shadcn (azul, `--radius: 0`) se aplico tal cual: los
-    botones y el select Primary pasan a azul y todos los radios a 0.
+    preset de la web de shadcn (azul: primary, sidebar-primary, secondary y
+    charts con su tinte) se aplico tal cual. El radio es el del CLI de
+    shadcn-vue (`--radius: 0.625rem`): la escala `--radius-sm`..`--radius-4xl`
+    la genera el CLI sobre ese token, de modo que todo el radio de la app
+    sale de una sola linea.
 
 ## Comportamiento respecto a `main`
 
