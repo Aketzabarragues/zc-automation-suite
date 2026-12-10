@@ -1,8 +1,16 @@
-# Referencia de la interfaz original (rama `main`)
+# Referencia de la interfaz
 
-Capturas y especificación de cada pantalla de la app original, para replicarlas en
-`rewrite/arquitectura-simple`. El objetivo es que el operario vea **las mismas pantallas, con el
-mismo flujo y el mismo aspecto**. Lo que cambia es solo lo de debajo (endpoints, jobs, stores).
+Dos referencias:
+
+1. **La interfaz original** (rama `main`): capturas y especificación de cada pantalla de la app
+   original, para replicarlas en la reescritura. El objetivo es que el operario vea **las mismas
+   pantallas, con el mismo flujo y el mismo aspecto**. Lo que cambia es solo lo de debajo
+   (endpoints, jobs, stores).
+2. **La propuesta de rediseño** (`propuesta_rediseño.html`): el shell y la vista de definición de
+   programación con la retícula que se quiere ahora (columna centrada, barras de altura fija,
+   etiquetas de grupo, iconos lucide). Es una maqueta estática con CSS propio, no código de
+   producción: lo que se toma de ella es la estructura y el ritmo, y cada pieza se implementa con
+   los primitivos de shadcn-vue que ya hay en `frontend/src/components/ui/`.
 
 ## Cómo se obtuvieron
 
@@ -50,6 +58,20 @@ De arriba abajo:
 5. **Botón `← Volver al inicio`** (pie): vuelve al selector de áreas (sección 2).
 
 Item activo: fondo blanco al 10 %, borde izquierdo azul claro (`#4d8fd1`), texto en negrita.
+
+#### En la reescritura (shadcn-vue)
+
+- La barra lateral es el `Sidebar` de shadcn-vue: 240 px (15rem), claro, colapsable a icono.
+- La cabecera es de **marca**: logo "ZC", "Zeus Control" y "Automatización TIA Portal", con
+  `h-14` y `border-b`; el área activa no sale aquí (vive en las migas del topbar).
+- El texto `PLC` se conserva como etiqueta del grupo del shell; la etiqueta del grupo del área es
+  el nombre del área (antes `NAVEGACIÓN`).
+- Los items del menú del área se pintan con iconos lucide; el emoji queda como dato del área.
+- El botón `← Volver al inicio` se conserva en el pie. El faceplate va justo encima, como hermano
+  del footer: su `border-t` cierra el contenido y el `border-t` del footer, debajo, delimita el
+  botón.
+- La retícula completa (barras de `h-14`, etiquetas en mayúsculas con tracking, `bg-card` en el
+  topbar) viene de `propuesta_rediseño.html`.
 
 ### Barra superior (blanca, 56 px)
 

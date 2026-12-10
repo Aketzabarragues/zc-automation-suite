@@ -28,6 +28,25 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   `border-t` del footer, pegado debajo, delimita el boton de volver al
   inicio. Al colapsar el sidebar a icono se oculta: no cabe en la rail de
   3rem.
+- El shell toma la retícula de la propuesta de rediseño
+  (`docs/referencia_ui/propuesta_rediseño.html`):
+  - La cabecera del sidebar es de marca (logo "ZC", "Zeus Control" y
+    "Automatización TIA Portal"), no del area: el area activa vive en las
+    migas del topbar. El logo es un `div` con "ZC", no el asset
+    `logo-zeus-control.png` (que es el logo de la empresa, con "Ingenieros"),
+    para que no quede una imagen con texto a media resolución.
+  - La cabecera del sidebar y el topbar miden `h-14`: sus bordes inferiores
+    quedan a la misma altura y la línea cruza el shell sin escalones.
+  - El topbar es `h-14` fijo (sin `flex-wrap`), `bg-card` y `px-5`; sus
+    migas van en caso normal (`text-sm`) en vez de mayúsculas con tracking.
+  - La pastilla del PLC es `rounded-full` con icono `CpuIcon`.
+  - Las etiquetas de los grupos del menu (`PLC` y el nombre del area) van en
+    `text-xs font-semibold uppercase tracking-widest`; la de "Navegación" se
+    sustituye por el nombre del area.
+  - Los items del menu del area se pintan con iconos lucide (el emoji del
+    menu queda como dato del area, pero el shell lo traduce a lucide).
+  - El sidebar mide 15rem (240px), antes 16rem: cambio en
+    `ui/sidebar/utils.js`, no en el primitivo.
 
 ## Comportamiento respecto a `main`
 

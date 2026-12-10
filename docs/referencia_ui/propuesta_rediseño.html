@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Definición programación · Zeus Control (propuesta de rediseño)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style type="text/tailwindcss">
+    @theme {
+      --color-border: var(--border);
+      --color-input: var(--input);
+      --color-ring: var(--ring);
+      --color-background: var(--background);
+      --color-foreground: var(--foreground);
+      --color-card: var(--card);
+      --color-card-foreground: var(--card-foreground);
+      --color-popover: var(--popover);
+      --color-popover-foreground: var(--popover-foreground);
+      --color-primary: var(--primary);
+      --color-primary-foreground: var(--primary-foreground);
+      --color-secondary: var(--secondary);
+      --color-secondary-foreground: var(--secondary-foreground);
+      --color-muted: var(--muted);
+      --color-muted-foreground: var(--muted-foreground);
+      --color-accent: var(--accent);
+      --color-accent-foreground: var(--accent-foreground);
+      --color-destructive: var(--destructive);
+      --color-destructive-foreground: var(--destructive-foreground);
+      --color-success: var(--success);
+      --color-success-foreground: var(--success-foreground);
+      --color-warning: var(--warning);
+      --color-warning-foreground: var(--warning-foreground);
+      --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+  </style>
+
+  <style>
+    /* ── Tokens estilo shadcn-vue (paleta zinc/slate neutra) ─────────────── */
+    :root {
+      --background: oklch(0.985 0 0);
+      --foreground: oklch(0.145 0 0);
+      --card: oklch(1 0 0);
+      --card-foreground: oklch(0.145 0 0);
+      --popover: oklch(1 0 0);
+      --popover-foreground: oklch(0.145 0 0);
+      --primary: oklch(0.205 0 0);
+      --primary-foreground: oklch(0.985 0 0);
+      --secondary: oklch(0.97 0 0);
+      --secondary-foreground: oklch(0.205 0 0);
+      --muted: oklch(0.97 0 0);
+      --muted-foreground: oklch(0.556 0 0);
+      --accent: oklch(0.97 0 0);
+      --accent-foreground: oklch(0.205 0 0);
+      --destructive: oklch(0.577 0.245 27.325);
+      --destructive-foreground: oklch(0.985 0 0);
+      --success: oklch(0.55 0.17 150);
+      --success-foreground: oklch(0.985 0 0);
+      --warning: oklch(0.60 0.13 55);
+      --warning-foreground: oklch(0.25 0.06 55);
+      --border: oklch(0.922 0 0);
+      --input: oklch(0.922 0 0);
+      --ring: oklch(0.708 0 0);
+      --radius: 0.5rem;
+    }
+    .dark {
+      --background: oklch(0.145 0 0);
+      --foreground: oklch(0.985 0 0);
+      --card: oklch(0.185 0 0);
+      --card-foreground: oklch(0.985 0 0);
+      --popover: oklch(0.205 0 0);
+      --popover-foreground: oklch(0.985 0 0);
+      --primary: oklch(0.922 0 0);
+      --primary-foreground: oklch(0.205 0 0);
+      --secondary: oklch(0.269 0 0);
+      --secondary-foreground: oklch(0.985 0 0);
+      --muted: oklch(0.24 0 0);
+      --muted-foreground: oklch(0.708 0 0);
+      --accent: oklch(0.269 0 0);
+      --accent-foreground: oklch(0.985 0 0);
+      --destructive: oklch(0.704 0.191 22.216);
+      --destructive-foreground: oklch(0.145 0 0);
+      --success: oklch(0.72 0.17 150);
+      --success-foreground: oklch(0.145 0 0);
+      --warning: oklch(0.78 0.13 65);
+      --warning-foreground: oklch(0.185 0 0);
+      --border: oklch(1 0 0 / 12%);
+      --input: oklch(1 0 0 / 16%);
+      --ring: oklch(0.556 0 0);
+    }
+
+    * { border-color: var(--border); }
+    html, body { height: 100%; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: var(--background);
+      color: var(--foreground);
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* ── Botones (alturas y variantes de shadcn-vue) ──────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      white-space: nowrap; font-size: 0.8125rem; font-weight: 500; line-height: 1;
+      border-radius: calc(var(--radius) * 0.8); border: 1px solid transparent;
+      cursor: pointer; transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s;
+      user-select: none;
+    }
+    .btn:disabled { pointer-events: none; opacity: .5; }
+    .btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+    .btn-sm { height: 2rem; padding: 0 0.75rem; }
+    .btn-md { height: 2.25rem; padding: 0 0.875rem; }
+    .btn-icon { width: 2rem; height: 2rem; padding: 0; }
+    .btn-primary { background: var(--primary); color: var(--primary-foreground); }
+    .btn-primary:hover { background: color-mix(in oklch, var(--primary) 88%, var(--foreground)); }
+    .btn-outline { border-color: var(--input); background: var(--card); color: var(--foreground); }
+    .btn-outline:hover { background: var(--accent); }
+    .btn-ghost { background: transparent; color: var(--foreground); }
+    .btn-ghost:hover { background: var(--accent); }
+    .btn-danger { background: var(--destructive); color: var(--destructive-foreground); }
+    .btn-danger:hover { background: color-mix(in oklch, var(--destructive) 88%, var(--foreground)); }
+
+    /* ── Badges (h-5 de shadcn-vue) ──────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem;
+      height: 1.25rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid transparent;
+      font-size: 0.6875rem; font-weight: 500; line-height: 1; white-space: nowrap;
+    }
+    .badge svg { width: 0.75rem; height: 0.75rem; }
+    .badge-muted { background: var(--secondary); color: var(--secondary-foreground); }
+    .badge-outline { border-color: var(--border); color: var(--foreground); }
+    .badge-destructive { background: color-mix(in oklch, var(--destructive) 10%, transparent); color: var(--destructive); }
+    .badge-success { background: color-mix(in oklch, var(--success) 12%, transparent); color: var(--success); }
+    .badge-warning { background: color-mix(in oklch, var(--warning) 14%, transparent); color: var(--warning-foreground); }
+
+    /* ── Tabs de nivel 1: underline, a lo shadcn line ────────────────────── */
+    .tab {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      height: 2.25rem; padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 500;
+      color: var(--muted-foreground); cursor: pointer; user-select: none;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      transition: color .15s, border-color .15s;
+    }
+    .tab svg { width: 0.9rem; height: 0.9rem; }
+    .tab:hover { color: var(--foreground); }
+    .tab[data-active] { color: var(--foreground); border-bottom-color: var(--foreground); }
+    .tab .cnt { font-size: 0.6875rem; font-weight: 500; color: var(--muted-foreground); }
+
+    /* ── Sub-pestañas (píldoras compactas, nivel 2) ──────────────────────── */
+    .subtab {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      height: 1.625rem; padding: 0 0.625rem; border-radius: 999px;
+      border: 1px solid transparent; background: transparent;
+      font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground);
+      cursor: pointer; user-select: none; white-space: nowrap;
+      transition: background-color .15s, color .15s, border-color .15s;
+    }
+    .subtab:hover { color: var(--foreground); }
+    .subtab[data-active] { background: var(--secondary); color: var(--foreground); border-color: var(--border); }
+    .subtab .cnt { font-size: 0.65625rem; font-weight: 600; opacity: .75; }
+    .subtab[data-zero] { color: color-mix(in oklch, var(--muted-foreground) 60%, transparent); }
+
+    /* ── Tabla densa técnica ──────────────────────────────────────────────── */
+    .grid-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; }
+    .grid-table thead th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--muted);
+      padding: 0.375rem 0.75rem; text-align: left;
+      font-size: 0.65625rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--muted-foreground);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .grid-table thead th.num, .grid-table td.num { text-align: right; }
+    .grid-table tbody td {
+      padding: 0.3125rem 0.75rem; border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+      white-space: nowrap; vertical-align: middle;
+    }
+    .grid-table tbody tr:last-child td { border-bottom: none; }
+    .grid-table tbody tr:hover td { background: var(--accent); }
+    .grid-table td.id { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.75rem; }
+    .grid-table td .dash { color: var(--muted-foreground); opacity: .55; }
+
+    /* ── Alertas ──────────────────────────────────────────────────────────── */
+    .alert { display: flex; align-items: flex-start; gap: 0.625rem; border: 1px solid; border-radius: var(--radius); padding: 0.625rem 0.75rem; font-size: 0.8125rem; }
+    .alert svg { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.0625rem; }
+    .alert-danger { border-color: color-mix(in oklch, var(--destructive) 35%, transparent); background: color-mix(in oklch, var(--destructive) 5%, var(--card)); color: var(--destructive); }
+    .alert-warning { border-color: color-mix(in oklch, var(--warning) 40%, transparent); background: color-mix(in oklch, var(--warning) 7%, var(--card)); color: var(--warning-foreground); }
+
+    /* ── Input ────────────────────────────────────────────────────────────── */
+    .input {
+      display: flex; align-items: center; gap: 0.5rem;
+      height: 2.25rem; padding: 0 0.625rem; border-radius: calc(var(--radius) * 0.8);
+      border: 1px solid var(--input); background: var(--card);
+      font-size: 0.8125rem; color: var(--foreground);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .input:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent); }
+    .input input { border: none; outline: none; background: transparent; width: 100%; font: inherit; color: inherit; }
+    .input input::placeholder { color: var(--muted-foreground); }
+    .input svg { width: 0.9rem; height: 0.9rem; color: var(--muted-foreground); flex-shrink: 0; }
+
+    /* ── Scrollbars finos para paneles de datos ───────────────────────────── */
+    .thin-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--ring); border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+    .thin-scroll::-webkit-scrollbar-thumb:hover { background: color-mix(in oklch, var(--ring) 80%, var(--foreground)); background-clip: content-box; border: 2px solid transparent; }
+    .thin-scroll { scrollbar-width: thin; scrollbar-color: var(--ring) transparent; }
+
+    @keyframes indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(280%); } }
+    .fade-up { animation: fade-up .18s ease-out; }
+    @keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+
+<body class="antialiased">
+<div id="app" class="flex h-svh overflow-hidden">
+
+  <!-- ═══════════════ Barra lateral (contexto del shell) ═══════════════ -->
+  <aside class="hidden lg:flex w-60 shrink-0 flex-col border-r border-border bg-card">
+    <div class="flex items-center gap-2.5 px-4 h-14 border-b border-border">
+      <div class="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground text-[11px] font-bold tracking-tight">ZC</div>
+      <div class="leading-tight">
+        <p class="text-[13px] font-semibold">Zeus Control</p>
+        <p class="text-[11px] text-muted-foreground">Automatización TIA Portal</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 thin-scroll">
+      <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Núcleo</p>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground">
+        <i data-lucide="cpu" class="size-4"></i> PLC
+      </a>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground">
+        <i data-lucide="code-2" class="size-4"></i> Editor de bloques
+      </a>
+
+      <p class="px-2 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Alimentación</p>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground">
+        <i data-lucide="layout-dashboard" class="size-4"></i> Inicio
+      </a>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium bg-accent text-foreground">
+        <i data-lucide="table-2" class="size-4"></i> Definición programación
+      </a>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground">
+        <i data-lucide="zap" class="size-4"></i> Dispositivos
+      </a>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground">
+        <i data-lucide="boxes" class="size-4"></i> Entidades
+      </a>
+      <a class="nav-item flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground">
+        <i data-lucide="cog" class="size-4"></i> Procesos
+      </a>
+    </nav>
+
+    <div class="border-t border-border p-3">
+      <div class="flex items-center gap-2 rounded-md bg-muted px-2.5 py-2 text-[11px] text-muted-foreground">
+        <i data-lucide="monitor-cog" class="size-3.5"></i>
+        <span class="truncate">TIA Portal · no conectado</span>
+        <span class="ml-auto inline-flex h-1.5 w-1.5 rounded-full bg-muted-foreground/60" title="Sin conexión con TIA"></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════ Columna principal ═══════════════ -->
+  <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+
+    <!-- Barra superior -->
+    <header class="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-5">
+      <nav class="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <span>Alimentación</span>
+        <i data-lucide="chevron-right" class="size-3.5 opacity-60"></i>
+        <span class="font-medium text-foreground">Definición programación</span>
+      </nav>
+      <span class="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+        <i data-lucide="cpu" class="size-3.5"></i> PLC: <b class="font-mono text-[11px] text-foreground">ZC_PLC_STD</b>
+      </span>
+      <button id="btnTema" class="btn btn-ghost btn-icon" title="Cambiar tema" type="button">
+        <i data-lucide="moon" class="size-4"></i>
+      </button>
+    </header>
+
+    <!-- Contenido: el único scroll de la página -->
+    <main class="flex-1 overflow-y-auto thin-scroll">
+      <div class="mx-auto flex max-w-[1400px] flex-col gap-4 px-6 py-5">
+
+        <!-- Cabecera de la vista + acción principal -->
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="text-lg font-semibold tracking-tight">Definición programación</h1>
+            <p class="mt-0.5 text-[13px] text-muted-foreground">
+              Consulta de solo lectura del Excel maestro: configuración, dispositivos, procesos y entidades.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="chipCargado" class="badge badge-success">
+              <i data-lucide="check-circle-2"></i> Cargado
+            </span>
+            <span id="chipArchivo" class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground">
+              <i data-lucide="file-spreadsheet" class="size-3.5"></i>
+              <span id="archivoNombre" class="font-mono text-[11px] text-foreground">maestro_alimentacion.xlsx</span>
+              <span id="archivoFecha">· 09:30</span>
+            </span>
+            <button id="btnExcel" class="btn btn-primary btn-md" type="button">
+              <i data-lucide="upload"></i> Elegir Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- Estado de carga en curso -->
+        <div id="avisoSubiendo" class="hidden">
+          <div class="alert" style="border-color: var(--border); background: var(--card); color: var(--foreground);">
+            <i data-lucide="loader-circle" class="animate-spin" style="color: var(--muted-foreground);"></i>
+            <div class="min-w-0">
+              <p class="font-medium">Parseando y volcando <span id="subiendoNombre" class="font-mono text-[12px]">…</span>…</p>
+              <p class="mt-0.5 text-xs text-muted-foreground">El parseo se ejecuta como trabajo en el backend. La vista se actualiza al terminar.</p>
+            </div>
+            <div class="ml-auto h-4 w-28 shrink-0 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+              <div class="barra-progreso h-full w-1/2 rounded-full bg-primary/70" style="animation: indeterminate 1.1s ease-in-out infinite;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error del parseo / lectura -->
+        <div id="avisoError" class="hidden">
+          <div class="alert alert-danger fade-up">
+            <i data-lucide="circle-alert"></i>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">No se pudo leer el Excel</p>
+              <p class="mt-0.5 text-xs opacity-90">Falta la hoja <span class="font-mono text-[11px]">DISP_ED</span> en el fichero, o la tabla <span class="font-mono text-[11px]">Tabla_Disp_ED</span> no tiene cabeceras reconocibles. Se ha conservado el Excel anterior.</p>
+            </div>
+            <button id="btnCerrarError" class="btn btn-ghost btn-icon shrink-0" style="height:1.5rem; width:1.5rem;" title="Cerrar el aviso" type="button">
+              <i data-lucide="x" class="size-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Avisos del parseo (dominios vacíos) -->
+        <div id="avisoAvisos" class="fade-up">
+          <div class="alert alert-warning">
+            <i data-lucide="triangle-alert"></i>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">1 aviso del parseo</p>
+              <ul class="mt-1 list-disc space-y-0.5 pl-4 text-xs opacity-90">
+                <li>No se encuentra la tabla <span class="font-mono text-[11px]">Tabla_Disp_TQ_AE</span> en la hoja <span class="font-mono text-[11px]">TQ_AE</span>: el dominio TQAE queda vacío.</li>
+              </ul>
+            </div>
+            <button id="btnCerrarAvisos" class="btn btn-ghost btn-icon shrink-0" style="height:1.5rem; width:1.5rem;" title="Cerrar los avisos" type="button">
+              <i data-lucide="x" class="size-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel de datos -->
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card">
+          <!-- Pestañas de dominio -->
+          <div id="pestanas" role="tablist" aria-label="Dominios del Excel" class="flex items-center gap-1 overflow-x-auto border-b border-border px-3 thin-scroll">
+            <button class="tab" role="tab" data-tab="configuracion" data-active type="button">
+              <i data-lucide="settings-2"></i> Configuración
+              <span class="cnt tnum">2</span>
+            </button>
+            <button class="tab" role="tab" data-tab="dispositivos" type="button">
+              <i data-lucide="circuit-board"></i> Dispositivos
+              <span class="cnt tnum" data-total-dispositivos>0</span>
+            </button>
+            <button class="tab" role="tab" data-tab="procesos" type="button">
+              <i data-lucide="file-cog"></i> Procesos
+              <span class="cnt tnum" data-total-procesos>0</span>
+            </button>
+            <button class="tab" role="tab" data-tab="entidades" type="button">
+              <i data-lucide="boxes"></i> Entidades
+              <span class="cnt tnum" data-total-entidades>0</span>
+            </button>
+            <span id="totalExcel" class="ml-auto hidden sm:inline-flex items-center gap-1.5 pr-1 text-[11px] text-muted-foreground tnum">
+              <i data-lucide="rows-3" class="size-3.5"></i> 0 filas
+            </span>
+          </div>
+
+          <!-- Sub-pestañas: tipo de dispositivo o subdominio de procesos -->
+          <div id="filaSubpestanas" class="flex items-center gap-1.5 overflow-x-auto border-b border-border/70 px-3 py-2 thin-scroll"></div>
+
+          <!-- Fila de herramientas de la tabla -->
+          <div class="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2">
+            <label class="input w-72" for="buscador">
+              <i data-lucide="search"></i>
+              <input id="buscador" type="search" placeholder="Filtrar filas (tag, descripción, proceso…)" autocomplete="off" spellcheck="false" />
+            </label>
+            <span id="contadorFilas" class="text-xs text-muted-foreground tnum">—</span>
+            <span class="ml-auto inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <i data-lucide="lock" class="size-3"></i> Solo lectura · cache del Excel
+            </span>
+          </div>
+
+          <!-- La tabla -->
+          <div id="tablaWrap" class="flex-1 min-h-0 overflow-auto thin-scroll bg-background" style="max-height: 64vh; min-height: 14rem;"></div>
+        </section>
+
+        <p class="text-[11px] text-muted-foreground">
+          Propuesta de rediseño · datos simulados coherentes con <span class="font-mono">DefinicionProgramacion.vue</span> · sin conexión a backend.
+        </p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Datos simulados: la misma forma que devuelve el volcado del Excel
+   ({columnas, etiquetas, filas}) por dominio, con las columnas reales de
+   areas/alimentacion/excel/tablas.py.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const ETIQUETAS_BASE = {
+  numero: "Numero",
+  plc_name: "PLC",
+  plc_tag: "PLC.Tag",
+  tag: "Tag",
+  descripcion: "Descripcion",
+  uid: "UID",
+  fat: "FAT",
+  e_byte: "E.Byte",
+  e_bit: "E.Bit",
+  s_byte: "S.Byte",
+  s_bit: "S.Bit",
+  rt_byte: "RT.Byte",
+  rt_bit: "RT.Bit",
+  gr_alarma: "Gr.Alarma",
+  cuadro: "Cuadro",
+  observaciones: "Observaciones",
+  unidades: "Unidades",
+  rii: "RII",
+  rsi: "RSI",
+  proceso: "Proceso",
+  codigo: "Codigo",
+  nombre: "Nombre",
+  preal: "PReal",
+  index_preal: "Index_Preal",
+  pint: "PInt",
+  alarmas: "Alarmas",
+  alm_hmi: "Alarmas_Hmi",
+  num_db: "Num.DB",
+  visibilidad: "Visibilidad",
+  txt_lista: "Txt.Lista",
+  pv: "PV",
+  disp_tipo: "Disp.Tipo",
+  disp_tag: "Disp.Tag",
+};
+
+function tabla(columnas, filas, etiquetas) {
+  return { columnas, filas, etiquetas: Object.assign({}, ETIQUETAS_BASE, etiquetas || {}) };
+}
+
+function filasED(n, plc) {
+  const desc = ["Bomba principal", "Bomba reserva", "Válvula de aislamiento", "Selector manual",
+    "Interruptor de posición", "Conmutador de mantenimiento", "Selector de caudal", "Enclavamiento seguridad"];
+  const obs = ["", "Prioridad alta", "", "", "", "Verificar FAT 3", "", "Revisar par de apriete"];
+  return Array.from({ length: n }, (_, i) => ({
+    numero: i + 1,
+    plc_name: plc,
+    plc_tag: `DI${i + 1}`,
+    tag: `V_ED_${String(i + 1).padStart(3, "0")}`,
+    descripcion: desc[i % desc.length],
+    uid: 101 + i,
+    fat: i % 3,
+    e_byte: Math.floor((i * 2) / 8),
+    e_bit: (i * 2) % 8,
+    gr_alarma: (i % 4) + 1,
+    cuadro: i % 2 === 0 ? "SI" : "",
+    observaciones: obs[i % obs.length],
+  }));
+}
+
+function filasEA(n, plc) {
+  const desc = ["Presión línea principal", "Presión reserva", "Presión compresor 1", "Presión compresor 2",
+    "Nivel tanque A", "Nivel tanque B", "Caudal línea norte", "Caudal línea sur",
+    "Caudal línea este", "Caudal línea oeste", "Presión red general", "Presión red zona 2"];
+  const unid = ["bar", "bar", "bar", "bar", "m", "m", "m³/h", "m³/h", "m³/h", "m³/h", "bar", "bar"];
+  const rii = [4, 1, 4, 1, 2, 2, 4, 4, 4, 4, 4, 1];
+  const rsi = [20, 5, 20, 5, 6, 6, 100, 100, 80, 80, 20, 5];
+  const obs = ["", "", "Calibrar RII/RSI", "", "Verificar RII/RSI", "", "", "", "", "", "Nueva toma", ""];
+  return Array.from({ length: n }, (_, i) => ({
+    numero: i + 1,
+    plc_name: plc,
+    plc_tag: `AI${i + 1}`,
+    tag: `V_EA_${String(i + 1).padStart(3, "0")}`,
+    descripcion: desc[i % desc.length],
+    uid: 201 + i,
+    fat: i % 3,
+    e_byte: 32 + i,
+    unidades: unid[i % unid.length],
+    rii: rii[i % rii.length],
+    rsi: rsi[i % rsi.length],
+    gr_alarma: (i % 3) + 1,
+    cuadro: i % 3 === 0 ? "SI" : "",
+    observaciones: obs[i % obs.length],
+  }));
+}
+
+function filasTQ(n, plc) {
+  const desc = ["Compresor 1", "Compresor 2", "Ventilador de proceso", "Bomba de inyección", "Bomba de achique", "Compresor 3"];
+  const obs = ["", "", "Revisar arranque", "", "", ""];
+  return Array.from({ length: n }, (_, i) => ({
+    numero: i + 1,
+    plc_name: plc,
+    plc_tag: `Q${i + 1}`,
+    tag: `V_TQ_${String(i + 1).padStart(3, "0")}`,
+    descripcion: desc[i % desc.length],
+    uid: 301 + i,
+    fat: i % 2,
+    observaciones: obs[i % obs.length],
+  }));
+}
+
+function filasM(n, plc) {
+  const desc = ["Motor bomba principal", "Motor compresor 1", "Motor compresor 2", "Motor ventilador",
+    "Motor bomba de inyección", "Motor bomba de achique", "Motor reductor", "Motor grifo motorizado",
+    "Motor válvula de seguridad", "Motor válvula de purga"];
+  const obs = ["", "", "Confirmar sentido de giro", "", "", "Verificar parada segura", "", "", "", ""];
+  return Array.from({ length: n }, (_, i) => ({
+    numero: i + 1,
+    plc_name: plc,
+    plc_tag: `M${i + 1}`,
+    tag: `V_M_${String(i + 1).padStart(3, "0")}`,
+    descripcion: desc[i % desc.length],
+    uid: 401 + i,
+    fat: i % 3,
+    s_byte: 64 + i,
+    s_bit: i % 8,
+    gr_alarma: (i % 3) + 1,
+    cuadro: i % 2 === 0 ? "SI" : "",
+    observaciones: obs[i % obs.length],
+  }));
+}
+
+const DATOS = {
+  configuracion: tabla(
+    ["plc_name", "N_MAX_DISP_ED", "N_MAX_DISP_EA", "N_MAX_DISP_SA", "N_MAX_DISP_SD",
+     "N_MAX_DISP_V", "N_MAX_DISP_M", "N_MAX_DISP_M_VF", "N_MAX_DISP_M_SINA",
+     "N_MAX_DISP_TQ", "N_MAX_DISP_TQ_AE", "N_MAX_DISP_TOT", "N_MAX_DISP_PID", "N_MAX_ENTIDAD"],
+    [
+      { plc_name: "PLC1", N_MAX_DISP_ED: 8, N_MAX_DISP_EA: 12, N_MAX_DISP_SA: 4, N_MAX_DISP_SD: 6,
+        N_MAX_DISP_V: 6, N_MAX_DISP_M: 10, N_MAX_DISP_M_VF: 2, N_MAX_DISP_M_SINA: 2,
+        N_MAX_DISP_TQ: 6, N_MAX_DISP_TQ_AE: 0, N_MAX_DISP_TOT: 4, N_MAX_DISP_PID: 4, N_MAX_ENTIDAD: 6 },
+      { plc_name: "PLC2", N_MAX_DISP_ED: 4, N_MAX_DISP_EA: 8, N_MAX_DISP_SA: 2, N_MAX_DISP_SD: 4,
+        N_MAX_DISP_V: 4, N_MAX_DISP_M: 6, N_MAX_DISP_M_VF: 2, N_MAX_DISP_M_SINA: 0,
+        N_MAX_DISP_TQ: 4, N_MAX_DISP_TQ_AE: 4, N_MAX_DISP_TOT: 2, N_MAX_DISP_PID: 2, N_MAX_ENTIDAD: 4 },
+    ],
+    { N_MAX_DISP_ED: "N_MAX_DISP_ED", N_MAX_DISP_EA: "N_MAX_DISP_EA", N_MAX_DISP_SA: "N_MAX_DISP_SA",
+      N_MAX_DISP_SD: "N_MAX_DISP_SD", N_MAX_DISP_V: "N_MAX_DISP_V", N_MAX_DISP_M: "N_MAX_DISP_M",
+      N_MAX_DISP_M_VF: "N_MAX_DISP_M_VF", N_MAX_DISP_M_SINA: "N_MAX_DISP_M_SINA",
+      N_MAX_DISP_TQ: "N_MAX_DISP_TQ", N_MAX_DISP_TQ_AE: "N_MAX_DISP_TQ_AE",
+      N_MAX_DISP_TOT: "N_MAX_DISP_TOT", N_MAX_DISP_PID: "N_MAX_DISP_PID", N_MAX_ENTIDAD: "N_MAX_ENTIDAD" }
+  ),
+
+  dispositivos: [
+    { tipo: "DispED", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "uid", "fat", "e_byte", "e_bit", "gr_alarma", "cuadro", "observaciones"], filasED(8, "PLC1")) },
+    { tipo: "DispEA", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "e_byte", "unidades", "rii", "rsi", "gr_alarma"], filasEA(12, "PLC1")) },
+    { tipo: "DispSA", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "e_byte", "unidades", "rii", "rsi", "gr_alarma"], filasEA(4, "PLC1")) },
+    { tipo: "DispSD", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "s_byte", "s_bit", "gr_alarma", "cuadro", "observaciones"],
+        Array.from({ length: 6 }, (_, i) => ({ numero: i + 1, plc_name: "PLC1", plc_tag: `DQ${i + 1}`, tag: `V_SD_${String(i + 1).padStart(3, "0")}`,
+          descripcion: ["Válvula general", "Válvula de purga", "Válvula de carga", "Válvula de descarga", "Válvula by-pass", "Válvula de venteo"][i],
+          s_byte: 128 + i, s_bit: i % 8, gr_alarma: (i % 3) + 1, cuadro: "", observaciones: "" }))) },
+    { tipo: "DispV", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "s_byte", "s_bit", "gr_alarma", "cuadro", "observaciones"],
+        Array.from({ length: 6 }, (_, i) => ({ numero: i + 1, plc_name: "PLC1", plc_tag: `V${i + 1}`, tag: `V_V_${String(i + 1).padStart(3, "0")}`,
+          descripcion: ["Válvula de 3 vías", "Válvula de control", "Válvula de retención", "Válvula de retención", "Válvula de regulación", "Válvula de regulación"][i],
+          s_byte: 160 + i, s_bit: i % 8, gr_alarma: (i % 4) + 1, cuadro: i % 2 ? "" : "SI", observaciones: "" }))) },
+    { tipo: "DispM", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "s_byte", "s_bit", "rt_byte", "rt_bit", "gr_alarma"], filasM(10, "PLC1")) },
+    { tipo: "DispM_VF", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "s_byte", "s_bit", "rt_byte", "rt_bit", "gr_alarma"],
+        filasM(2, "PLC1").map((f, i) => ({ ...f, tag: `V_MVF_${String(i + 1).padStart(3, "0")}`, rt_byte: 200, rt_bit: i % 8 }))) },
+    { tipo: "DispM_SINA", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "rt_byte", "rt_bit", "gr_alarma"],
+        filasM(2, "PLC1").map((f, i) => ({ ...f, tag: `V_MSINA_${String(i + 1).padStart(3, "0")}`, s_byte: "", s_bit: "", rt_byte: 210 + i, rt_bit: i % 8 }))) },
+    { tipo: "DispTQ", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "fat", "observaciones"], filasTQ(6, "PLC1")) },
+    { tipo: "DispTQ_AE", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "fat", "observaciones"], []) },
+    { tipo: "DispTOT", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "proceso", "e_byte", "e_bit"],
+        Array.from({ length: 4 }, (_, i) => ({ numero: i + 1, plc_name: "PLC1", plc_tag: `CT${i + 1}`, tag: `V_TOT_${String(i + 1).padStart(3, "0")}`,
+          descripcion: ["Contador de impulsos línea 1", "Contador de impulsos línea 2", "Contador de horas compresor", "Contador de arranques"][i],
+          proceso: ["PR1", "PR2", "PR1", "PR1"][i], e_byte: 240 + i, e_bit: 0 }))) },
+    { tipo: "DispPID", tabla: tabla(["numero", "plc_name", "plc_tag", "tag", "descripcion", "proceso", "pv", "disp_tipo", "disp_tag"],
+        Array.from({ length: 4 }, (_, i) => ({ numero: i + 1, plc_name: "PLC1", plc_tag: `PID${i + 1}`, tag: `V_PID_${String(i + 1).padStart(3, "0")}`,
+          descripcion: ["Loop de presión línea", "Loop de nivel tanque A", "Loop de caudal norte", "Loop de caudal sur"][i],
+          proceso: ["PR1", "PR1", "PR2", "PR2"][i], pv: ["PV_PRESION", "PV_NIVEL", "PV_CAUDAL_N", "PV_CAUDAL_S"][i],
+          disp_tipo: "EA", disp_tag: ["V_EA_001", "V_EA_005", "V_EA_007", "V_EA_008"][i] }))) },
+  ],
+
+  procesos: {
+    Procesos: tabla(["plc_name", "nombre", "codigo", "preal", "index_preal", "pint", "alarmas", "alm_hmi"], [
+      { plc_name: "PLC1", nombre: "Proceso 1", codigo: "PR1", preal: 1, index_preal: 0, pint: 3001, alarmas: 5001, alm_hmi: 7001 },
+      { plc_name: "PLC1", nombre: "Proceso 2", codigo: "PR2", preal: 2, index_preal: 1, pint: 3010, alarmas: 5010, alm_hmi: 7010 },
+      { plc_name: "PLC1", nombre: "Proceso 3", codigo: "PR3", preal: 3, index_preal: 2, pint: 3020, alarmas: 5020, alm_hmi: 7020 },
+      { plc_name: "PLC1", nombre: "Proceso 4", codigo: "PR4", preal: 4, index_preal: 3, pint: 3030, alarmas: 5030, alm_hmi: 7030 },
+    ]),
+    ParametrosEnteros: tabla(["plc_name", "proceso", "codigo", "num_db", "producto", "tipo", "descripcion", "visibilidad", "num_lista", "txt_lista"], [
+      { plc_name: "PLC1", proceso: "PR1", codigo: "PE", num_db: 3001, producto: "Compresión", tipo: "ENTERO", descripcion: "Umbral de presión mínima", visibilidad: "HMI", num_lista: 0, txt_lista: "" },
+      { plc_name: "PLC1", proceso: "PR1", codigo: "PE", num_db: 3001, producto: "Compresión", tipo: "ENTERO", descripcion: "Umbral de presión máxima", visibilidad: "HMI", num_lista: 0, txt_lista: "" },
+      { plc_name: "PLC1", proceso: "PR2", codigo: "PE", num_db: 3010, producto: "Bombeo", tipo: "ENTERO", descripcion: "Caudal mínimo de la línea", visibilidad: "HMI", num_lista: 1, txt_lista: "Línea norte|Línea sur" },
+    ]),
+    ParametrosReales: tabla(["plc_name", "proceso", "codigo", "num_db", "producto", "tipo", "descripcion", "visibilidad"], [
+      { plc_name: "PLC1", proceso: "PR1", codigo: "PR", num_db: 3001, producto: "Compresión", tipo: "REAL", descripcion: "Tensión nominal de red", visibilidad: "" },
+      { plc_name: "PLC1", proceso: "PR1", codigo: "PR", num_db: 3001, producto: "Compresión", tipo: "REAL", descripcion: "Frecuencia nominal", visibilidad: "" },
+      { plc_name: "PLC1", proceso: "PR2", codigo: "PR", num_db: 3010, producto: "Bombeo", tipo: "REAL", descripcion: "Coeficiente de caudal", visibilidad: "HMI" },
+    ]),
+    Alarmas: tabla(["plc_name", "proceso", "codigo", "num_db", "descripcion", "comentario_db"], [
+      { plc_name: "PLC1", proceso: "PR1", codigo: "AL", num_db: 5001, descripcion: "Presión baja en línea principal", comentario_db: "Presión por debajo de umbral bajo" },
+      { plc_name: "PLC1", proceso: "PR1", codigo: "AL", num_db: 5001, descripcion: "Presión alta en línea principal", comentario_db: "" },
+      { plc_name: "PLC1", proceso: "PR1", codigo: "AL", num_db: 5001, descripcion: "Avería compresor 1", comentario_db: "Fallo de arranque o sobrecarga" },
+      { plc_name: "PLC1", proceso: "PR2", codigo: "AL", num_db: 5010, descripcion: "Caudal bajo línea norte", comentario_db: "" },
+      { plc_name: "PLC1", proceso: "PR2", codigo: "AL", num_db: 5010, descripcion: "Bomba fuera de servicio", comentario_db: "" },
+      { plc_name: "PLC1", proceso: "PR3", codigo: "AL", num_db: 5020, descripcion: "Nivel bajo tanque A", comentario_db: "" },
+      { plc_name: "PLC1", proceso: "PR4", codigo: "AL", num_db: 5030, descripcion: "Válvula fuera de posición", comentario_db: "" },
+    ]),
+  },
+
+  entidades: tabla(["numero", "plc_name", "plc_tag", "plc_tipo", "plc_index", "plc_comentario", "descripcion"], [
+    { numero: 1, plc_name: "PLC1", plc_tag: "ENT_BOMBA_PRINCIPAL", plc_tipo: "DB", plc_index: 201, plc_comentario: "Entidad bomba principal", descripcion: "Bomba principal" },
+    { numero: 2, plc_name: "PLC1", plc_tag: "ENT_BOMBA_RESERVA", plc_tipo: "DB", plc_index: 202, plc_comentario: "", descripcion: "Bomba de reserva" },
+    { numero: 3, plc_name: "PLC1", plc_tag: "ENT_COMPRESOR_1", plc_tipo: "DB", plc_index: 203, plc_comentario: "", descripcion: "Compresor 1" },
+    { numero: 4, plc_name: "PLC1", plc_tag: "ENT_COMPRESOR_2", plc_tipo: "DB", plc_index: 204, plc_comentario: "", descripcion: "Compresor 2" },
+    { numero: 5, plc_name: "PLC1", plc_tag: "ENT_TANQUE_A", plc_tipo: "DB", plc_index: 205, plc_comentario: "", descripcion: "Tanque A" },
+    { numero: 6, plc_name: "PLC1", plc_tag: "ENT_TANQUE_B", plc_tipo: "DB", plc_index: 206, plc_comentario: "", descripcion: "Tanque B" },
+  ]),
+};
+
+const ORDEN_PROCESOS = ["Procesos", "ParametrosEnteros", "ParametrosReales", "Alarmas"];
+const ETIQUETAS_SUBPROCESO = { Procesos: "Procesos", ParametrosEnteros: "Parámetros Enteros", ParametrosReales: "Parámetros Reales", Alarmas: "Alarmas" };
+const ETIQUETA_TIPO = (canonico) => canonico.replace(/^Disp/, "").replace(/_/g, "");
+
+/* ── Estado ─────────────────────────────────────────────────────────────── */
+const estado = {
+  pestana: "configuracion",
+  tipoDispositivo: "",
+  subProceso: "Procesos",
+  filtro: "",
+};
+
+/* ── Utilidades de render ───────────────────────────────────────────────── */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function esIdentificador(v) {
+  if (typeof v !== "string") return false;
+  const t = v.trim();
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(t) && /[A-Z_]/.test(t) && t !== "SI" && t !== "NO";
+}
+function celdaHtml(col, v) {
+  if (v === null || v === undefined || v === "") return '<td><span class="dash">—</span></td>';
+  const esNum = typeof v === "number";
+  const clase = [esNum ? "num tnum" : "", esIdentificador(v) ? "id" : ""].filter(Boolean).join(" ");
+  return `<td class="${clase}">${esc(v)}</td>`;
+}
+
+function tablaActiva() {
+  if (estado.pestana === "dispositivos") {
+    const t = DATOS.dispositivos.find((d) => d.tipo === estado.tipoDispositivo);
+    return t ? t.tabla : { columnas: [], filas: [], etiquetas: {} };
+  }
+  if (estado.pestana === "procesos") return DATOS.procesos[estado.subProceso];
+  if (estado.pestana === "entidades") return DATOS.entidades;
+  return DATOS.configuracion;
+}
+
+function aplicandoFiltro(tabla) {
+  if (!estado.filtro) return tabla.filas;
+  const q = estado.filtro.toLowerCase();
+  return tabla.filas.filter((fila) =>
+    Object.values(fila).some((v) => String(v).toLowerCase().includes(q))
+  );
+}
+
+/* ── Contadores ─────────────────────────────────────────────────────────── */
+function totalDispositivos() {
+  return DATOS.dispositivos.reduce((s, d) => s + d.tabla.filas.length, 0);
+}
+function totalProcesos() {
+  return Object.values(DATOS.procesos).reduce((s, t) => s + t.filas.length, 0);
+}
+
+function pintarContadores() {
+  document.querySelector("[data-total-dispositivos]").textContent = totalDispositivos();
+  document.querySelector("[data-total-procesos]").textContent = totalProcesos();
+  document.querySelector("[data-total-entidades]").textContent = DATOS.entidades.filas.length;
+  const total = DATOS.configuracion.filas.length + totalDispositivos() + totalProcesos() + DATOS.entidades.filas.length;
+  document.getElementById("totalExcel").innerHTML =
+    `<i data-lucide="rows-3" class="size-3.5"></i> ${total} filas · ${DATOS.dispositivos.length} tipos`;
+  lucide.createIcons();
+}
+
+/* ── Pestañas ───────────────────────────────────────────────────────────── */
+function pintarPestanas() {
+  document.querySelectorAll("#pestanas .tab").forEach((el) => {
+    el.toggleAttribute("data-active", el.dataset.tab === estado.pestana);
+  });
+  if (estado.pestana === "dispositivos" && !estado.tipoDispositivo) {
+    estado.tipoDispositivo = DATOS.dispositivos[0].tipo;
+  }
+}
+
+function pintarSubpestanas() {
+  const fila = document.getElementById("filaSubpestanas");
+  let items = [];
+  let activo = estado.subProceso;
+  if (estado.pestana === "dispositivos") {
+    items = DATOS.dispositivos.map((d) => ({
+      clave: d.tipo,
+      etiqueta: ETIQUETA_TIPO(d.tipo),
+      contador: d.tabla.filas.length,
+    }));
+    activo = estado.tipoDispositivo;
+  } else if (estado.pestana === "procesos") {
+    const claves = [...ORDEN_PROCESOS, ...Object.keys(DATOS.procesos).filter((k) => !ORDEN_PROCESOS.includes(k))];
+    items = claves.map((clave) => ({
+      clave,
+      etiqueta: ETIQUETAS_SUBPROCESO[clave] || clave,
+      contador: DATOS.procesos[clave] ? DATOS.procesos[clave].filas.length : 0,
+    }));
+  }
+  if (!items.length) {
+    fila.classList.add("hidden");
+    return;
+  }
+  fila.classList.remove("hidden");
+  fila.innerHTML = items.map((it) => {
+    const cero = it.contador === 0;
+    return `<button class="subtab${cero ? " data-zero" : ""}" data-activo="${it.clave}" ${it.clave === activo ? "data-active" : ""} type="button">
+      ${esc(it.etiqueta)} <span class="cnt tnum">${it.contador}</span>
+    </button>`;
+  }).join("");
+  fila.querySelectorAll(".subtab").forEach((el) => {
+    el.addEventListener("click", () => {
+      if (estado.pestana === "dispositivos") estado.tipoDispositivo = el.dataset.activo;
+      else estado.subProceso = el.dataset.activo;
+      pintarSubpestanas();
+      pintarTabla();
+    });
+  });
+}
+
+/* ── Tabla ──────────────────────────────────────────────────────────────── */
+function pintarTabla() {
+  const wrap = document.getElementById("tablaWrap");
+  const { columnas, filas, etiquetas } = tablaActiva();
+  const visibles = aplicandoFiltro({ columnas, filas });
+
+  if (!columnas.length) {
+    wrap.innerHTML = `<div class="flex h-full min-h-[14rem] flex-col items-center justify-center gap-2 p-8 text-center">
+      <i data-lucide="inbox" class="size-8 text-muted-foreground/40"></i>
+      <p class="text-sm font-medium">Sin filas</p>
+      <p class="text-xs text-muted-foreground">El dominio no tiene datos en el Excel cargado.</p>
+    </div>`;
+    document.getElementById("contadorFilas").textContent = "0 filas";
+    lucide.createIcons();
+    return;
+  }
+
+  const head = columnas.map((c) => {
+    const esNum = filas.length && typeof filas[0][c] === "number";
+    return `<th${esNum ? ' class="num"' : ""}>${esc(etiquetas[c] || c)}</th>`;
+  }).join("");
+  const body = visibles.length
+    ? visibles.map((fila) => `<tr>${columnas.map((c) => celdaHtml(c, fila[c])).join("")}</tr>`).join("")
+    : `<tr><td colspan="${columnas.length}"><div class="flex flex-col items-center gap-1.5 py-8 text-center">
+         <i data-lucide="search-x" class="size-5 text-muted-foreground/50"></i>
+         <p class="text-xs text-muted-foreground">Ninguna fila coincide con <b class="text-foreground">“${esc(estado.filtro)}”</b>.</p>
+       </div></td></tr>`;
+
+  wrap.innerHTML = `<table class="grid-table">
+    <thead><tr>${head}</tr></thead>
+    <tbody>${body}</tbody>
+  </table>`;
+  document.getElementById("contadorFilas").textContent =
+    visibles.length === filas.length
+      ? `${filas.length} filas`
+      : `${visibles.length} de ${filas.length} filas`;
+  lucide.createIcons();
+}
+
+/* ── Eventos ────────────────────────────────────────────────────────────── */
+function pintarTodo() {
+  pintarPestanas();
+  pintarSubpestanas();
+  pintarTabla();
+}
+
+document.querySelectorAll("#pestanas .tab").forEach((el) => {
+  el.addEventListener("click", () => {
+    estado.pestana = el.dataset.tab;
+    estado.filtro = "";
+    document.getElementById("buscador").value = "";
+    pintarTodo();
+  });
+});
+
+const buscador = document.getElementById("buscador");
+buscador.addEventListener("input", () => {
+  estado.filtro = buscador.value.trim();
+  pintarTabla();
+});
+
+/* Simulación de subida de Excel */
+let simulando = false;
+const NOMBRES_SIMULADOS = ["maestro_alimentacion_v2.xlsx", "maestro_alimentacion_q4.xlsx"];
+let simIdx = 0;
+document.getElementById("btnExcel").addEventListener("click", () => {
+  if (simulando) return;
+  simulando = true;
+  const nombre = NOMBRES_SIMULADOS[simIdx++ % NOMBRES_SIMULADOS.length];
+  document.getElementById("subiendoNombre").textContent = nombre;
+  document.getElementById("avisoSubiendo").classList.remove("hidden");
+  document.getElementById("btnExcel").disabled = true;
+
+  setTimeout(() => {
+    document.getElementById("avisoSubiendo").classList.add("hidden");
+    document.getElementById("btnExcel").disabled = false;
+    document.getElementById("archivoNombre").textContent = nombre;
+    document.getElementById("archivoFecha").textContent = "· " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("avisoAvisos").classList.remove("hidden");
+    if (Math.random() < 0.3) document.getElementById("avisoError").classList.remove("hidden");
+    simulando = false;
+    lucide.createIcons();
+  }, 1200);
+});
+
+document.getElementById("btnCerrarError").addEventListener("click", () => {
+  document.getElementById("avisoError").classList.add("hidden");
+});
+document.getElementById("btnCerrarAvisos").addEventListener("click", () => {
+  document.getElementById("avisoAvisos").classList.add("hidden");
+});
+
+/* Tema claro / oscuro */
+document.getElementById("btnTema").addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark");
+  lucide.createIcons();
+});
+
+/* Init */
+pintarContadores();
+pintarTodo();
+lucide.createIcons();
+</script>
+</body>
+</html>
