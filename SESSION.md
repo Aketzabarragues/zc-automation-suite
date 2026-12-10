@@ -2,11 +2,12 @@
 
 ## Objetivo actual
 
-Rama `feature/ui-shadcn-puro`, pusheada y sincronizada con `origin` (0/0).
-Shell del frontend: el faceplate de progreso vive en el pie del sidebar.
-Hilo abierto: depuracion de las lineas horizontales del pie del sidebar
-(linea doble), a la espera de decision del operario. `main` divergente
-38/38: la fusion a main NO se hizo, es decision del operario.
+Rama `feature/ui-shadcn-puro`, pusheada y sincronizada con `origin`.
+Shell del frontend: el faceplate de progreso vive al pie del sidebar, como
+hermano del `SidebarFooter` y pegado al borde inferior (su `border-t` cierra
+el contenido por arriba, el `border-t` del footer delimita el boton de volver
+por debajo). `main` divergente 38/38: la fusion a main NO se hizo, es
+decision del operario.
 
 ## Cambios realizados
 
@@ -33,24 +34,14 @@ Verificacion ejecutada: `npm test` (23 ficheros / 267 tests) OK,
 
 ## Decisiones tecnicas
 
-- El faceplate es primer hijo del `SidebarFooter` y se oculta al colapsar a
-  icono (`group-data-[collapsible=icon]:hidden`).
+- El faceplate es hermano del `SidebarFooter`, pegado al borde inferior del
+  sidebar, y se oculta al colapsar a icono (`group-data-[collapsible=icon]:hidden`).
 - El giro del icono solo con `modo === 'running'`.
-- Preferencia del operario: el faceplate va "pegado" al boton de volver
-  (sin hueco). La decision de layout del pie (pendiente abajo) puede
-  afectar a esto.
+- El `p-2` del footer queda solo alrededor del boton de volver; el `gap-2`
+  no aplica (el footer tiene un solo hijo).
 
 ## Pendientes / siguiente paso inmediato
 
-- **Layout del pie del sidebar — falta respuesta del operario.** DOM
-  actual: el `border-t` del footer (linea A) va ENCIMA del faceplate y el
-  faceplate lleva su propio `border-t` (linea B) = linea doble, con el
-  padding p-2 (8px) del footer entre ambas. El diagrama del operario
-  ponía la linea del footer DEBAJO del faceplate. Opciones ya cotizadas:
-  (a) quitar el `border-t` del faceplate → una sola linea; (b) mover el
-  faceplate fuera del footer, delante de el → la linea queda debajo del
-  faceplate (casA con el diagrama); (c) dejar como esta. NO tocar codigo
-  hasta confirmacion explicita.
 - **Sin verificacion en navegador**: solo jsdom + build. El scroll del
   `<ol>` con muchos pasos y el ocultado al colapsar no se han medido en
   pantalla. Si se pide: modo demo + Playwright
