@@ -45,7 +45,9 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
     (`text-sm`), que es lo que trae el primitivo `Breadcrumb`.
   - La pastilla del PLC es `rounded-full` con icono `CpuIcon`.
   - Los tokens son los de fabrica: `--background` blanco, `--card` blanco y
-    `--sidebar` gris (0.985), el color que define el propio shadcn-vue.
+    `--sidebar` gris (0.985), el color que define el propio shadcn-vue. El
+    preset de la web de shadcn (azul, `--radius: 0`) se aplico tal cual: los
+    botones y el select Primary pasan a azul y todos los radios a 0.
 
 ## Comportamiento respecto a `main`
 

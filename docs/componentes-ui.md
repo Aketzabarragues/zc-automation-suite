@@ -98,8 +98,9 @@ import Input from "@/components/ui/input";
   (`Sidebar.vue`).
 - **Table** (`@/components/ui/table`): ver la seccion "Tablas".
 - **sidebar**: `SidebarProvider`, `Sidebar`, `SidebarInset`,
-  `SidebarHeader`, `SidebarGroup`, `SidebarGroupLabel`, `SidebarMenu`,
-  `SidebarMenuButton`, `SidebarTrigger` de `@/components/ui/sidebar`.
+  `SidebarHeader`, `SidebarGroup`, `SidebarGroupLabel`, `SidebarGroupContent`,
+  `SidebarMenu`, `SidebarMenuButton`, `SidebarTrigger` de
+  `@/components/ui/sidebar`.
 
 ## Tablas: regla obligatoria
 
