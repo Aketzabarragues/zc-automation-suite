@@ -86,14 +86,14 @@ function cerrar() {
 <template>
   <section
     v-if="hayContenido"
-    class="flex flex-col gap-2 border-b border-border bg-muted/30 px-4 py-2"
+    class="flex flex-col gap-2 border-t border-sidebar-border bg-sidebar px-4 py-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden"
     data-testid="faceplate-progreso"
     :data-mode="modo"
   >
     <header class="flex items-center justify-between gap-2">
       <div class="flex min-w-0 flex-1 items-center gap-2">
         <Badge :variant="modo === 'error' ? 'destructive' : 'secondary'" class="shrink-0">
-          <span :class="iconoTitulo ? 'inline-block animate-spin' : ''" data-testid="faceplate-icono">
+          <span :class="modo === 'running' ? 'inline-block animate-spin' : ''" data-testid="faceplate-icono">
             {{ iconoTitulo }}
           </span>
           {{ textoTitulo }}
@@ -115,7 +115,7 @@ function cerrar() {
 
     <Progress :model-value="progreso.percent" />
 
-    <ol class="flex flex-col gap-0.5 text-xs" data-testid="faceplate-pasos">
+    <ol class="flex max-h-40 flex-col gap-0.5 overflow-y-auto text-xs" data-testid="faceplate-pasos">
       <li
         v-for="(paso, indice) in progreso.stages"
         :key="paso.id"

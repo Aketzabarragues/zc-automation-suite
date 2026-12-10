@@ -67,4 +67,52 @@ describe("FaceplateProgreso", () => {
     await wrapper.find('[data-testid="faceplate-cerrar"]').trigger("click");
     expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(false);
   });
+
+  it("el icono del titulo solo gira en running", () => {
+    const trabajos = useTrabajosStore();
+
+    trabajos.aplicar(PROGRESO);
+    let wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
+    expect(wrapper.find('[data-testid="faceplate-icono"]').classes()).toContain(
+      "animate-spin",
+    );
+
+    trabajos.limpiarProgreso();
+    trabajos.aplicar({ ...PROGRESO, active: false });
+    wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
+    expect(wrapper.find('[data-testid="faceplate-icono"]').classes()).not.toContain(
+      "animate-spin",
+    );
+
+    trabajos.limpiarProgreso();
+    trabajos.aplicar({ ...PROGRESO, active: false, error: "Fallo del trabajo" });
+    wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
+    expect(wrapper.find('[data-testid="faceplate-icono"]').classes()).not.toContain(
+      "animate-spin",
+    );
+  });
+
+  it("encaja en el pie del sidebar: borde superior, tokens de sidebar y oculto al colapsar a icono", () => {
+    const trabajos = useTrabajosStore();
+    trabajos.aplicar(PROGRESO);
+    const wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
+
+    const raiz = wrapper.find('[data-testid="faceplate-progreso"]');
+    for (const clase of [
+      "border-t",
+      "border-sidebar-border",
+      "bg-sidebar",
+      "text-sidebar-foreground",
+      "group-data-[collapsible=icon]:hidden",
+    ]) {
+      expect(raiz.classes()).toContain(clase);
+    }
+    expect(raiz.classes()).not.toContain("border-b");
+
+    expect(
+      wrapper.find('[data-testid="faceplate-pasos"]').classes(),
+    ).toEqual(
+      expect.arrayContaining(["max-h-40", "overflow-y-auto"]),
+    );
+  });
 });
