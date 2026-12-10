@@ -33,7 +33,7 @@ describe("ShellTopbar", () => {
     areas.irA("plc");
     const wrapper = montar(pinia);
 
-    expect(wrapper.text()).toContain("ÁREA DE ALIMENTACIÓN");
+    expect(wrapper.text()).toContain("Área de alimentación");
     expect(wrapper.text()).toContain("PLC");
   });
 
@@ -43,7 +43,13 @@ describe("ShellTopbar", () => {
     areas.irA("block-editor");
     const wrapper = montar(pinia);
 
-    expect(wrapper.text()).toContain("EDITOR DE BLOQUES");
+    expect(wrapper.text()).toContain("Editor de bloques");
+  });
+
+  it("la barra superior mide lo mismo que la cabecera del sidebar", () => {
+    // h-14 en las dos: los bordes inferiores quedan alineados.
+    const wrapper = montar(pinia);
+    expect(wrapper.find("header").classes()).toContain("h-14");
   });
 
   it("la pastilla de PLC va vacia si no hay PLC seleccionado", () => {

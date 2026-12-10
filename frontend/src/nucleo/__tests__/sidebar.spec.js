@@ -28,10 +28,17 @@ describe("ShellSidebar", () => {
     useAreasStore().entrar("alimentacion");
   });
 
-  it("enseña la cabecera del area", () => {
+  it("enseña la cabecera de marca", () => {
     const wrapper = montar(pinia);
-    expect(wrapper.text()).toContain("Área");
-    expect(wrapper.text()).toContain("Área de alimentación");
+    expect(wrapper.text()).toContain("Zeus Control");
+    expect(wrapper.text()).toContain("Automatización TIA Portal");
+  });
+
+  it("la cabecera de marca y la barra superior miden lo mismo", () => {
+    // Las dos barras comparten el alto (h-14): sus bordes inferiores quedan
+    // a la misma altura.
+    const wrapper = montar(pinia);
+    expect(wrapper.find('[data-testid="sidebar"]').html()).toContain("h-14");
   });
 
   it("la seccion PLC tiene el PLC y el editor de bloques", () => {
@@ -45,7 +52,7 @@ describe("ShellSidebar", () => {
     const wrapper = montar(pinia);
     const menu = wrapper.find('[data-testid="sidebar-menu"]');
 
-    expect(menu.text()).toContain("Navegación");
+    expect(menu.text()).toContain("Área de alimentación");
     expect(menu.text()).toContain("Definición programación");
     expect(menu.text()).toContain("Dispositivos");
     expect(menu.text()).toContain("Procesos");
