@@ -83,7 +83,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
       </div>
       <div class="min-w-0 leading-tight">
         <p class="truncate text-sm font-semibold">Zeus Control</p>
-        <p class="truncate text-xs text-sidebar-foreground/70">Automatización TIA Portal</p>
+        <p class="truncate text-xs text-sidebar-foreground/60">Automatización TIA Portal</p>
       </div>
     </SidebarHeader>
 
@@ -94,7 +94,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
            "Editor de bloques": find() devuelve el primero en orden de
            documento, que es el grupo. Ver docs/CAMBIOS_VISUALES.md. -->
       <SidebarGroup data-testid="sidebar-plc" class="p-2 pt-4">
-        <SidebarGroupLabel class="px-2 pb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <SidebarGroupLabel class="px-2 pb-1.5 text-xs font-medium uppercase tracking-tight text-muted-foreground">
           PLC
         </SidebarGroupLabel>
         <SidebarMenu>
@@ -104,7 +104,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
               :data-active="areas.vista === vista.clave"
               :data-testid="'sidebar-' + vista.clave"
               :tooltip="vista.etiqueta"
-              class="w-full"
+              class="w-full text-xs"
               @click="areas.irA(vista.clave)"
             >
               <component :is="ICONOS_SHELL[vista.clave]" />
@@ -120,7 +120,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
            (hermano del SidebarMenu, no hijo). -->
       <div data-testid="sidebar-menu">
         <SidebarGroup class="p-2 pt-4">
-          <SidebarGroupLabel class="px-2 pb-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <SidebarGroupLabel class="px-2 pb-1.5 text-xs font-medium uppercase tracking-tight text-muted-foreground">
             {{ nombreArea }}
           </SidebarGroupLabel>
           <SidebarMenu>
@@ -130,7 +130,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
                 :data-active="areas.vista === item.clave"
                 :data-area-key="item.clave"
                 :tooltip="item.etiqueta"
-                class="w-full"
+                class="w-full text-xs"
                 @click="areas.irA(item.clave)"
               >
                 <component :is="iconoArea(item.clave)" />

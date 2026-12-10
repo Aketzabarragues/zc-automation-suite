@@ -45,13 +45,13 @@ const vistaMigas = computed(() => areas.etiquetaVista);
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <span class="text-sm text-muted-foreground">
+            <span class="text-xs text-muted-foreground">
               {{ areaMigas }}
             </span>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage class="text-sm font-medium text-foreground">
+            <BreadcrumbPage class="text-xs font-medium text-foreground">
               {{ vistaMigas }}
             </BreadcrumbPage>
           </BreadcrumbItem>

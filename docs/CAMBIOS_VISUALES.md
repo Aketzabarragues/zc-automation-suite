@@ -41,12 +41,16 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
     migas van en caso normal (`text-sm`) en vez de mayúsculas con tracking.
   - La pastilla del PLC es `rounded-full` con icono `CpuIcon`.
   - Las etiquetas de los grupos del menu (`PLC` y el nombre del area) van en
-    `text-xs font-semibold uppercase tracking-widest`; la de "Navegación" se
+    `text-xs font-medium uppercase tracking-tight`; la de "Navegación" se
     sustituye por el nombre del area.
   - Los items del menu del area se pintan con iconos lucide (el emoji del
     menu queda como dato del area, pero el shell lo traduce a lucide).
   - El sidebar mide 15rem (240px), antes 16rem: cambio en
     `ui/sidebar/utils.js`, no en el primitivo.
+  - Los textos del shell van un escalon por debajo de la escala de shadcn
+    (items y migas en `text-xs`, 12px, en vez del `text-sm` del primitivo)
+    para acercarse a la maqueta, que usa 13px: no hay medidas arbitrarias ni
+    tokens nuevos, solo clases de la escala.
 
 ## Comportamiento respecto a `main`
 
