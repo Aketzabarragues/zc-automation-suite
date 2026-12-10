@@ -70,7 +70,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
 </script>
 
 <template>
-  <Sidebar collapsible="icon" class="text-sidebar-foreground" data-testid="sidebar">
+  <Sidebar collapsible="icon" class="bg-card text-sidebar-foreground" data-testid="sidebar">
     <!-- Cabecera de marca: la misma altura que el topbar (h-14), para que
          las dos lineas del `border-b` queden a la misma altura. El area
          activa vive en las migas del topbar. -->

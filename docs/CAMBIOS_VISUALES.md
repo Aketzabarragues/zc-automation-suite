@@ -51,6 +51,12 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
     (items y migas en `text-xs`, 12px, en vez del `text-sm` del primitivo)
     para acercarse a la maqueta, que usa 13px: no hay medidas arbitrarias ni
     tokens nuevos, solo clases de la escala.
+  - Los fondos pasan a los de la maqueta: `--background` es gris (0.985) y
+    `--card` blanco, el orden que ya tenian en el modo oscuro. El sidebar
+    lleva `bg-card` (como el topbar) y las superficies que eran
+    `bg-background` pasan a `bg-card`: el icono del area en `Inicio.vue` y
+    la caja de la tabla en `DefinicionProgramacion.vue`. La raiz de la app y
+    el `SidebarInset` se quedan con `bg-background`.
 
 ## Comportamiento respecto a `main`
 

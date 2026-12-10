@@ -51,7 +51,7 @@ const area = computed(() => areas.area);
   >
     <div
       v-if="area"
-      class="w-10 h-10 rounded-xl bg-background flex items-center justify-center text-2xl mb-4"
+      class="w-10 h-10 rounded-xl bg-card flex items-center justify-center text-2xl mb-4"
       aria-hidden="true"
     >
       {{ area.icono }}

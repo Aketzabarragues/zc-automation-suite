@@ -350,7 +350,7 @@ onMounted(() => {
         </Tabs>
 
         <div
-          class="mt-3 flex-1 min-h-0 overflow-auto bg-background border border-border rounded"
+          class="mt-3 flex-1 min-h-0 overflow-auto bg-card border border-border rounded"
           data-testid="definicion-tabla"
         >
           <Table data-testid="definicion-tabla-datos">
