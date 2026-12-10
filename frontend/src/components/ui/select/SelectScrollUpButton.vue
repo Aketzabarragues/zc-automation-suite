@@ -1,7 +1,7 @@
 <script setup>
 import { ChevronUpIcon } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { SelectScrollUpButton, useForwardProps } from "reka-ui";
 
 const props = defineProps({

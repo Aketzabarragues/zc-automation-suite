@@ -34,11 +34,13 @@ describe("ShellSidebar", () => {
     expect(wrapper.text()).toContain("Automatización TIA Portal");
   });
 
-  it("la cabecera de marca y la barra superior miden lo mismo", () => {
-    // Las dos barras comparten el alto (h-14): sus bordes inferiores quedan
-    // a la misma altura.
+  it("la cabecera de marca deja el layout al primitivo", () => {
+    // El `SidebarHeader` de shadcn impone su padding: la cabecera no lleva
+    // alto ni borde propios.
     const wrapper = montar(pinia);
-    expect(wrapper.find('[data-testid="sidebar"]').html()).toContain("h-14");
+    const cabecera = wrapper.find('[data-sidebar="header"]');
+    expect(cabecera.exists()).toBe(true);
+    expect(cabecera.classes()).not.toContain("h-14");
   });
 
   it("la seccion PLC tiene el PLC y el editor de bloques", () => {

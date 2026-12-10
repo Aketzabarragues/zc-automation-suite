@@ -46,12 +46,11 @@ describe("ShellTopbar", () => {
     expect(wrapper.text()).toContain("Editor de bloques");
   });
 
-  it("la barra superior mide lo mismo que la cabecera del sidebar", () => {
-    // h-14 en las dos: los bordes inferiores quedan alineados.
+  it("la barra superior tiene la altura fija del shell", () => {
+    // h-14: el alto no depende del contenido ni se parte en dos filas.
     const wrapper = montar(pinia);
     expect(wrapper.find("header").classes()).toContain("h-14");
   });
-
   it("la pastilla de PLC va vacia si no hay PLC seleccionado", () => {
     const wrapper = montar(pinia);
     expect(wrapper.find('[data-testid="topbar-plc"]').text()).toContain("PLC:");

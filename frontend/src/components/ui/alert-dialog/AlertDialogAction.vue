@@ -1,6 +1,6 @@
 <script setup>
 import { reactiveOmit } from "@vueuse/core";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { AlertDialogAction } from "reka-ui";
 import { buttonVariants } from '@/components/ui/button';
 

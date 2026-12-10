@@ -3,10 +3,8 @@
  * Barra superior del shell.
  *
  * Trigger del sidebar, migas del area y de la vista, la insignia de demo y
- * la pastilla del PLC seleccionado. La barra mide h-14, la misma altura que
- * la cabecera del sidebar: las dos lineas del borde inferior quedan a la
- * misma altura. No hay boton de conectar aqui: la conexion se hace en la
- * vista PLC.
+ * la pastilla del PLC seleccionado. No hay boton de conectar aqui: la
+ * conexion se hace en la vista PLC.
  */
 import { computed } from "vue";
 import { CpuIcon } from "lucide-vue-next";
@@ -37,7 +35,7 @@ const vistaMigas = computed(() => areas.etiquetaVista);
 
 <template>
   <header
-    class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-5"
+    class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4"
   >
     <div class="flex min-w-0 items-center gap-2">
       <SidebarTrigger />
@@ -45,13 +43,13 @@ const vistaMigas = computed(() => areas.etiquetaVista);
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <span class="text-xs text-muted-foreground">
+            <span class="text-sm text-muted-foreground">
               {{ areaMigas }}
             </span>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage class="text-xs font-medium text-foreground">
+            <BreadcrumbPage class="text-sm font-medium text-foreground">
               {{ vistaMigas }}
             </BreadcrumbPage>
           </BreadcrumbItem>

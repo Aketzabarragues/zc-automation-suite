@@ -26,6 +26,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
@@ -70,11 +71,10 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
 </script>
 
 <template>
-  <Sidebar collapsible="icon" class="bg-card text-sidebar-foreground" data-testid="sidebar">
-    <!-- Cabecera de marca: la misma altura que el topbar (h-14), para que
-         las dos lineas del `border-b` queden a la misma altura. El area
-         activa vive en las migas del topbar. -->
-    <SidebarHeader class="h-14 flex-row items-center gap-2 border-b border-sidebar-border px-4">
+  <Sidebar collapsible="icon" data-testid="sidebar">
+    <!-- Cabecera de marca: contenido nuestro dentro del primitivo, que
+         impone su padding. El area activa vive en las migas del topbar. -->
+    <SidebarHeader class="flex-row items-center gap-2">
       <div
         class="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
         aria-hidden="true"
@@ -83,7 +83,7 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
       </div>
       <div class="min-w-0 leading-tight">
         <p class="truncate text-sm font-semibold">Zeus Control</p>
-        <p class="truncate text-xs text-sidebar-foreground/60">Automatización TIA Portal</p>
+        <p class="truncate text-xs text-muted-foreground">Automatización TIA Portal</p>
       </div>
     </SidebarHeader>
 
@@ -93,25 +93,25 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
            [data-testid="sidebar-plc"] y espera un contenedor con "PLC" y
            "Editor de bloques": find() devuelve el primero en orden de
            documento, que es el grupo. Ver docs/CAMBIOS_VISUALES.md. -->
-      <SidebarGroup data-testid="sidebar-plc" class="p-2 pt-4">
-        <SidebarGroupLabel class="px-2 pb-1.5 text-xs font-medium uppercase tracking-tight text-muted-foreground">
-          PLC
-        </SidebarGroupLabel>
-        <SidebarMenu>
-          <SidebarMenuItem v-for="vista in VISTAS_SHELL" :key="vista.clave">
-            <SidebarMenuButton
-              :is-active="areas.vista === vista.clave"
-              :data-active="areas.vista === vista.clave"
-              :data-testid="'sidebar-' + vista.clave"
-              :tooltip="vista.etiqueta"
-              class="w-full text-xs"
-              @click="areas.irA(vista.clave)"
-            >
-              <component :is="ICONOS_SHELL[vista.clave]" />
-              <span>{{ vista.etiqueta }}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarGroup data-testid="sidebar-plc">
+        <SidebarGroupLabel>PLC</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            <SidebarMenuItem v-for="vista in VISTAS_SHELL" :key="vista.clave">
+              <SidebarMenuButton
+                :is-active="areas.vista === vista.clave"
+                :data-active="areas.vista === vista.clave"
+                :data-testid="'sidebar-' + vista.clave"
+                :tooltip="vista.etiqueta"
+                class="w-full"
+                @click="areas.irA(vista.clave)"
+              >
+                <component :is="ICONOS_SHELL[vista.clave]" />
+                <span>{{ vista.etiqueta }}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroupContent>
       </SidebarGroup>
 
       <!-- data-testid="sidebar-menu" en un div sin estilos que envuelve el
@@ -119,25 +119,25 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
            exige la etiqueta del area, que vive en el SidebarGroupLabel
            (hermano del SidebarMenu, no hijo). -->
       <div data-testid="sidebar-menu">
-        <SidebarGroup class="p-2 pt-4">
-          <SidebarGroupLabel class="px-2 pb-1.5 text-xs font-medium uppercase tracking-tight text-muted-foreground">
-            {{ nombreArea }}
-          </SidebarGroupLabel>
-          <SidebarMenu>
-            <SidebarMenuItem v-for="item in areas.menu" :key="item.clave">
-              <SidebarMenuButton
-                :is-active="areas.vista === item.clave"
-                :data-active="areas.vista === item.clave"
-                :data-area-key="item.clave"
-                :tooltip="item.etiqueta"
-                class="w-full text-xs"
-                @click="areas.irA(item.clave)"
-              >
-                <component :is="iconoArea(item.clave)" />
-                <span>{{ item.etiqueta }}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+        <SidebarGroup>
+          <SidebarGroupLabel>{{ nombreArea }}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem v-for="item in areas.menu" :key="item.clave">
+                <SidebarMenuButton
+                  :is-active="areas.vista === item.clave"
+                  :data-active="areas.vista === item.clave"
+                  :data-area-key="item.clave"
+                  :tooltip="item.etiqueta"
+                  class="w-full"
+                  @click="areas.irA(item.clave)"
+                >
+                  <component :is="iconoArea(item.clave)" />
+                  <span>{{ item.etiqueta }}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
         </SidebarGroup>
       </div>
     </SidebarContent>

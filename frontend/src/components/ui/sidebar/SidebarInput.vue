@@ -1,5 +1,5 @@
 <script setup>
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Input } from '@/components/ui/input';
 
 const props = defineProps({
