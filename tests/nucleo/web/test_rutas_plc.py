@@ -319,3 +319,44 @@ def test_editar_con_propiedades_que_no_son_dict_responde_400(cliente: Any) -> No
     )
 
     assert respuesta.status_code == 400
+
+
+@pytest.mark.parametrize("valor", ["", None, "abc", True])
+def test_editar_con_numero_invalido_responde_400_sin_encolar(
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+    valor: Any,
+) -> None:
+    """El numero de bloque se valida ANTES de encolar el trabajo.
+
+    Con un valor invalido el operario recibe un 400 accionable, no un 202
+    cuyo trabajo termina en error por el stream SSE.
+    """
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
+        json={"cambios": {"OB1_MAIN": {"Number": valor}}},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400
+    assert "numero" in respuesta.get_json()["error"].lower()
+    assert lanzador.trabajos == []
+
+
+@pytest.mark.parametrize("valor", [0, "123", 25])
+def test_editar_con_numero_valido_responde_202(
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+    valor: Any,
+) -> None:
+    """0 es un numero valido y las cadenas numericas tambien."""
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
+        json={"cambios": {"OB1_MAIN": {"Number": valor}}},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 202
+    assert len(lanzador.trabajos) == 1

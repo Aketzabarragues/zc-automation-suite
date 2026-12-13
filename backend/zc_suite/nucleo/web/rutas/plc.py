@@ -16,12 +16,14 @@ from typing import Any
 
 from flask import Blueprint, Response, current_app, jsonify, request
 
+from zc_suite.errores import OperacionError
 from zc_suite.nucleo.funciones.bloques.aplicar import PROPIEDADES_CAMBIABLES, aplicar
 from zc_suite.nucleo.funciones.bloques.preparar import preparar
 from zc_suite.nucleo.funciones.plc.escanear import escanear
 from zc_suite.nucleo.funciones.plc.listar_plcs import listar_plcs
 from zc_suite.nucleo.sesion import CLAVE_SESION, Sesion
 from zc_suite.nucleo.web.app import HTTPError, lanzar
+from zc_suite.tia_ops.bloques import validar_numero
 
 rutas = Blueprint("plc", __name__, url_prefix="/api/v1/tia")
 
@@ -98,6 +100,19 @@ def editar_bloques(plc: str) -> tuple[Response, int]:
                 )
             }
         ), 400
+    # Los valores se validan aqui, antes de encolar: el operario recibe un
+    # 400 accionable en vez de un trabajo que falla por el stream SSE. La
+    # misma regla la repite el FB antes de la transaccion y la frontera del
+    # SDK antes de set_property.
+    numeros_invalidos: list[str] = []
+    for nombre, props in cambios.items():
+        if "Number" in props:
+            try:
+                validar_numero(props["Number"])
+            except OperacionError as exc:
+                numeros_invalidos.append(f"Bloque '{nombre}': {exc}")
+    if numeros_invalidos:
+        return jsonify({"error": "; ".join(numeros_invalidos)}), 400
     return lanzar(aplicar, plc=plc, cambios=cambios, sesion=_sesion())
 
 

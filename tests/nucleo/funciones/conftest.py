@@ -61,6 +61,8 @@ class BloqueFalso:
         self._ruta = ruta
         self.propiedades = {"Number": "10", "ProgrammingLanguage": "DB"}
         self.exportado = False
+        #: Las llamadas a ``set_property``: (propiedad, valor).
+        self.llamadas: list[tuple[str, str]] = []
         #: Si no es None, ``compile()`` lanza esa excepcion.
         self.fallo_compilar: Exception | None = None
         #: Errores que trae el ``ExecutionResult`` de ``compile()``.
@@ -81,6 +83,7 @@ class BloqueFalso:
         return self.propiedades.get(name)
 
     def set_property(self, name: str, value: str) -> int:
+        self.llamadas.append((name, value))
         if name == "Name":
             self._nombre = value
         else:

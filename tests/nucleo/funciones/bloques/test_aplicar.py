@@ -6,6 +6,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from zc_suite.nucleo.funciones.bloques.aplicar import aplicar
 from zc_suite.nucleo.sesion import Sesion
 
@@ -49,6 +51,60 @@ def test_editar_sin_cambios_falla(
 
     assert evento["estado"] == "error"
     assert "No hay cambios" in evento["error"]
+
+
+@pytest.mark.parametrize("valor", ["", None, "abc"])
+def test_editar_rechaza_un_numero_invalido_sin_tocar_el_portal(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    valor: Any,
+) -> None:
+    """El numero invalido se rechaza en el paso 'validar'.
+
+    No se abre transaccion ni se llama a set_property: ``str(None)`` es
+    ``"None"`` y TIA se quedaria con ese texto como numero de bloque.
+    """
+    servicio, ts, bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Number": valor}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "numero" in evento["error"].lower()
+    assert ts.portal.proyecto.transacciones == []
+    assert bloques[0].llamadas == []
+    assert bloques[0].propiedades["Number"] == "10"
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [(0, "0"), ("123", "123"), (25, "25")],
+)
+def test_editar_acepta_los_numeros_validos(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    valor: Any,
+    esperado: str,
+) -> None:
+    """0 es valido (no se rechaza por ser falsy) y las cadenas numericas
+    se normalizan a entero antes de llegar a TIA."""
+    servicio, _ts, bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Number": valor}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "ok"
+    assert bloques[0].propiedades["Number"] == esperado
 
 
 def test_editar_actualiza_el_escaneo_de_la_sesion(

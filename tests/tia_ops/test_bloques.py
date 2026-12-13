@@ -532,6 +532,56 @@ def test_cambiar_propiedad_detecta_el_fallo_silencioso() -> None:
         ops.cambiar_propiedad(portal, "ZC_PLC_STD", "OB1_MAIN", "Name", "X")
 
 
+# ── el numero de bloque: validacion ────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "valor",
+    [None, "", "  ", "abc", "12.5", True, False, 12.5, [], {}],
+)
+def test_cambiar_propiedad_rechaza_un_numero_invalido_sin_tocar_el_sdk(
+    valor: Any,
+) -> None:
+    """Un numero invalido jamas llega a set_property.
+
+    ``str(None)`` es ``"None"`` y la verificacion de ``cambiar_propiedad``
+    lo daria por aplicado (``"None" == "None"`` pasa): TIA se quedaria con
+    el texto ``"None"`` como numero de bloque y el trabajo en ok.
+    """
+    bloque = BloqueFalso("DB10", propiedades={"Number": "10"})
+    portal, _plc = _portal([bloque])
+
+    with pytest.raises(OperacionError, match="no es valido"):
+        ops.cambiar_propiedad(portal, "ZC_PLC_STD", "DB10", "Number", valor)
+
+    assert bloque.llamadas == []
+    assert bloque.get_property(name="Number") == "10"
+
+
+def test_cambiar_propiedad_acepta_el_numero_cero() -> None:
+    """0 es un numero de bloque valido: no se rechaza por ser falsy."""
+    bloque = BloqueFalso("DB10", propiedades={"Number": "10"})
+    portal, _plc = _portal([bloque])
+
+    resultado = ops.cambiar_propiedad(portal, "ZC_PLC_STD", "DB10", "Number", 0)
+
+    assert resultado["valor"] == 0
+    assert bloque.llamadas == [("Number", "0")]
+    assert bloque.get_property(name="Number") == "0"
+
+
+def test_cambiar_propiedad_normaliza_la_cadena_numerica() -> None:
+    """'123' es un numero valido: llega a set_property como '123'."""
+    bloque = BloqueFalso("DB10", propiedades={"Number": "10"})
+    portal, _plc = _portal([bloque])
+
+    resultado = ops.cambiar_propiedad(portal, "ZC_PLC_STD", "DB10", "Number", "123")
+
+    assert resultado["valor"] == 123
+    assert bloque.llamadas == [("Number", "123")]
+    assert bloque.get_property(name="Number") == "123"
+
+
 # ── aplicar varios cambios ─────────────────────────────────────────────────
 
 
@@ -603,6 +653,27 @@ def test_aplicar_cambios_rechaza_una_propiedad_no_editable() -> None:
 
     with pytest.raises(OperacionError, match="no editables"):
         ops.aplicar_cambios(portal, "ZC_PLC_STD", "DB10", {"Comment": "hola"})
+
+
+def test_aplicar_cambios_rechaza_un_numero_invalido_sin_aplicar_nada() -> None:
+    """El numero invalido aborta el lote antes de cualquier set_property.
+
+    El numero va el primero (``ORDEN_CAMBIO``), asi que el nombre tampoco
+    se aplica: el bloque queda como estaba.
+    """
+    bloque = BloqueFalso("DB10", propiedades={"Number": "10"})
+    portal, _plc = _portal([bloque])
+
+    with pytest.raises(OperacionError, match="no es valido"):
+        ops.aplicar_cambios(
+            portal,
+            "ZC_PLC_STD",
+            "DB10",
+            {"Name": "DB10_NUEVO", "Number": None},
+        )
+
+    assert bloque.llamadas == []
+    assert bloque.get_name() == "DB10"
 
 
 def test_aplicar_cambios_aborta_si_un_cambio_falla() -> None:

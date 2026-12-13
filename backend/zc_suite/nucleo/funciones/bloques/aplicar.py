@@ -34,6 +34,7 @@ from zc_suite.tia_ops.bloques import (
     PROPIEDADES_EDITABLES,
     aplicar_cambios,
     escanear_bloques,
+    validar_numero,
 )
 from zc_suite.tia_ops.compilar import compilar_bloques
 from zc_suite.tia_ops.exportar import exportar_bloques
@@ -146,7 +147,8 @@ def _validar(
     version: str,
     con_offline: bool,
 ) -> None:
-    """Los cambios de entrada: que existan, que se sepan y que TIA los admita."""
+    """Los cambios de entrada: que existan, que se sepan, que los valores
+    sean validos y que TIA los admita."""
     if not cambios:
         raise OperacionError("No hay cambios que aplicar.")
     desconocidas = sorted(
@@ -158,6 +160,15 @@ def _validar(
             f"Propiedades no editables: {desconocidas}. "
             f"Editables: {sorted(PROPIEDADES_CAMBIABLES)}."
         )
+    # Los valores se validan aqui, antes de abrir transaccion: un numero
+    # invalido no debe llegar ni al portal. La normalizacion (cadena
+    # numerica -> entero) la hace cambiar_propiedad en la frontera del SDK.
+    for nombre, props in cambios.items():
+        if "Number" in props:
+            try:
+                validar_numero(props["Number"])
+            except OperacionError as exc:
+                raise OperacionError(f"Bloque '{nombre}': {exc}") from exc
     if con_offline and not soporta_simaticsd(version):
         raise OperacionError(
             "Title, Comment, Author y Version se editan en el XML SimaticSD "

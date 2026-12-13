@@ -196,6 +196,38 @@ def escanear_tipos_de_usuario(portal: Any, plc: str) -> list[dict[str, Any]]:
 # ── escritura ──────────────────────────────────────────────────────────────
 
 
+def validar_numero(valor: Any) -> int:
+    """El numero de un bloque como entero, o un fallo claro.
+
+    Contrato: el numero de un bloque es un entero. ``None``, ``bool`` y las
+    cadenas que no son un entero se rechazan. ``str(None)`` es ``"None"`` y
+    TIA se quedaria con ese texto como numero de bloque; ademas la
+    verificacion de ``cambiar_propiedad`` lo daria por aplicado
+    (``"None" == "None"`` pasa). Por eso la regla vive aqui, en la ultima
+    frontera antes de ``set_property``: ningun llamador puede escribir un
+    numero invalido.
+
+    ``bool`` se rechaza pese a que ``isinstance(True, int)``: un booleano no
+    es un numero de bloque. Las cadenas numericas se aceptan y se
+    normalizan a entero (``"123"`` -> ``123``), porque ``set_property``
+    convierte el valor a cadena de todas formas.
+
+    Raises:
+        OperacionError: si el valor no es un numero de bloque valido.
+    """
+    if isinstance(valor, int) and not isinstance(valor, bool):
+        return valor
+    if isinstance(valor, str):
+        try:
+            return int(valor.strip())
+        except ValueError:
+            pass
+    raise OperacionError(
+        f"El numero de bloque no es valido: se recibio {valor!r}. "
+        "Debe ser un numero entero (0, 1, 2, ...)."
+    )
+
+
 def cambiar_propiedad(
     portal: Any,
     plc: str,
@@ -213,20 +245,26 @@ def cambiar_propiedad(
         plc: nombre del PLC.
         bloque: nombre actual del bloque.
         propiedad: ``"Name"`` o ``"Number"``.
-        valor: valor nuevo.
+        valor: valor nuevo. ``Number`` debe ser un numero de bloque valido:
+            se normaliza a entero antes de escribirlo (``"123"`` -> ``123``).
 
     Returns:
         ``{"bloque", "propiedad", "valor"}``.
 
     Raises:
-        OperacionError: si la propiedad no es editable, si el bloque no
-            existe o si TIA no aplica el cambio (y no solo dice que si).
+        OperacionError: si la propiedad no es editable, si ``Number`` no es
+            un numero valido, si el bloque no existe o si TIA no aplica el
+            cambio (y no solo dice que si).
     """
     if propiedad not in PROPIEDADES_EDITABLES:
         raise OperacionError(
             f"La propiedad '{propiedad}' de un bloque no se puede cambiar. "
             f"Editables: {sorted(PROPIEDADES_EDITABLES)}."
         )
+    if propiedad == "Number":
+        # Antes de buscar el bloque ni de set_property: con un numero
+        # invalido no se toca TIA.
+        valor = validar_numero(valor)
     objetivo = buscar_plc(portal, plc)
     nativo = buscar_bloque(objetivo, bloque)
     codigo = nativo.set_property(name=propiedad, value=str(valor))
