@@ -176,7 +176,7 @@ def sincronizar(
 
     # ── 7. Editar los XML en disco ──────────────────────────────────────
     with job.paso("editar") as paso:
-        _editar_xml(carpeta, cambios, paso)
+        edicion = _editar_xml(carpeta, cambios, paso)
 
     # ── 8. Tx B: los dispositivos (offline) ─────────────────────────────
     with job.paso("tx_dispositivos") as paso:
@@ -197,7 +197,14 @@ def sincronizar(
         prevision = _recalcular_prevision(job, plc, almacen, config, sesion, paso)
 
     return _armar_resultado(
-        plc, ops_n_max, renombres, cambios, transacciones, detalle_compilacion, prevision
+        plc,
+        ops_n_max,
+        renombres,
+        cambios,
+        edicion,
+        transacciones,
+        detalle_compilacion,
+        prevision,
     )
 
 
@@ -313,16 +320,26 @@ def _editar_xml(
     carpeta: Workdir,
     cambios: list[dict[str, Any]],
     paso: dict[str, Any],
-) -> None:
-    """Copia los XML exportados a ``modified`` y aplica los cambios."""
+) -> dict[str, Any]:
+    """Copia los XML exportados a ``modified`` y aplica los cambios.
+
+    Devuelve la edicion (``pedidos``, ``escritos``, ``eliminados`` y
+    ``parciales``) para que el resultado cuente lo que se escribio de verdad
+    y no lo que pidio el diff.
+    """
     edicion = disp_copiar_y_editar(
         carpeta.variables_export,
         carpeta.variables_modified,
         cambios,
     )
-    paso["detail"] = (
-        f"{edicion['escritos']} tags anadidos y {edicion['eliminados']} eliminados"
+    detalle = (
+        f"{edicion['escritos']} de {edicion['pedidos']} tags anadidos "
+        f"y {edicion['eliminados']} eliminados"
     )
+    if edicion["parciales"]:
+        detalle += "; parciales: " + "; ".join(edicion["parciales"])
+    paso["detail"] = detalle
+    return edicion
 
 
 def _paso_dispositivos(
@@ -419,20 +436,34 @@ def _armar_resultado(
     ops_n_max: list[dict[str, Any]],
     renombres: list[dict[str, str]],
     cambios: list[dict[str, Any]],
+    edicion: dict[str, Any],
     transacciones: dict[str, dict[str, Any]],
     detalle_compilacion: str,
     prevision: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """El resumen del sync: que se aplico, como quedo cada transaccion y la
-    prevision posterior."""
+    prevision posterior.
+
+    ``dispositivos`` distingue lo que pidio el diff (``pedidos``) de lo que se
+    escribio en los XML (``escritos``). ``parciales`` senala las tablas donde
+    no se escribio todo lo pedido: sin esa senal el operario cree que se
+    crearon todos los dispositivos del diff.
+    """
     return {
         "plc": plc,
-        "operaciones": _numero_de_operaciones(ops_n_max, renombres, cambios),
+        "operaciones": _numero_de_operaciones(ops_n_max, renombres, edicion),
         "n_max": {"actualizados": len(ops_n_max), "renombres": len(renombres)},
         "dispositivos": {
             "tablas": len(cambios),
-            "agregados": sum(len(cambio["agregados"]) for cambio in cambios),
-            "eliminados": sum(len(cambio["eliminados"]) for cambio in cambios),
+            "pedidos": {
+                "agregados": sum(len(cambio["agregados"]) for cambio in cambios),
+                "eliminados": sum(len(cambio["eliminados"]) for cambio in cambios),
+            },
+            "escritos": {
+                "agregados": edicion["escritos"],
+                "eliminados": edicion["eliminados"],
+            },
+            "parciales": list(edicion["parciales"]),
         },
         "transacciones": list(transacciones.values()),
         "compilacion": detalle_compilacion,
@@ -650,9 +681,13 @@ def _confirmar_comentarios(
 def _numero_de_operaciones(
     ops_n_max: list[dict[str, Any]],
     renombres: list[dict[str, str]],
-    cambios: list[dict[str, Any]],
+    edicion: dict[str, Any],
 ) -> int:
-    """Cuantas operaciones se han aplicado en TIA."""
-    agregados = sum(len(cambio["agregados"]) for cambio in cambios)
-    eliminados = sum(len(cambio["eliminados"]) for cambio in cambios)
-    return len(ops_n_max) + len(renombres) + agregados + eliminados
+    """Cuantas operaciones se han aplicado en TIA: las de linea y las tags que
+    de verdad se escribieron en los XML (no las que pidio el diff)."""
+    return (
+        len(ops_n_max)
+        + len(renombres)
+        + int(edicion["escritos"])
+        + int(edicion["eliminados"])
+    )

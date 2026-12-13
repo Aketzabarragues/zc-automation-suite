@@ -5,6 +5,7 @@ dice cual se confirmo, cual se revirtio y cual no se ejecuto.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -39,8 +40,11 @@ def test_el_sync_aplica_los_n_max_los_renombres_y_los_dispositivos(
 
     assert resultado["n_max"]["actualizados"] == 3
     assert resultado["n_max"]["renombres"] == 1
-    assert resultado["dispositivos"]["agregados"] == 1
-    assert resultado["dispositivos"]["eliminados"] == 1
+    assert resultado["dispositivos"]["pedidos"]["agregados"] == 1
+    assert resultado["dispositivos"]["pedidos"]["eliminados"] == 1
+    assert resultado["dispositivos"]["escritos"]["agregados"] == 1
+    assert resultado["dispositivos"]["escritos"]["eliminados"] == 1
+    assert resultado["dispositivos"]["parciales"] == []
 
     # El N_MAX del Excel (10) gana al de TIA (5).
     constantes = {
@@ -60,6 +64,43 @@ def test_el_sync_aplica_los_n_max_los_renombres_y_los_dispositivos(
     assert constantes["ED_004"] == "4"
     # La baja: ED_099 ya no esta.
     assert "ED_099" not in constantes
+
+
+def test_si_una_tabla_escribe_parcial_el_resultado_lo_dice(
+    entorno_sync: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    xml_tabla: Callable[[str, tuple[tuple[str, int], ...]], str],
+) -> None:
+    """Si el XML de una tabla no trae plantilla ``PlcUserConstant`` se escriben
+    0 de N: el resultado dice lo que se escribio, senala la tabla parcial y el
+    paso de edicion lo cuenta. El aviso no puede quedarse solo en el log."""
+    tabla_ed = next(
+        tabla
+        for tabla in entorno_sync.plc.get_plc_tag_tables()
+        if tabla.get_name() == "2000_Disp_ED"
+    )
+    # Un XML sin plantilla: el diff pide los 4 del Excel y la edicion escribe 0.
+    monkeypatch.setattr(
+        tabla_ed, "_xml", lambda nombre, _constantes: xml_tabla(nombre, ())
+    )
+
+    evento = entorno_sync.sincronizar()
+
+    assert evento["estado"] == "ok", evento.get("error")
+    dispositivos = evento["resultado"]["dispositivos"]
+    assert dispositivos["pedidos"]["agregados"] == 4, "lo que pidio el diff"
+    assert dispositivos["escritos"]["agregados"] == 0, "lo que se escribio de verdad"
+    assert any("2000_Disp_ED" in parcial for parcial in dispositivos["parciales"])
+    # El detalle del paso de edicion tambien senala la tabla parcial.
+    # El ultimo progreso es el que lleva los detalles finales.
+    editar = next(
+        etapa
+        for tipo, carga in reversed(entorno_sync.eventos)
+        if tipo == "progress"
+        for etapa in carga["stages"]
+        if etapa["id"] == "editar"
+    )
+    assert "2000_Disp_ED" in (editar["detail"] or "")
 
 
 def test_la_importacion_de_las_tablas_va_desde_la_raiz_sin_carpeta_destino(
@@ -289,8 +330,9 @@ def test_el_dict_completo_fija_los_nombres_y_valores_de_cada_transaccion(
     assert resultado["n_max"] == {"actualizados": 3, "renombres": 1}
     assert resultado["dispositivos"] == {
         "tablas": 1,
-        "agregados": 1,
-        "eliminados": 1,
+        "pedidos": {"agregados": 1, "eliminados": 1},
+        "escritos": {"agregados": 1, "eliminados": 1},
+        "parciales": [],
     }
     # La prevision se recalculo tras aplicar: todo queda sin cambios.
     assert resultado["prevision"]["summary"] == {
