@@ -208,6 +208,65 @@ def test_aplicar_clonacion_s7dcl_con_bom_y_crlf(tmp_path: Path) -> None:
     )
 
 
+def test_aplicar_clonacion_s7res_con_bom_real_conserva_encoding(tmp_path: Path) -> None:
+    """Un .s7res con BOM real sale con el BOM intacto y sin doble codificacion."""
+    plantilla = _plantilla(tmp_path)
+    res = (
+        plantilla / "Bloques de programa" / "50500_Principal" / "DB50500_CIP1_INTERFAZ.s7res"
+    )
+    original = b"\xef\xbb\xbfMultiLingualTexts:\r\n  - es-ES: DB50500\xff\r\n"
+    res.write_bytes(original)
+    dir_nuevo = tmp_path / "nuevo"
+    _copiar_plantilla(plantilla, dir_nuevo)
+    # Diccionarios vacios: no se renombra nada, el contenido se reescribe igual.
+    proc_aplicar_clonacion(dir_nuevo, {}, {})
+    salida = (
+        dir_nuevo / "Bloques de programa" / "50500_Principal" / "DB50500_CIP1_INTERFAZ.s7res"
+    ).read_bytes()
+    assert salida == original
+    # El BOM sigue siendo el BOM (EF BB BF), no el texto visible "ï»¿".
+    assert salida.startswith(b"\xef\xbb\xbf")
+    assert "ï»¿".encode() not in salida
+    # El byte no-ASCII sigue siendo UN byte (0xff), no dos bytes UTF-8.
+    assert salida.count(b"\xff") == 1
+
+
+def test_aplicar_clonacion_fallback_latin1_escribe_en_latin1(tmp_path: Path) -> None:
+    """Un fichero que obliga al fallback latin-1 se reescribe en latin-1."""
+    plantilla = _plantilla(tmp_path)
+    dcl = (
+        plantilla / "Bloques de programa" / "50500_Principal" / "DB50500_CIP1_INTERFAZ.s7dcl"
+    )
+    # Byte no-UTF8: la lectura en utf-8 falla y cae al fallback latin-1.
+    original = b"DATA_BLOCK DB50500_CIP1_INTERFAZ\r\n\xff\r\n"
+    dcl.write_bytes(original)
+    dir_nuevo = tmp_path / "nuevo"
+    _copiar_plantilla(plantilla, dir_nuevo)
+    proc_aplicar_clonacion(dir_nuevo, {}, {})
+    salida = (
+        dir_nuevo / "Bloques de programa" / "50500_Principal" / "DB50500_CIP1_INTERFAZ.s7dcl"
+    ).read_bytes()
+    assert salida == original
+    assert salida.count(b"\xff") == 1
+
+
+def test_aplicar_clonacion_utf8_valido_no_cambia_comportamiento(tmp_path: Path) -> None:
+    """Un fichero utf-8 valido se sigue leyendo y escribiendo en utf-8."""
+    plantilla = _plantilla(tmp_path)
+    dcl = (
+        plantilla / "Bloques de programa" / "50500_Principal" / "DB50500_CIP1_INTERFAZ.s7dcl"
+    )
+    original = "DATA_BLOCK DB50500_CIP1_INTERFAZ\r\n  Texto := 'señal'\r\n".encode()
+    dcl.write_bytes(original)
+    dir_nuevo = tmp_path / "nuevo"
+    _copiar_plantilla(plantilla, dir_nuevo)
+    proc_aplicar_clonacion(dir_nuevo, {}, {})
+    salida = (
+        dir_nuevo / "Bloques de programa" / "50500_Principal" / "DB50500_CIP1_INTERFAZ.s7dcl"
+    ).read_bytes()
+    assert salida == original
+
+
 # ── los N_MAX en el XML ──────────────────────────────────────────────────────
 
 

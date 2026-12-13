@@ -195,14 +195,19 @@ def proc_aplicar_diccionario(texto: str, dicc: dict[str, str]) -> str:
     return texto
 
 
-def _leer_texto(path: Path, encoding: str) -> str:
-    """Lee texto con fallback ``latin-1`` si el utf-8 falla (caso TIA V21)."""
+def _leer_texto(path: Path, encoding: str) -> tuple[str, str]:
+    """Lee texto con fallback ``latin-1`` si el utf-8 falla (caso TIA V21).
+
+    Devuelve ``(texto, encoding)`` con el encoding con el que se leyó de
+    verdad: al escribir hay que usar el mismo, o cada byte no-ASCII pasaría
+    de 1 byte a 2 (doble codificacion).
+    """
     try:
         with open(path, encoding=encoding, newline="") as f:
-            return f.read()
+            return f.read(), encoding
     except UnicodeDecodeError:
         with open(path, encoding="latin-1", newline="") as f:
-            return f.read()
+            return f.read(), "latin-1"
 
 
 def _escribir_texto(path: Path, contenido: str, encoding: str) -> None:
@@ -304,7 +309,7 @@ def proc_aplicar_clonacion(
         if clave is None:
             continue
         dicc = dicc_bloques if clave == "bloques" else dicc_xml
-        contenido = _leer_texto(path, encoding)
+        contenido, encoding_real = _leer_texto(path, encoding)
         nuevo = proc_aplicar_diccionario(contenido, dicc)
         if (
             clave == "xml"
@@ -313,5 +318,5 @@ def proc_aplicar_clonacion(
             and minimos_usuario
         ):
             nuevo = _reemplazar_nmax_en_xml(nuevo, base_nueva, minimos_usuario)
-        _escribir_texto(path, nuevo, encoding)
+        _escribir_texto(path, nuevo, encoding_real)
     return generados
