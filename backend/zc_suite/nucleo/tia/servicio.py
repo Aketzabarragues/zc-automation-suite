@@ -524,6 +524,16 @@ class ServicioTIA:
             error = texto_error(exc)
             traza = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
             logger.exception("Trabajo %s fallo.", job.id)
+        except BaseException as exc:
+            # Fallo que no es Exception (SystemExit, KeyboardInterrupt o un
+            # error .NET envuelto por pythonnet): el job reporta su estado
+            # real y la excepcion se relanza para que el hilo la trate como
+            # perdida del portal. Tragarsela perderia la senal.
+            estado = ERROR
+            error = texto_error(exc)
+            traza = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+            logger.exception("Trabajo %s fallo con una excepcion inesperada.", job.id)
+            raise
         else:
             if resultado is not None and not es_serializable(resultado):
                 estado = ERROR

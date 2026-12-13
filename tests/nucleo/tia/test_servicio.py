@@ -289,6 +289,75 @@ def test_el_estado_no_cambia_por_un_fallo_de_trabajo(
     assert estado["ultimo_error"] is not None
 
 
+@pytest.mark.parametrize("tipo_fallo", [KeyboardInterrupt, SystemExit])
+def test_una_excepcion_que_no_es_exception_termina_en_error_y_se_relanza(
+    tipo_fallo: type[BaseException],
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    conectar: Callable[..., Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Un fallo que no es Exception no puede terminar el trabajo en ok.
+
+    El job reporta su estado real (error, con traza) y la excepcion se
+    relanza: el hilo la ve, da el portal por perdido y CONTINUA. Tragarsela
+    perderia el KeyboardInterrupt o el SystemExit.
+    """
+    servicio, _ts, eventos = entorno
+    conectar(servicio, eventos)
+
+    def trabajo_roto(job: Any) -> dict[str, Any]:
+        raise tipo_fallo("fallo fuera de Exception")
+
+    with caplog.at_level(logging.ERROR):
+        job_id = servicio.lanzar(trabajo_roto)
+        evento = esperar_job(eventos, job_id)
+
+    # El job reporta el estado real, no un ok fantasma.
+    assert evento["estado"] == "error"
+    assert tipo_fallo.__name__ in str(evento["error"])
+    assert evento["resultado"] is None
+    # La traza queda registrada.
+    assert "Traceback del trabajo" in caplog.text
+
+    # La excepcion sigue subiendo al hilo: portal perdido, hilo vivo.
+    limite = time.monotonic() + 5.0
+    while servicio.conectado and time.monotonic() < limite:
+        time.sleep(0.01)
+    assert servicio.conectado is False
+    assert servicio._hilo_vivo() is True
+    assert any(
+        "Fallo inesperado en el hilo de TIA" in registro.getMessage()
+        for registro in caplog.records
+    )
+
+    # El servicio queda libre: el siguiente trabajo se encola (no 409).
+    job_id = servicio.lanzar(lambda job: {"ok": True})
+    evento = esperar_job(eventos, job_id)
+    assert evento["estado"] == "ok"
+
+
+def test_una_exception_normal_termina_en_error_sin_perder_el_portal(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    conectar: Callable[..., Any],
+) -> None:
+    """Una Exception no se relanza: el portal no se pierde por un fallo normal."""
+    servicio, _ts, eventos = entorno
+    conectar(servicio, eventos)
+
+    def trabajo_fallido(job: Any) -> dict[str, Any]:
+        raise ValueError("fallo normal")
+
+    job_id = servicio.lanzar(trabajo_fallido)
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "ValueError" in str(evento["error"])
+    assert servicio.conectado is True
+    assert servicio.ocupado is False
+
+
 def test_el_estado_detecta_el_portal_caido(entorno: Any, esperar_job: Callable[..., Any]) -> None:
     servicio, ts, eventos = entorno
 
