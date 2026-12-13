@@ -41,6 +41,12 @@ def seleccionar() -> tuple[Response, int]:
     Con un escaneo fresco (de menos de 5 minutos) se devuelve tal cual. Si no
     hay escaneo, o ha caducado, se encola el escaneo: **una sola vez**, que
     es lo que evita el doble escaneo al seleccionar un PLC.
+
+    La seleccion se aplica solo cuando la operacion termina bien: con un 409
+    (hilo de TIA ocupado) la sesion queda intacta, porque cambiar de PLC
+    borra los datos de area del PLC anterior. El trabajo ``escanear`` recibe
+    el PLC por parametro, asi que encolarlo antes de seleccionar no hace que
+    se escanee otro PLC.
     """
     datos = request.get_json(silent=True) or {}
     plc = str(datos.get("plc") or "").strip()
@@ -48,11 +54,21 @@ def seleccionar() -> tuple[Response, int]:
         return jsonify({"error": "No se ha indicado el PLC."}), 400
 
     sesion = _sesion()
-    sesion.seleccionar(plc)
+    # Solo se valida contra la lista de PLCs cuando ya hay alguna: una
+    # sesion sin listar bloquearia la seleccion de un PLC valido.
+    nombres = {str(item.get("nombre") or "") for item in sesion.plcs}
+    if nombres and plc not in nombres:
+        return jsonify({"error": f"El PLC '{plc}' no esta en la lista de PLCs."}), 400
+
     escaneo = sesion.escaneo_fresco(plc)
     if escaneo is not None:
+        # Sin trabajo que encolar no puede haber 409: la seleccion se aplica.
+        sesion.seleccionar(plc)
         return jsonify({"plc": plc, "escaneo": escaneo.estado()}), 200
-    return lanzar(escanear, plc=plc, sesion=sesion)
+    respuesta, codigo = lanzar(escanear, plc=plc, sesion=sesion)
+    if codigo == 202:
+        sesion.seleccionar(plc)
+    return respuesta, codigo
 
 
 @rutas.post("/plcs/<plc>/escanear")

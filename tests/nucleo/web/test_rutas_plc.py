@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -12,7 +13,7 @@ from tests._dobles import TsRutasFalso
 from zc_suite.nucleo.sesion import CLAVE_SESION, Sesion
 from zc_suite.nucleo.tia.eventos import BusEventos
 from zc_suite.nucleo.tia.servicio import ServicioTIA
-from zc_suite.nucleo.web.app import crear_app
+from zc_suite.nucleo.web.app import CLAVE_SERVICIO, crear_app
 from zc_suite.nucleo.web.rutas import plc
 
 BASE = "http://localhost:9484"
@@ -129,6 +130,8 @@ def test_seleccionar_con_escaneo_fresco_no_escanea(
 
     assert respuesta.status_code == 200
     assert lanzador.trabajos == []
+    # Sin trabajo que encolar no puede haber 409: la seleccion se aplica.
+    assert _sesion_de(app).seleccionado == "ZC_PLC_STD"
     cuerpo = respuesta.get_json()
     assert cuerpo["plc"] == "ZC_PLC_STD"
     assert cuerpo["escaneo"]["bloques"] == [{"nombre": "DB2000_ED"}]
@@ -216,6 +219,71 @@ def test_seleccionar_sin_origin_se_rechaza(cliente: Any) -> None:
     )
 
     assert respuesta.status_code == 403
+
+
+def test_seleccionar_ocupado_no_muta_la_sesion(app: Flask, cliente: Any) -> None:
+    """Si el trabajo no se encola (409), la sesion queda intacta.
+
+    Seleccionar un PLC distinto borra los datos de area del PLC anterior.
+    Si el escaneo no llega a encolarse (hilo de TIA ocupado), la sesion no
+    debe haber cambiado de PLC ni perdido los datos de area. El 409 sale
+    del camino real: el ``lanzar`` de la app captura el ``OcupadoError``
+    del servicio, que se ocupa con un trabajo que bloquea.
+    """
+    sesion = _sesion_de(app)
+    sesion.guardar_plcs([{"nombre": "ZC_PLC_A"}, {"nombre": "ZC_PLC_B"}])
+    sesion.seleccionar("ZC_PLC_A")
+    sesion.guardar_dato_area("alimentacion", "prevision", {"bloques": ["DB1"]})
+
+    servicio: ServicioTIA = app.config[CLAVE_SERVICIO]
+    arranque = threading.Event()
+    seguir = threading.Event()
+
+    def trabajo_lento(job: Any) -> dict[str, Any]:
+        arranque.set()
+        seguir.wait(5.0)
+        return {}
+
+    servicio.lanzar(trabajo_lento)
+    assert arranque.wait(5.0)
+    try:
+        respuesta = cliente.post(
+            "/api/v1/tia/plcs/seleccionar",
+            json={"plc": "ZC_PLC_B"},
+            base_url=BASE,
+            headers={"Origin": BASE},
+        )
+    finally:
+        seguir.set()
+
+    assert respuesta.status_code == 409
+    # La sesion no ha cambiado de PLC.
+    assert sesion.seleccionado == "ZC_PLC_A"
+    # Los datos de area del PLC anterior siguen intactos.
+    assert sesion.datos_area("alimentacion") == {"prevision": {"bloques": ["DB1"]}}
+
+
+def test_seleccionar_plc_desconocido_responde_400_sin_tocar_la_sesion(
+    app: Flask,
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+) -> None:
+    """Un PLC que no esta en la lista de la sesion no se puede seleccionar."""
+    sesion = _sesion_de(app)
+    sesion.guardar_plcs([{"nombre": "ZC_PLC_A"}])
+    sesion.seleccionar("ZC_PLC_A")
+
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/seleccionar",
+        json={"plc": "PLC-inventado"},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400
+    # La sesion no se ha tocado: sigue en ZC_PLC_A.
+    assert sesion.seleccionado == "ZC_PLC_A"
+    assert lanzador.trabajos == []
 
 
 # ── preparar y editar ──────────────────────────────────────────────────────
