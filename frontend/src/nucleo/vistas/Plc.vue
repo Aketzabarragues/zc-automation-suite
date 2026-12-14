@@ -19,6 +19,11 @@ import {
   PowerIcon,
   RefreshCwIcon,
 } from "lucide-vue-next";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -201,14 +206,16 @@ onMounted(() => {
           </div>
         </dl>
 
-        <div
+        <Alert
           v-if="avisoTia"
-          class="mt-5 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"
+          variant="destructive"
+          class="mt-5"
           data-testid="plc-error"
         >
-          <span class="mt-0.5 shrink-0"><CircleAlertIcon class="size-4" /></span>
-          <p>{{ avisoTia }}</p>
-        </div>
+          <CircleAlertIcon />
+          <AlertTitle>Error de conexión con TIA Portal</AlertTitle>
+          <AlertDescription>{{ avisoTia }}</AlertDescription>
+        </Alert>
       </section>
 
       <!-- Banda 2: PLCs del proyecto -->

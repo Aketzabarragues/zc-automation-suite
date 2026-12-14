@@ -47,9 +47,13 @@ describe("VistaPlc", () => {
 
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    expect(wrapper.find('[data-testid="plc-error"]').text()).toContain(
-      "TIA Portal no responde.",
+    const aviso = wrapper.find('[data-testid="plc-error"]');
+    // El aviso es el primitivo Alert, con su titulo y su descripcion.
+    expect(aviso.attributes("data-slot")).toBe("alert");
+    expect(aviso.find('[data-slot="alert-title"]').text()).toContain(
+      "Error de conexión con TIA Portal",
     );
+    expect(aviso.text()).toContain("TIA Portal no responde.");
   });
 
   it("conectado, la lista muestra los PLCs del proyecto", () => {
