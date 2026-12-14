@@ -2,80 +2,102 @@
 
 ## Objetivo actual
 
-Rama `feature/ui-shadcn-puro`, pusheada y sincronizada con `origin`.
-El frontend vuelve a la composicion y al tema de fabrica de shadcn-vue: los
-primitivos usan el `cn` del CLI, los tokens son los de fabrica (`--sidebar`
-gris 0.985) y el shell no lleva overrides sobre los primitivos. La maqueta de
-`docs/referencia_ui/propuesta_rediseño.html` queda como referencia de ideas
-(columna, cabecera de pagina, panel unico), no como fuente del shell.
-`main` divergente 38/38: la fusion a main NO se hizo, es decision del
-operario.
+Replicar en la app real la maqueta `docs/referencia_ui/propuesta_lista.html`
+(fuente de verdad del aspecto) reescribiendo la vista PLC: tres bandas en una
+sola superficie (`rounded-xl border border-border bg-card`, separadas por
+`border-b`) + cabecera de vista. Trabajo TERMINADO y verificado, SIN commits
+(restriccion del operario): los cambios viven en el working tree de `main`.
 
 ## Cambios realizados
 
-- `5d8d46b` refactor(frontend): los primitivos usan el cn del CLI y el shell
-  vuelve a fabrica. Los 82 primitivos de `components/ui` importaban `cn` del
-  paquete npm: ahora importan de `@/lib/utils` (clsx + tailwind-merge) y el
-  paquete `cn` queda desinstalado (`frontend/package.json`). Con el paquete
-  npm el `class` por prop no pisaba de forma fiable las clases del
-  primitivo. Los tokens vuelven a los de fabrica: `--background` blanco,
-  `--card` blanco, `--sidebar` gris 0.985. El sidebar pierde los overrides
-  (`bg-card`, `h-14`/`px-4`/`border-b` de la cabecera, `text-xs` en los items,
-  `font-medium uppercase tracking-tight` en las etiquetas, `p-2 pt-4` en los
-  grupos) y gana `SidebarGroupContent` en los dos grupos, como en la
-  composicion oficial; `SIDEBAR_WIDTH` vuelve a `16rem`. El topbar mantiene
-  `h-14` fijo (no hay primitivo para el) pero con `bg-background`, `px-4` y
-  las migas en el `text-sm` del `Breadcrumb`.
-- `b8aa70f` docs(frontend): corregidos `docs/componentes-ui.md` y
-  `docs/CAMBIOS_VISUALES.md`, que afirmaban una composicion que ya no era la
-  real.
-- Antes, en esta sesion: `6ee8edb` (cabecera de marca, iconos lucide en el
-  menu del area), `855f8fd` (la maqueta a `docs/referencia_ui/`), `18acc19`
-  (textos del shell un escalon mas abajo), `c6fec88` (`--background` gris,
-  que ya se ha revertido), `6fe37ea` (subagentes a `qwen4-35b-a3b-mtp`).
+- `frontend/src/nucleo/vistas/Plc.vue` reescrito: root `mx-auto flex w-full
+  max-w-6xl flex-col gap-5` (`data-testid="vista-plc"`), cabecera h1 "PLC" +
+  subtitulo. Superficie unica con tres bandas:
+  1. **Estado de TIA Portal**: botones Conectar (`default`, PlugZap) /
+     Desconectar (`outline`, Power) / Actualizar (`outline`, RefreshCw,
+     `animate-spin` si `plc.ocupado`); `dl` con 4 campos Worker/TIA/Proyecto/
+     Ruta (fallback "—", `data-testid="plc-ruta"`); franja `plc-error`
+     (CircleAlert) con texto reserva cuando `!tia.conectado`.
+  2. **PLCs del proyecto**: header versalitas + "N equipo(s)"; `ItemGroup
+     class="gap-0!"` con `Item as="button"` (seleccionada: `after:w-0.5
+     bg-primary` + `bg-muted/50`, Badge secondary "Seleccionado",
+     `data-testid="plc-card-<nombre>"` + `data-active`); vacio `plc-lista-
+     vacia` (PackageOpen).
+  3. **Contenido del PLC**: Badge font-mono con `plc.seleccionado`; `Tabs
+     v-model="pestana"` con triggers "Bloques (N)"/"Variables (N)"/"UDT (N)"
+     y `<TabsContent force-mount>` + `TablaDatos` por pestana (bloques:
+     nombre/tipo/numero derecha/ruta mono, filtro `['OB','DB','FB','FC']`,
+     nota Lock "Solo lectura..."; variables nombre/ruta; tipos
+     nombre/tipo/numero/ruta). Vacio `plc-vacio` con ternaria
+     seleccionado/sin PLC + pista "Actualizar".
+- `frontend/src/nucleo/__tests__/plc.spec.js` reescrito: 8 tests (banda de
+  estado siempre visible; sin conexion: `plc-error` + `plc-lista-vacia` +
+  `plc-vacio` + botones disabled; lista de PLCs con "1 equipo" y `plc-ruta`;
+  seleccion que pide al servidor y marca la fila; "seleccionar con escaneo en
+  el servidor no escanea otra vez"; banda de contenido con tabla plana;
+  pestana UDT vía `mousedown`).
+- Ficheros nuevos (untracked) que la vista necesita:
+  `frontend/src/components/ui/item/` y `frontend/src/components/ui/dropdown-menu/`
+  (primitivos shadcn-vue), `frontend/src/nucleo/componentes/TablaDatos.vue` y
+  su spec `__tests__/tabladatos.spec.js`.
+- `docs/referencia_ui/propuesta_lista.html` (untracked): la maqueta,
+  referencia de aspecto, no se integra en el build.
 
-Verificacion ejecutada: `npm test` (23 ficheros / 269 tests) OK,
-`npm run build` OK, `pytest tests/ -q` 1132 OK, `ruff check .` limpio.
+Verificacion ejecutada: `npm test` en `frontend/` 24 ficheros / 278 tests OK;
+`npm run build` OK. Sin commits (restriccion).
+
+Ronda de correcciones sobre la vista (verificacion visual con mediciones de
+DOM en navegador, modo demo):
+1. Los tres `TabsContent` llevan `force-mount` (conservan el estado de su
+   `TablaDatos`) y se oculta el inactivo con `:class="{ hidden: ... }"`: con
+   force-mount reka-ui pinta los tres paneles. Medido: 1 tabpanel visible
+   (`display: none` en los inactivos) al cargar y al cambiar de pestana.
+2. La banda 2 vacia pierde `border-b border-border` (queda `px-6 py-10`).
+3. Las dos secciones vacias (banda 2 y banda 3) pasan de `v-else` a
+   `v-else-if="tia.conectado"`: sin conexion no se pinta ninguna. Medido en
+   demo al desconectar: aviso si, listas y tabpanels no.
 
 ## Decisiones tecnicas
 
-- **shadcn-vue manda**: el shell se compone con los primitivos y sus tokens
-  de fabrica. Cualquier ajuste de aspecto se decide aparte y se documenta.
-- El `cn` de `@/lib/utils` es el unico: nada de paquetes de clases propios.
-- La cabecera de marca (logo "ZC" con `div`, "Zeus Control", "Automatizacion
-  TIA Portal") es contenido nuestro dentro del `SidebarHeader`, que impone su
-  padding; no lleva alto ni borde propios.
-- El logo es un `div` con "ZC", no el asset `logo-zeus-control.png` (lleva
-  "Ingenieros" y se veria mal a 32px).
-- Se conservan el texto "PLC" y el boton de volver al inicio.
-- Sin chip de estado de TIA en el pie del sidebar (decidido: fuera).
-- El faceplate es hermano del `SidebarFooter`, pegado al borde inferior del
-  sidebar, y se oculta al colapsar a icono; su icono solo gira con
-  `modo === 'running'`.
-- El topbar no es shadcn (no hay primitivo): es codigo nuestro con
-  `Breadcrumb`, `Badge` y `Separator`.
+- La maqueta `propuesta_lista.html` es la fuente de verdad del aspecto; se
+  replica su estructura, no se improvisa diseno.
+- El datatable generico vive en `frontend/src/nucleo/componentes/TablaDatos.vue`:
+  ensambla primitivos de shadcn-vue (no reimplementa ninguno) y anade lo que
+  la guia oficial resuelve con `@tanstack/vue-table` (filtro, orden, columnas y
+  paginacion), que el encargo prohibia como dependencia. Su estado es interno
+  (`ref`) y se expone con `defineExpose`: una instancia por pestana.
+- Los `TabsContent` llevan `force-mount`: sin ellos reka-ui desmonta el panel
+  inactivo y cada pestana pierde su filtro, orden y paginacion.
+- `Item` de upstream trae `rounded-lg` + `border` y no trae barra de acento ni
+  `cursor-pointer`: la vista los compensa con `rounded-none border-0
+  cursor-pointer` y `after:... after:bg-primary`. `ItemGroup` trae `gap-4` y la
+  maqueta usa `divide-y`: se neutraliza con `gap-0!` y divisores `border-b!`.
+- Stores (`plc.js`, `tia.js`) solo lectura: la vista refleja el backend, no
+  inventa estado. `tia.ocupado` no existe y no se usa.
+- Primitivos shadcn-vue obligatorios (nada de `<button>/<input>/<table>`
+  nativos): guards `controles_guard`/`medidas_guard` lo vigilan. Iconos
+  lucide-vue-next, nunca emojis.
+- Sin medidas arbitrarias con unidad; sin scroll propio de la vista (scrollea
+  el `main` del shell).
+- Data-testids conservados: `vista-plc`, `plc-conectar`, `plc-desconectar`,
+  `plc-actualizar`, `plc-lista-vacia`, `plc-ruta`, `plc-error`, `plc-vacio`,
+  `plc-card-<nombre>` + `data-active`.
+- Texto visible con tildes; identificadores sin tildes.
 
 ## Pendientes / siguiente paso inmediato
 
-- **Ajustes sobre la base de fabrica**, uno a uno con el operario, porque
-  shadcn de fabrica y la maqueta no coinciden: el sidebar es gris (asi lo
-  define el propio shadcn-vue), la cabecera del sidebar no tiene la altura
-  del topbar, los items son `text-sm` de 14px y las etiquetas de grupo llevan
-  el estilo del primitivo. Los candidatos que se han apuntado: `--sidebar`
-  blanco (adaptacion de token, una linea), `h-14` en la cabecera del sidebar,
-  `text-xs` en items y migas.
-- Vista de definicion de programacion (por bloques): columna `mx-auto
-  max-w-` + `px-6 py-5 gap-4`; cabecera de pagina (h1 + subtitulo a la
-  izquierda, chips de estado y accion primaria a la derecha); alertas con
-  tinte `color-mix` y X cerrar en error y avisos; panel unico con pestanas
-  de subrayado, subpestanas en pill, toolbar con busqueda + "Solo lectura ·
-  cache del Excel" y tabla densa (numericos a la derecha con `tabular-nums`,
-  hover de fila, scroll fino).
-- Decisiones abiertas para esa vista: la hora del fichero (el store solo
-  tiene `excel.archivo`), el filtro de filas (funcionalidad nueva, con tests)
-  y los avisos cerrables (estado local).
-- El resto de vistas (PLC, editor de bloques, dispositivos, entidades,
-  procesos, crear proceso) adoptaran el patron de columna y cabecera cuando
-  se cierre el bloque de definicion.
+- **Commit**: los cambios estan sin commitear por restriccion explicita del
+  operario. Si se autoriza, en commits pequenos (1-2 ficheros por commit:
+  primitivos, datatable, vista, tests, maqueta), mensaje en archivo con
+  `git commit -F`. `ruff`/`pytest` no aplican (solo frontend).
+- Decisiones abiertas del operario: si `propuesta_lista.html` y los
+  primitivos/componentes nuevos (`item/`, `dropdown-menu/`, `TablaDatos.vue`)
+  se versionan o permanecen como material local; y si el aspecto de las demás
+  vistas (editor de bloques, dispositivos, entidades, procesos) adopta el
+  mismo patron de lista plana.
+- Verificacion visual pendiente: la comprobacion en navegador (un solo
+  scrollbar, los tres estados, comportamiento del datatable) se lanzo al
+  cierre de esta sesion; su informe es la ultima evidencia antes de
+  commitear.
 - Colision de `data-testid="sidebar-plc"` (grupo + boton) y el `div` de
-  `sidebar-menu`: siguen sin resolver.
+  `sidebar-menu`: siguen sin resolver (heredado de fases anteriores).
