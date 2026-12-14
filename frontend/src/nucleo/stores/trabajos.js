@@ -11,6 +11,7 @@
  * devuelve el resultado tanto si el evento ya llego como si llega después.
  */
 import { defineStore } from "pinia";
+import { toast } from "vue-sonner";
 
 /** Estado de progreso vacio. */
 export const PROGRESO_VACIO = {
@@ -68,6 +69,16 @@ export const useTrabajosStore = defineStore("trabajos", {
         resultado: evento.resultado ?? null,
         error: evento.error || null,
       };
+
+      // Toast del trabajo terminado: error en rojo con su mensaje, el
+      // resto en verde. El avance paso a paso es del faceplate; el toast
+      // solo anuncia el final.
+      if (registro.estado === "error") {
+        toast.error(registro.error || "El trabajo ha fallado");
+      } else {
+        toast.success("Trabajo terminado");
+      }
+
       this.ultimoJob = registro;
       this.historial.unshift(registro);
       if (this.historial.length > MAXIMO_TERMINADOS) {

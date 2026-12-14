@@ -26,6 +26,7 @@ import VistaPlc from "./nucleo/vistas/Plc.vue";
 import { useAreasStore } from "./nucleo/stores/areas.js";
 import { useSesionStore } from "./nucleo/stores/sesion.js";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/sonner";
 
 const areas = useAreasStore();
 const sesion = useSesionStore();
@@ -85,6 +86,10 @@ onMounted(() => {
           </SidebarInset>
         </div>
       </template>
+
+      <!-- El Toaster de los trabajos terminados: flota sobre todo el
+           contenido, asi que se monta una sola vez en la raiz del shell. -->
+      <Toaster />
     </div>
   </SidebarProvider>
 </template>
