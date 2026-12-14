@@ -1,8 +1,11 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import FaceplateProgreso from "../componentes/FaceplateProgreso.vue";
-import { useTrabajosStore } from "../stores/trabajos.js";
+import { usarFaceplateProgreso } from "../componentes/faceplate.js";
+import { PROGRESO_VACIO, useTrabajosStore } from "../stores/trabajos.js";
+import { useAreasStore } from "../stores/areas.js";
+import { Toaster } from "@/components/ui/sonner";
 
 const PROGRESO = {
   type: "progress",
@@ -20,6 +23,15 @@ const PROGRESO = {
   started_at: null,
   finished_at: null,
   error: null,
+};
+
+/** El progreso terminal del mismo trabajo, con todos los pasos hechos. */
+const PROGRESO_TERMINAL = {
+  ...PROGRESO,
+  active: false,
+  current: 3,
+  percent: 100,
+  stages: PROGRESO.stages.map((paso) => ({ ...paso, status: "done", detail: "hecho" })),
 };
 
 describe("FaceplateProgreso", () => {
@@ -66,6 +78,7 @@ describe("FaceplateProgreso", () => {
 
     await wrapper.find('[data-testid="faceplate-cerrar"]').trigger("click");
     expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(false);
+    expect(trabajos.progreso).toEqual(PROGRESO_VACIO);
   });
 
   it("el icono del titulo solo gira en running", () => {
@@ -92,30 +105,131 @@ describe("FaceplateProgreso", () => {
     );
   });
 
-  it("encaja en el pie del sidebar: separador, tokens de sidebar y oculto al colapsar a icono", () => {
+  it("pinta el progreso que recibe por prop", () => {
+    const { type, ...avance } = PROGRESO;
+    const wrapper = mount(FaceplateProgreso, {
+      props: { progreso: avance },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("Sincronizar dispositivos");
+    expect(wrapper.find('[data-testid="faceplate-pasos"]').text()).toContain(
+      "Exportar bloques",
+    );
+  });
+
+  it("es una tarjeta flotante: Card con w-96 y sin tokens de sidebar", () => {
     const trabajos = useTrabajosStore();
     trabajos.aplicar(PROGRESO);
     const wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
 
     const raiz = wrapper.find('[data-testid="faceplate-progreso"]');
-    // El faceplate no lleva bordes propios: el Separador lo delimita del
-    // contenido de arriba y la seccion interior trae los tokens del sidebar.
-    expect(raiz.classes()).toContain("group-data-[collapsible=icon]:hidden");
-    expect(raiz.classes()).not.toContain("border-t");
-    expect(raiz.classes()).not.toContain("border-b");
+    expect(raiz.exists()).toBe(true);
+    expect(raiz.attributes("data-slot")).toBe("card");
+    expect(raiz.classes()).toContain("w-96");
+    expect(raiz.classes()).toContain("shadow-lg");
+    // Flota sobre el fondo de la app: ni tokens de sidebar ni
+    // `group-data-[collapsible=icon]:hidden`, y ya no lleva separador.
+    expect(raiz.classes().some((clase) => clase.includes("sidebar"))).toBe(false);
+    expect(raiz.find('[data-slot="separator"]').exists()).toBe(false);
 
-    const separador = raiz.find('[data-slot="separator"]');
-    expect(separador.exists()).toBe(true);
-    expect(separador.classes()).toContain("bg-sidebar-border");
-
-    const seccion = raiz.find("section");
-    expect(seccion.classes()).toContain("bg-sidebar");
-    expect(seccion.classes()).toContain("text-sidebar-foreground");
-
-    expect(
-      wrapper.find('[data-testid="faceplate-pasos"]').classes(),
-    ).toEqual(
+    // El contrato de la lista de pasos: altura maxima y scroll propios.
+    expect(wrapper.find('[data-testid="faceplate-pasos"]').classes()).toEqual(
       expect.arrayContaining(["max-h-40", "overflow-y-auto"]),
     );
+  });
+});
+
+describe("FaceplateProgreso como toast global", () => {
+  let pinia;
+
+  /**
+   * Host del shell reducido: el Toaster real y el mismo composable que
+   * monta `App.vue`.
+   */
+  const Host = {
+    components: { Toaster },
+    setup() {
+      usarFaceplateProgreso();
+      return {};
+    },
+    template: "<Toaster />",
+  };
+
+  /**
+   * Espera a que el toast se desmonte del DOM: el despido encadena dos
+   * `requestAnimationFrame` y luego los 200 ms de animacion de salida.
+   */
+  function esperarCierre() {
+    return new Promise((resolver) => setTimeout(resolver, 400));
+  }
+
+  beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
+    useAreasStore().entrar("alimentacion");
+  });
+
+  function montarHost() {
+    return mount(Host, { global: { plugins: [pinia] } });
+  }
+
+  it("el faceplate se monta como toast y se actualiza en sitio", async () => {
+    const trabajos = useTrabajosStore();
+    const wrapper = montarHost();
+
+    trabajos.aplicar(PROGRESO);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("Sincronizar dispositivos");
+
+    // Segundo evento `progress`: con el mismo id el toast se actualiza en
+    // sitio, no se duplica.
+    trabajos.aplicar({ ...PROGRESO, current: 2, percent: 66 });
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="faceplate-progreso"]')).toHaveLength(1);
+    expect(wrapper.text()).toContain("2/3");
+  });
+
+  it("el boton de cerrar despide el toast y limpia el progreso", async () => {
+    const trabajos = useTrabajosStore();
+    const wrapper = montarHost();
+
+    trabajos.aplicar(PROGRESO);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="faceplate-cerrar"]').trigger("click");
+
+    expect(trabajos.progreso).toEqual(PROGRESO_VACIO);
+    await esperarCierre();
+    expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(false);
+  });
+
+  it("al terminar el trabajo el faceplate cierra y queda el toast terminal", async () => {
+    const trabajos = useTrabajosStore();
+    const wrapper = montarHost();
+
+    trabajos.aplicar(PROGRESO);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(true);
+
+    // El trabajo termina antes de que llegue el `progress` final: el
+    // progreso sigue `active`, y el cierre lo dispara el evento `job`.
+    trabajos.aplicar({ type: "job", job: "j1", estado: "ok", resultado: null, error: null });
+    expect(trabajos.progreso.active).toBe(true);
+
+    trabajos.aplicar(PROGRESO_TERMINAL);
+    await esperarCierre();
+
+    // Solo queda el toast terminal que emite el store: el faceplate no se
+    // duplica ni se queda ahi.
+    expect(wrapper.find('[data-testid="faceplate-progreso"]').exists()).toBe(false);
+    const toasts = wrapper.findAll("[data-sonner-toast]");
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].text()).toContain("Trabajo terminado");
   });
 });

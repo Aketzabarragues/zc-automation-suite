@@ -4,7 +4,6 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import ShellSidebar from "../componentes/ShellSidebar.vue";
 import { useAreasStore } from "../stores/areas.js";
-import { useTrabajosStore } from "../stores/trabajos.js";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
 /**
@@ -121,31 +120,19 @@ describe("ShellSidebar", () => {
     expect(areas.vista).toBe("proc");
   });
 
-  it("el faceplate va pegado encima del pie, fuera del contenedor del boton de volver", () => {
-    useTrabajosStore().aplicar({
-      type: "progress",
-      active: true,
-      operation: "sincronizar",
-      label: "Sincronizar dispositivos",
-      current: 1,
-      total: 2,
-      percent: 50,
-      stages: [{ id: "a", label: "Paso", status: "running", detail: null }],
-      started_at: null,
-      finished_at: null,
-      error: null,
-    });
+  it("el separador del pie delimita el contenido del footer", () => {
+    // El Separador queda entre el SidebarContent y el SidebarFooter, en
+    // ese orden de documento.
     const wrapper = montar(pinia);
 
-    const faceplate = wrapper.find('[data-testid="faceplate-progreso"]');
-    expect(faceplate.exists()).toBe(true);
-    // Fuera del footer (no comparte padre con el boton de volver): un
-    // Separador lo delimita del pie y va pegado al SidebarFooter.
+    const contenido = wrapper.find('[data-sidebar="content"]');
     const separador = wrapper.find('[data-testid="sidebar-separador-pie"]');
-    const boton = wrapper.find('[data-testid="sidebar-volver"]');
-    expect(faceplate.element.parentElement).not.toBe(boton.element.parentElement);
+    const pie = wrapper.find('[data-sidebar="footer"]');
+
+    expect(contenido.exists()).toBe(true);
     expect(separador.exists()).toBe(true);
-    expect(boton.element.parentElement.previousElementSibling).toBe(separador.element);
-    expect(separador.element.previousElementSibling).toBe(faceplate.element);
+    expect(pie.exists()).toBe(true);
+    expect(separador.element.previousElementSibling).toBe(contenido.element);
+    expect(separador.element.nextElementSibling).toBe(pie.element);
   });
 });
