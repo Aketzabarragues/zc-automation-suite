@@ -55,6 +55,12 @@ describe("BannerConfig", () => {
     const banner = wrapper.find('[data-testid="banner-config"]');
     expect(banner.exists()).toBe(true);
     expect(banner.text()).toContain("no tiene la seccion");
+    // El banner es una franja de color solido pegada al borde superior: la
+    // variante `destructive` del primitivo Alert pinta el texto en rojo
+    // sobre la tarjeta, y aqui la superficie y el texto se fijan a mano.
+    expect(banner.classes()).toContain("bg-destructive");
+    expect(banner.classes()).toContain("text-white");
+    expect(banner.classes()).toContain("rounded-none");
   });
 
   it("el store guarda el estado que dice el backend", async () => {
