@@ -27,13 +27,11 @@ describe("VistaPlc", () => {
     expect(wrapper.find('[data-testid="plc-actualizar"]').exists()).toBe(true);
   });
 
-  it("sin conexion, aviso de TIA y sin las bandas 2 y 3", () => {
+  it("sin conexion no hay franja de aviso ni bandas 2 y 3", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    // La franja de aviso dice que TIA no responde.
-    expect(wrapper.find('[data-testid="plc-error"]').text()).toContain(
-      "TIA Portal no responde",
-    );
+    // Sin error de conexion no hay aviso: el estado se ve en el punto de TIA.
+    expect(wrapper.find('[data-testid="plc-error"]').exists()).toBe(false);
     // Sin conexion no se pintan ni la banda de PLCs ni la de contenido.
     expect(wrapper.find('[data-testid="plc-lista-vacia"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="plc-vacio"]').exists()).toBe(false);
@@ -41,6 +39,17 @@ describe("VistaPlc", () => {
     expect(wrapper.find('[data-testid="plc-conectar"]').attributes("disabled")).toBeUndefined();
     expect(wrapper.find('[data-testid="plc-desconectar"]').attributes("disabled")).toBeDefined();
     expect(wrapper.find('[data-testid="plc-actualizar"]').attributes("disabled")).toBeDefined();
+  });
+
+  it("con un error de conexion se ve la franja de aviso", () => {
+    const tia = useTiaStore();
+    tia.ultimo_error = "TIA Portal no responde.";
+
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    expect(wrapper.find('[data-testid="plc-error"]').text()).toContain(
+      "TIA Portal no responde.",
+    );
   });
 
   it("conectado, la lista muestra los PLCs del proyecto", () => {

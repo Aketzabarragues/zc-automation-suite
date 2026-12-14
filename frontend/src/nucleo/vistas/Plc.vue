@@ -75,14 +75,8 @@ const bloquesNormalizados = computed(() =>
   })),
 );
 
-/** El aviso de la banda de estado: el ultimo error o la falta de conexion. */
-const avisoTia = computed(() => {
-  if (tia.ultimo_error) return tia.ultimo_error;
-  if (!tia.conectado) {
-    return "TIA Portal no responde. El worker sigue activo, pero las operaciones contra el PLC quedan en cola hasta que la sesión vuelva.";
-  }
-  return "";
-});
+/** El aviso de la banda de estado: solo el ultimo error real de conexion. */
+const avisoTia = computed(() => tia.ultimo_error || "");
 
 /** El numero de equipos de la banda 2, con singular y plural. */
 const textoEquipos = computed(
