@@ -17,21 +17,30 @@ describe("VistaPlc", () => {
     });
   });
 
-  it("enseña el estado del sistema y los controles", () => {
+  it("la banda de estado de TIA Portal esta siempre visible", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    expect(wrapper.text()).toContain("Estado del sistema");
-    expect(wrapper.text()).toContain("Controles");
+    expect(wrapper.text()).toContain("Estado de TIA Portal");
+    expect(wrapper.text()).toContain("Worker del backend y sesión con TIA Portal.");
     expect(wrapper.find('[data-testid="plc-conectar"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="plc-desconectar"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="plc-actualizar"]').exists()).toBe(true);
   });
 
-  it("sin PLCs muestra el aviso de la lista vacia", () => {
+  it("sin conexion, aviso de TIA y sin las bandas 2 y 3", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    expect(wrapper.find('[data-testid="plc-lista-vacia"]').text()).toContain(
-      "No se han encontrado PLCs disponibles.",
+    // La franja de aviso dice que TIA no responde.
+    expect(wrapper.find('[data-testid="plc-error"]').text()).toContain(
+      "TIA Portal no responde",
     );
+    // Sin conexion no se pintan ni la banda de PLCs ni la de contenido.
+    expect(wrapper.find('[data-testid="plc-lista-vacia"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="plc-vacio"]').exists()).toBe(false);
+    // Conectar activo; Desconectar y Actualizar apagados.
+    expect(wrapper.find('[data-testid="plc-conectar"]').attributes("disabled")).toBeUndefined();
+    expect(wrapper.find('[data-testid="plc-desconectar"]').attributes("disabled")).toBeDefined();
+    expect(wrapper.find('[data-testid="plc-actualizar"]').attributes("disabled")).toBeDefined();
   });
 
   it("conectado, la lista muestra los PLCs del proyecto", () => {
@@ -45,8 +54,13 @@ describe("VistaPlc", () => {
 
     expect(wrapper.text()).toContain("ZC_PLC_STD");
     expect(wrapper.text()).toContain("CPU 1516-3");
-    expect(wrapper.text()).toContain("Seleccionar");
+    // Un solo PLC: singular correcto.
+    expect(wrapper.text()).toContain("1 equipo");
     expect(wrapper.find('[data-testid="plc-ruta"]').text()).toContain("ZC_PLC_STD.ap21");
+    // Con TIA conectado no hay franja de aviso.
+    expect(wrapper.find('[data-testid="plc-error"]').exists()).toBe(false);
+    // Desconectar pasa a estar activo.
+    expect(wrapper.find('[data-testid="plc-desconectar"]').attributes("disabled")).toBeUndefined();
   });
 
   it("seleccionar un PLC lo pide al servidor y lo marca", async () => {
@@ -75,6 +89,11 @@ describe("VistaPlc", () => {
     expect(wrapper.find('[data-testid="plc-card-ZC_PLC_STD"]').attributes("data-active")).toBe(
       "true",
     );
+    // La fila elegida lleva la insignia; sin designacion, el texto de reserva.
+    expect(wrapper.text()).toContain("Seleccionado");
+    expect(wrapper.text()).toContain("modelo no disponible");
+    // Actualizar se activa al haber PLC seleccionado.
+    expect(wrapper.find('[data-testid="plc-actualizar"]').attributes("disabled")).toBeUndefined();
   });
 
   it("seleccionar con escaneo en el servidor no escanea otra vez", async () => {
@@ -107,28 +126,58 @@ describe("VistaPlc", () => {
     expect(llamadas.filter((url) => url.includes("/escanear"))).toHaveLength(0);
   });
 
-  it("sin escaneo pide seleccionar un PLC", () => {
+  it("con conexion y sin escaneo pide seleccionar un PLC", () => {
+    const tia = useTiaStore();
+    tia.aplicar({ conectado: true });
+
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    expect(wrapper.find('[data-testid="plc-vacio"]').text()).toContain("Selecciona un PLC primero.");
+    const vacio = wrapper.find('[data-testid="plc-vacio"]');
+    expect(vacio.text()).toContain("Selecciona un PLC primero.");
+    expect(vacio.text()).toContain("Actualizar");
   });
 
-  it("el escaneo enseña los bloques agrupados por tipo", () => {
+  it("con conexion y sin PLCs se ve la lista vacia de PLCs", () => {
+    const tia = useTiaStore();
+    tia.aplicar({ conectado: true });
+
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    expect(wrapper.find('[data-testid="plc-lista-vacia"]').exists()).toBe(true);
+  });
+
+  it("el escaneo enseña la banda de contenido con las tres pestanas", () => {
     const tia = useTiaStore();
     tia.aplicar({ conectado: true });
     const plc = usePlcStore();
     plc.seleccionado = "ZC_PLC_STD";
     plc.bloques = [
       { nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" },
-      { nombre: "DB10", numero: 10, tipo: "DB", ruta: "0_Sistema" },
+      { nombre: "DB10", numero: 10, tipo: "db", ruta: "0_Sistema" },
     ];
+    plc.tablas = [{ nombre: "2000_Disp_ED", ruta: "0_Sistema" }];
+    plc.tipos = [{ nombre: "MiTipo", numero: null, tipo: "UDT", ruta: "1_Documentado" }];
 
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
+    expect(wrapper.text()).toContain("Contenido del PLC");
     expect(wrapper.text()).toContain("Bloques");
+    expect(wrapper.text()).toContain("(2)");
     expect(wrapper.text()).toContain("OB1_MAIN");
     expect(wrapper.text()).toContain("DB10");
-    expect(wrapper.text()).toContain("1 bloque");
+    // La tabla es plana: no hay cabeceras de grupo por tipo.
+    expect(wrapper.text()).not.toContain("1 bloque");
+    expect(wrapper.text()).toContain("Solo lectura");
+    // El tipo en minusculas se muestra normalizado.
+    expect(wrapper.text()).toContain("DB");
+    // Solo el panel de la pestana activa queda sin la clase hidden: con
+    // force-mount los tres paneles estan montados, pero los inactivos se
+    // ocultan desde la vista.
+    const paneles = wrapper.findAll('[role="tabpanel"]');
+    expect(paneles).toHaveLength(3);
+    expect(paneles[0].classes()).not.toContain("hidden");
+    expect(paneles[1].classes()).toContain("hidden");
+    expect(paneles[2].classes()).toContain("hidden");
   });
 
   it("el UDT sale con el numero vacio y la ruta completa", async () => {
