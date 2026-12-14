@@ -54,6 +54,13 @@ commiteado (sin push).
 - Los `space-x-*` y `space-y-*` de las vistas pasan a `flex` + `gap-*`.
 - Iconos: los que viven dentro de un primitivo ya no llevan clase de
   tamano (`size-4`); en `Button` llevan `data-icon`.
+- Testids del sidebar separados y sin `div` intermedio: el grupo de vistas
+  lleva `sidebar-grupo-vistas` y el de area `sidebar-grupo-area`; el boton
+  de cada vista conserva `sidebar-<clave>` (`sidebar-plc`,
+  `sidebar-block-editor`). El menu del area cuelga del `SidebarGroup`, sin
+  el `div` sin estilos que lo envolvia: el texto del grupo ya incluye la
+  etiqueta del area. `sidebar.spec.js` comprueba ademas que no haya dos
+  elementos con el mismo `data-testid`.
 
 ## Decisiones tecnicas
 
@@ -92,9 +99,6 @@ commiteado (sin push).
 
 ## Pendientes / siguiente paso inmediato
 
-- Colision de `data-testid="sidebar-plc"` (grupo + boton): sigue sin
-  resolver (heredado de fases anteriores).
-- El `div` sin estilos de `sidebar-menu`: sigue sin resolver (heredado).
 - Los tokens de marca (navy Siemens, acento, estados) y los colores de
   dominio que quedan en las vistas: fase posterior, con el inventario
   de `docs/CAMBIOS_VISUALES.md`.

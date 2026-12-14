@@ -215,9 +215,6 @@ El paso en curso lo dibuja el primitivo `Spinner`.
 
 ## Anomalias conocidas que quedan sin resolver
 
-- La colision de `data-testid="sidebar-plc"` (grupo + boton): se mantiene a
-  proposito; detalle abajo.
-- El `div` sin estilos de `sidebar-menu`: detalle abajo.
 - **PROVISIONAL** — etiqueta AGREGAR de los stores
   `frontend/src/areas/alimentacion/stores/dispositivos.js` y
   `entidades.js`: antes usaba `text-accent`, que resuelve al acento casi
@@ -238,32 +235,22 @@ paso al primitivo `Input` (el input nativo sigue siendo el mismo nodo, con su
 aspecto de shadcn; `type` y `accept` caen por fall-through y el nodo nativo se
 alcanza en `ref.$el` para `.files`, `.value` y `.click()`).
 
-## Colision de `data-testid="sidebar-plc"`
+## Testids del sidebar
 
-`ShellSidebar.vue` lleva **dos** elementos con `data-testid="sidebar-plc"`:
+Los dos testids que colisionaban se han separado, y el `div` sin estilos ha
+desaparecido:
 
-- el `SidebarGroup` del grupo PLC (contenedor del label "PLC" y de los
-  botones), y
-- el `SidebarMenuButton` de la vista `plc`, cuyo testid se deriva de
-  `sidebar-<clave>`.
+- El grupo de vistas del shell lleva `sidebar-grupo-vistas` y el de area
+  lleva `sidebar-grupo-area`. Antes el primero llevaba `sidebar-plc`, el
+  mismo que el boton de la vista `plc` (cuyo testid se deriva de
+  `sidebar-<clave>`): dos elementos con el mismo testid, y el selector
+  devolvia el primero en orden de documento, el grupo.
+- El boton de cada vista conserva `sidebar-<clave>`: `sidebar-plc` y
+  `sidebar-block-editor`.
+- El menu del area cuelga del `SidebarGroup` (primitivo), sin `div`
+  intermedio: el texto del grupo ya incluye la etiqueta del area, que vive en
+  su `SidebarGroupLabel`. `sidebar-menu` ya no existe.
 
-Es el estado que ya tenia el shell anterior (el contenedor del grupo y el
-boton llevaban ambos el mismo testid) y `sidebar.spec.js` esta escrito contra
-el: busca `[data-testid="sidebar-plc"]` y espera un contenedor cuyo texto
-contenga "PLC" y "Editor de bloques". `wrapper.find()` devuelve el primero en
-orden de documento (el grupo), asi que el spec pasa con la colision puesta.
-
-Decision actual (operario, 2026-12-03): **mantener la colision** y no tocar
-`sidebar.spec.js`. Quedo documentada aqui para cerrarla en el final de la
-fase: o separar los testids (por ejemplo `sidebar-plc` para el boton y otro
-para el grupo, actualizando el spec) o unificarlo en uno solo.
-
-## `data-testid="sidebar-menu"` en un `div` sin estilos
-
-`sidebar.spec.js:33` lee `.text()` del elemento con
-`data-testid="sidebar-menu"` y exige que contenga "Navegación" y las
-etiquetas del area. En el primitivo, `SidebarGroupLabel` y `SidebarMenu` son
-hermanos dentro del `SidebarGroup`, no padre-hijo, asi que el testid no puede
-ir ni en el label ni solo en el `SidebarMenu`: va en un `div` sin estilos que
-envuelve a los dos. Es el unico elemento sin primitivo del sidebar; queda
-documentado aqui por si en el futuro el spec cambia de forma de leerlo.
+`sidebar.spec.js` cubre los tres: ademas del contenido de cada grupo,
+comprueba que el boton de la vista `plc` es el boton (no el grupo) y que no
+hay dos elementos con el mismo `data-testid` en el sidebar.

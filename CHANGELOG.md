@@ -6,6 +6,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Changed
 
+- 2026-12-14 — Los testids del sidebar se separan y el menu del area cuelga del primitivo: el grupo de vistas lleva `sidebar-grupo-vistas` y el de area `sidebar-grupo-area` (antes el primero llevaba `sidebar-plc`, el mismo que el boton de la vista `plc`, y el menu vivia en un `div` sin estilos). El boton de cada vista conserva `sidebar-<clave>`. `sidebar.spec.js` comprueba ademas que no haya dos elementos con el mismo `data-testid` en el sidebar.
 - 2026-12-14 — La tabla de datos pagina con el primitivo `Pagination`: el pie deja de llevar los botones de pagina hechos a mano y los numeros de pagina son navegables. Se conservan el contador de filas, el selector de tamano de pagina, el texto de pagina actual y los cuatro `data-testid` de navegacion.
 - 2026-12-14 — Los separadores de las vistas pasan al primitivo `Separator`: las lineas que delimitaban secciones con `border-t` y `border-b` en divs crudos (barra superior, sidebar, consola de trazabilidad, bandas de la vista PLC, tiras de pestanas y pie del editor de bloques). El borde del panel de la consola contra la ventana se queda: es borde de superficie.
 - 2026-12-14 — Las tarjetas de las vistas se componen con el primitivo `Card`: las que lo usaban como simple superficie pasan a `CardHeader`, `CardTitle`, `CardDescription`, `CardContent` y `CardFooter` (editor de bloques, inicio del area, dispositivos, entidades, bienvenida). Los pies de accion que se dibujaban a mano con `border-t` pasan a `CardFooter`.

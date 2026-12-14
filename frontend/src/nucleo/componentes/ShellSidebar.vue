@@ -88,12 +88,11 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
     </SidebarHeader>
 
     <SidebarContent>
-      <!-- Colision de testid documentada: `sidebar-plc` esta en el grupo Y en
-           el boton de la vista plc (sidebar-<clave>). sidebar.spec.js busca
-           [data-testid="sidebar-plc"] y espera un contenedor con "PLC" y
-           "Editor de bloques": find() devuelve el primero en orden de
-           documento, que es el grupo. Ver docs/CAMBIOS_VISUALES.md. -->
-      <SidebarGroup data-testid="sidebar-plc">
+      <!-- El grupo lleva su propio testid (`sidebar-grupo-vistas`): el
+           boton de la vista `plc` usa `sidebar-plc`, y con el mismo testid
+           el selector devolveria el primero en orden de documento (el
+           grupo). Ver docs/CAMBIOS_VISUALES.md. -->
+      <SidebarGroup data-testid="sidebar-grupo-vistas">
         <SidebarGroupLabel>PLC</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
@@ -114,32 +113,29 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <!-- data-testid="sidebar-menu" en un div sin estilos que envuelve el
-           label Y la lista: sidebar.spec.js lee .text() del contenedor y
-           exige la etiqueta del area, que vive en el SidebarGroupLabel
-           (hermano del SidebarMenu, no hijo). -->
-      <div data-testid="sidebar-menu">
-        <SidebarGroup>
-          <SidebarGroupLabel>{{ nombreArea }}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem v-for="item in areas.menu" :key="item.clave">
-                <SidebarMenuButton
-                  :is-active="areas.vista === item.clave"
-                  :data-active="areas.vista === item.clave"
-                  :data-area-key="item.clave"
-                  :tooltip="item.etiqueta"
-                  class="w-full"
-                  @click="areas.irA(item.clave)"
-                >
-                  <component :is="iconoArea(item.clave)" />
-                  <span>{{ item.etiqueta }}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </div>
+      <!-- El testid va en el grupo, no en un div contenedor: el texto del
+           grupo ya incluye la etiqueta del area (que vive en su
+           SidebarGroupLabel) y los items del menu. -->
+      <SidebarGroup data-testid="sidebar-grupo-area">
+        <SidebarGroupLabel>{{ nombreArea }}</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            <SidebarMenuItem v-for="item in areas.menu" :key="item.clave">
+              <SidebarMenuButton
+                :is-active="areas.vista === item.clave"
+                :data-active="areas.vista === item.clave"
+                :data-area-key="item.clave"
+                :tooltip="item.etiqueta"
+                class="w-full"
+                @click="areas.irA(item.clave)"
+              >
+                <component :is="iconoArea(item.clave)" />
+                <span>{{ item.etiqueta }}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
     </SidebarContent>
 
     <!-- El faceplate va fuera del footer: el Separador de aqui lo delimita
