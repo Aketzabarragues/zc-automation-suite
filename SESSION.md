@@ -3,90 +3,101 @@
 ## Objetivo actual
 
 Alinear el frontend por completo con el registro actual de shadcn-vue
-`reka-nova` (rama `feature/ui-shadcn-puro`). Bloque cerrado (la "Opcion B
-total"): `cn` pasa al paquete npm oficial, los 22 primitivos se regeneran
-contra el registro, la animacion de overlays pasa a `data-[state=open]:` y se
-anade `skeleton/`. Trabajo terminado y verificado y commiteado (sin push).
-El bloque anterior (`empty`) esta commiteado y pusheado.
+`reka-nova` y con las reglas de composicion de la skill global
+`shadcn-vue`. Bloque cerrado: los primitivos que faltaban (`pagination`,
+`spinner`, `sonner`) estan instalados, las vistas y los componentes
+siguen las reglas de composicion, y la paginacion de las tablas, los
+separadores, los avisos, las tarjetas y los indicadores de carga usan los
+primitivos en vez de markup propio. Trabajo terminado y verificado y
+commiteado (sin push).
 
 ## Cambios realizados
 
-- `cn` pasa al paquete npm oficial `cn` (shadcn-ui/cn, v0.5.2), declarado en
-  `dependencies` de `frontend/package.json` (antes estaba en `node_modules`
-  sin declarar: npm lo senalaba como paquete externo y se perdia en un
-  `npm ci`). Se borra `frontend/src/lib/utils.js` (envoltorio de clsx +
-  tailwind-merge) y los 113 imports de toda la app pasan a
-  `import { cn } from "cn"`; el alias
-  `utils` de `frontend/components.json` pasa a `"cn"`. `clsx` y
-  `tailwind-merge` salen de las dependencias directas
-  (`class-variance-authority` conserva clsx como transitiva) y
-  `@lucide/vue` sube a ^1.91.0.
-- Los 22 primitivos de `frontend/src/components/ui/` se regeneran con
-  `npx shadcn-vue@latest add ... --overwrite` contra `reka-nova`: alert,
-  alert-dialog, badge, breadcrumb, button, card, checkbox, dropdown-menu,
-  empty, input, item, label, progress, scroll-area, select, separator, sheet,
-  sidebar, table, tabs, textarea, tooltip. El diff contra el registro queda
-  limpio. Se reaplica sobre `table/Table.vue` la unica personalizacion del
-  repo: el `div[data-slot="table-container"]` va SIN `overflow-x-auto` (el
-  CLI lo anade y rompe el `thead sticky`; el scroll horizontal lo resuelve el
-  div de la vista), con comentario que explica el por que.
-- Convencion de animacion: el registro paso de `data-open:`/`data-closed:`
-  (custom-variant del CSS vendorizado) a `data-[state=open]:`/
-  `data-[state=closed]:` (variante nativa de Tailwind v4). Afecta a overlay,
-  select, sheet, tooltip y alert-dialog. Cero usos de `data-open:` quedan.
-  Verificado en navegador: los overlays siguen animando (`animation-name`
-  `enter`) y exponen `data-state="open"`.
-- El registro anade el primitivo `skeleton/` (`Skeleton.vue` + `index.js`) y
-  `sidebar/SidebarMenuSkeleton.vue`. `empty/` ya estaba instalado y en uso en
-  las vistas. `frontend/components.json` gana `"font": "geist-sans"`.
-- Se MANTIENEN la vendorizacion del CSS en `frontend/src/assets/` y el guard
-  `frontend/src/__tests__/imports_guard.spec.js`: `shadcn-vue/tailwind.css` y
-  `tw-animate-css` solo se exportan con la condicion `style`, y
-  `@tailwindcss/vite` en Windows resuelve los imports de CSS sin esa
-  condicion, lo que rompia el arranque en Windows (la plataforma del
-  producto).
-- `docs/componentes-ui.md` actualizado: la app esta 100% alineada con el
-  registro, "Como anadir un componente" documenta el paquete `cn` y que hay
-  que reaplicar la personalizacion de `Table.vue` tras un `--overwrite`,
-  seccion nueva "Animacion de overlays", y el bullet obsoleto que prohibia
-  el paquete npm `cn` se reescribe.
+- Primitivos nuevos del registro `reka-nova` (`frontend/src/components/ui/`):
+  `pagination/` (con `PaginationFirst`, `PaginationPrevious`, `PaginationNext`,
+  `PaginationLast`, `PaginationItem`, `PaginationEllipsis`), `spinner/` y
+  `sonner/`. Se instalan con `npx shadcn-vue@latest add`, sin editar los
+  primitivos a mano.
+- `vue-sonner` entra como dependencia y su CSS se vendoriza en
+  `frontend/src/assets/vue-sonner.css` (el `style.css` lo referencia por
+  ruta local): el guard de imports prohibe importar CSS de paquetes, que
+  en Windows rompia el arranque. El `<Toaster />` se monta una sola vez en
+  la raiz del shell (`App.vue`) y el resultado terminal de un trabajo se
+  anuncia con `toast()` desde el store de trabajos.
+- `TablaDatos.vue` (el nucleo de `nucleo/componentes/`): el pie de la
+  tabla deja de llevar los botones de pagina hechos a mano y usa el
+  primitivo `Pagination`, con los numeros de pagina navegables. Se
+  conservan el contador de filas, el selector de tamano de pagina, el
+  texto de pagina actual y los cuatro `data-testid` de navegacion. El
+  `SelectItem` va en su `SelectGroup` y los items de menu en su
+  `DropdownMenuGroup`.
+- Separadores: las lineas que delimitaban secciones con `border-t` y
+  `border-b` en divs crudos las dibuja ahora el primitivo `Separator`
+  (barra superior, sidebar, consola de trazabilidad, bandas de la vista
+  PLC, tiras de pestanas y pie del editor de bloques). El borde del panel
+  de la consola contra la ventana se queda: es borde de superficie.
+- Tarjetas: las que usaban el primitivo `Card` como simple superficie
+  pasan a componerse con `CardHeader`, `CardTitle`, `CardDescription`,
+  `CardContent` y `CardFooter` (editor de bloques, inicio del area,
+  dispositivos, entidades, bienvenida). Los pies de accion que se
+  dibujaban a mano con `border-t` pasan a `CardFooter`.
+- Indicadores de carga: los caracteres que giraban a mano pasan al
+  primitivo `Spinner` (titulo y pasos del faceplate, panel de preparando
+  y aviso de aplicacion del editor de bloques, boton de actualizar de la
+  vista PLC, botones de generar y aplicar del area). La definicion de
+  programacion muestra un `Skeleton` mientras sube el Excel maestro, en
+  vez del estado vacio de la cache.
+- El banner de configuracion incompatible pasa del primitivo `Card` con
+  el color destructivo puesto a mano al primitivo `Alert` con su variante
+  `destructive`. La franja sigue siendo solida y pegada al borde
+  superior: se le fijan la superficie y el color del texto.
+- Los `space-x-*` y `space-y-*` de las vistas pasan a `flex` + `gap-*`.
+- Iconos: los que viven dentro de un primitivo ya no llevan clase de
+  tamano (`size-4`); en `Button` llevan `data-icon`.
 
 ## Decisiones tecnicas
 
-- El paquete npm `cn` sustituye al envoltorio local porque el CLI genera ya
-  los primitivos importando de el: mantener el envoltorio propio produce
-  churn en cada pasada del CLI y un paquete no declarado se pierde en
-  `npm ci`.
-- La vendorizacion del CSS se mantiene a pesar de la regeneracion: el guard
-  evita la regresion de arranque en Windows (ver "Cambios realizados").
-- Verificacion: backend pytest 1167 OK + ruff OK; `npm test` 24 ficheros /
-  279 tests; `npm run build` OK. Comparacion visual con `agent-browser` en
-  modo demo: las 7 vistas identicas al baseline, sin regresiones; overlays,
-  select, dropdown y tooltip medidos en runtime.
+- La paginacion del primitivo es 1-based y el estado interno de la tabla
+  es 0-based: la conversion vive en el componente, no en el store.
+- Los numeros de pagina se renderizan desde el slot `items` de
+  `PaginationContent` (en reka-ui 2.12 el array lo expone la lista, no la
+  raiz). Los slots propios del primitivo estan en espanol: los que trae
+  el registro ("First", "Previous", "More pages") no se ven.
+- Los separadores usan el color de borde por defecto del primitivo
+  (`bg-border`), no el de la superficie: pintarlos del color de la
+  superficie los haria invisibles. En el sidebar, `bg-sidebar-border`.
+- La franja del banner fija `bg-destructive` y `text-white` con `class`:
+  la variante `destructive` del primitivo `Alert` pinta el texto en rojo
+  sobre la tarjeta, y el contrato visual de la migracion deja el banner
+  solido (ver `docs/CAMBIOS_VISUALES.md`).
+- El toast solo anuncia el final de un trabajo (en rojo si falla, con su
+  mensaje). El avance paso a paso sigue siendo del faceplate y de la
+  consola, para no duplicar ruido.
+- `npx shadcn-vue@latest add` reescribe `frontend/src/style.css` y
+  devuelve el import de la fuente remota de Google y el de
+  `tw-animate-css`, que el guard de imports prohibe: hay que quitarlos
+  despues de cada `add`.
+
+## Verificacion
+
+- Backend: `pytest tests/` 1167 OK; `ruff check .` limpio.
+- Frontend: `npm test` 24 ficheros / 280 tests (los tres guards en verde);
+  `npm run build` OK.
+- Comparacion visual con `agent-browser` en modo demo, vista por vista
+  contra el baseline previo: sin regresiones de layout ni de scroll. Se
+  corrigieron dos regresiones que la comparacion destapo: la tipografia
+  de las tarjetas del inicio del area (el primitivo pone `text-base` y
+  `text-sm`; la tira horizontal densa mantiene `text-sm` y `text-xs`) y
+  el color del banner de configuracion.
 
 ## Pendientes / siguiente paso inmediato
 
-- Huecos reales que quedan (comprobados en el codigo):
-  - `Pagination` no esta instalado (la regla de `componentes-ui.md` ya lo
-    senala para listas paginadas).
-  - `Skeleton` esta instalado pero sin usar en las vistas (solo lo usa
-    `SidebarMenuSkeleton`).
-  - `vue-sonner` NO es dependencia y no hay `<Toaster/>` montado: toasts no
-    adoptados; la regla queda documentada para cuando se decida
-    (dependencia + CSS vendorizado en `src/assets/`).
-  - `Spinner`, `Avatar`, `field`/`form` y `popover` no estan instalados; se
-    anaden con el CLI cuando hagan falta.
-- Estado real del repo que incumple las reglas (documentado en
-  `docs/componentes-ui.md`, sin arreglar): `SelectItem` sin `SelectGroup`
-  (`TablaDatos.vue`, `Procesos.vue`, `CrearProceso.vue`), `DropdownMenuItem`
-  sin grupo (`TablaDatos.vue`), `Card` a medias (`Bienvenida.vue`,
-  `EditorBloques.vue`), iconos con `size-4` dentro de primitivos (`Plc.vue`,
-  `TablaDatos.vue`), `BannerConfig.vue` franja roja hecha a mano (candidato
-  a `Alert`).
 - Colision de `data-testid="sidebar-plc"` (grupo + boton): sigue sin
   resolver (heredado de fases anteriores).
-- El bloque actual esta commiteado (un commit atomico: primitivos,
-  `package.json`, `package-lock.json`, `components.json`, borrado de
-  `src/lib/utils.js`, nuevo `skeleton/`, `docs/componentes-ui.md`,
-  `SESSION.md` y `CHANGELOG.md`), sin push: la rama queda 1 commit ahead de
-  `origin/feature/ui-shadcn-puro`.
+- El `div` sin estilos de `sidebar-menu`: sigue sin resolver (heredado).
+- Los tokens de marca (navy Siemens, acento, estados) y los colores de
+  dominio que quedan en las vistas: fase posterior, con el inventario
+  de `docs/CAMBIOS_VISUALES.md`.
+- `Avatar`, `field`/`form`, `popover`, `toggle-group` y `resizable` no
+  estan instalados: se anaden con el CLI cuando hagan falta.
+- Todo commiteado en la rama de trabajo, sin push.

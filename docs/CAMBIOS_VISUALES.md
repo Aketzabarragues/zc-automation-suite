@@ -21,13 +21,14 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   (`frontend/src/components/ui/sidebar/SidebarContent.vue`).
 - La pantalla de inicio deja de ser navy.
 - El banner de config pasa a `bg-destructive` solido
-  (`BannerConfig.vue`).
+  (`BannerConfig.vue`). Es el primitivo `Alert` con su variante
+  `destructive`, al que se le fijan la superficie y el color del texto
+  para que la franja siga siendo solida.
 - El faceplate de progreso sale del inset y vive al pie del sidebar, pegado
   al borde inferior (`ShellSidebar.vue` lo monta como hermano del
-  `SidebarFooter`, justo encima): su `border-t` va arriba del contenido y el
-  `border-t` del footer, pegado debajo, delimita el boton de volver al
-  inicio. Al colapsar el sidebar a icono se oculta: no cabe en la rail de
-  3rem.
+  `SidebarFooter`, justo encima): un `Separator` lo delimita del boton de
+  volver al inicio. Al colapsar el sidebar a icono se oculta: no cabe en la
+  rail de 3rem.
 - El shell toma la composicion de shadcn-vue por defecto:
   - La cabecera del sidebar es de marca (logo "ZC", "Zeus Control" y
     "Automatización TIA Portal"), no del area: el area activa vive en las
@@ -83,7 +84,8 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   (shadcn-ui/cn), que es lo que genera el registro actual. No hay helper
   propio de clases: `frontend/src/lib/utils.js` ya no existe.
 - `skeleton/`: primitivo nuevo del registro, con `Skeleton.vue` e
-  `index.js`. Las vistas todavia no lo usan.
+  `index.js`. Lo usa la definicion de programacion mientras sube el Excel
+  maestro.
 - El resto, `frontend/src/components/ui/**`, esta tal cual lo genero el CLI.
 
 ## Pendiente de tokens
@@ -201,8 +203,9 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
   `style.css`, ver la excepcion (d) de `docs/componentes-ui.md`).
 
 El faceplate vive al pie del sidebar, como hermano del `SidebarFooter` y
-justo encima de el, con sus tokens (`bg-sidebar`, `border-sidebar-border`,
+justo encima de el, con sus tokens (`bg-sidebar`, `bg-sidebar-border`,
 `text-sidebar-foreground`) y sin barra propia: usa el primitivo `Progress`.
+El paso en curso lo dibuja el primitivo `Spinner`.
 
 ### `frontend/src/nucleo/componentes/ConsolaLogs.vue`
 

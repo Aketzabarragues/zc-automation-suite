@@ -8,9 +8,11 @@ app esta 100% alineada con el registro actual `reka-nova` de shadcn-vue
 (CLI `npx shadcn-vue@latest`): los primitivos son los que genera el
 registro hoy y se regeneran con el CLI, no se editan a mano (la unica
 excepcion deliberada es el contenedor de `Table.vue`, ver "Tablas: regla
-obligatoria"). Los tokens de marca (navy Siemens, acento, estados) llegan
-en una fase posterior; hasta entonces la app se ve con el tema neutral de
-shadcn y los colores de dominio siguen en las vistas.
+obligatoria"). Las vistas y los componentes de la aplicacion siguen las
+reglas de composicion de "Reglas de composicion". Los tokens de marca
+(navy Siemens, acento, estados) llegan en una fase posterior; hasta
+entonces la app se ve con el tema neutral de shadcn y los colores de
+dominio siguen en las vistas.
 
 ## Como anadir un componente
 
@@ -58,6 +60,8 @@ lo referencia por ruta local:
   `shadcn-vue@2.9.0`.
 - `tw-animate.css` — `node_modules/tw-animate-css/dist/tw-animate.css` de
   `tw-animate-css@1.4.0`.
+- `vue-sonner.css` — `node_modules/vue-sonner/lib/index.css` de
+  `vue-sonner@2.1.0`, que es lo que exporta `vue-sonner/style.css`.
 
 Al subir la version del paquete, regenerar despues de `npm install`:
 
@@ -65,7 +69,13 @@ Al subir la version del paquete, regenerar despues de `npm install`:
 cd frontend
 cp node_modules/shadcn-vue/dist/tailwind.css src/assets/shadcn-vue.css
 cp node_modules/tw-animate-css/dist/tw-animate.css src/assets/tw-animate.css
+cp node_modules/vue-sonner/lib/index.css src/assets/vue-sonner.css
 ```
+
+OJO: `npx shadcn-vue@latest add` reescribe `src/style.css` y devuelve el
+import de la fuente remota de Google y el de `tw-animate-css`, que el guard
+prohibe (la app tiene que funcionar sin red). Hay que quitarlos despues de
+cada `add`.
 
 `shadcn-vue` esta en `devDependencies` (`^2.9.0`): ya no hace falta en el
 runtime de la app (los primitivos estan copiados en `src/components/ui/`),
@@ -132,8 +142,19 @@ import Input from "@/components/ui/input";
   `@/components/ui/sidebar`.
 - **Skeleton** (`@/components/ui/skeleton`): placeholder de carga
   (`bg-muted rounded-md animate-pulse`); lo compone el propio `sidebar` en
-  `SidebarMenuSkeleton.vue` (estado de carga del menu). Las vistas aun no lo
-  usan.
+  `SidebarMenuSkeleton.vue` (estado de carga del menu). Lo usa tambien la
+  definicion de programacion mientras sube el Excel maestro.
+- **Pagination** (`@/components/ui/pagination`): `Pagination`,
+  `PaginationContent`, `PaginationItem`, `PaginationEllipsis`,
+  `PaginationFirst`, `PaginationPrevious`, `PaginationNext`, `PaginationLast`
+  de `@/components/ui/pagination`. `Pagination` es la raiz: lleva `page`
+  (1-based), `itemsPerPage` y `total` (numero total de items, no de
+  paginas), y emite `update:page`. Los numeros de pagina salen del slot
+  `items` de `PaginationContent`, que es el que los expone.
+- **Spinner** (`@/components/ui/spinner`): indicador de carga puntual
+  (`size-4 animate-spin`). Sustituye a los caracteres que giraban a mano.
+- **sonner** (`@/components/ui/sonner`): `Toaster` de `@/components/ui/sonner`;
+  los avisos se lanzan con `toast()` de `vue-sonner`.
 
 ## Reglas de composicion
 
@@ -237,22 +258,25 @@ Correcto:
 </DialogContent>
 ```
 
-Nota del repo: `Spinner` y `Avatar` no estan instalados todavia; cuando hagan
-falta se anaden con el CLI, no a mano.
+Nota del repo: `Avatar` no esta instalado todavia; cuando haga falta se
+anade con el CLI, no a mano. `Spinner` si esta instalado y es lo que
+componen los botones en carga.
 
-Estado real del repo (a corregir en el frontend que toque):
+Estado real del repo: la composicion se respeta en las vistas y los
+componentes de la aplicacion. Quedan estas adaptaciones al registro, todas
+deliberadas:
 
-- `SelectItem` NO va dentro de `SelectGroup`: lo usan
-  `nucleo/componentes/TablaDatos.vue` y las vistas del area de alimentacion
-  (`Procesos.vue`, `CrearProceso.vue`).
-- `DropdownMenuItem` NO va dentro de `DropdownMenuGroup`: lo usa
-  `nucleo/componentes/TablaDatos.vue`.
-- `Card` se usa a medias: `nucleo/componentes/Bienvenida.vue` compone
-  `CardHeader` + `CardContent`, pero `nucleo/vistas/EditorBloques.vue` mete
-  todo el contenido en `CardContent`.
-- `SheetTitle` y `DialogTitle`: el `Sheet` del sidebar lleva su `SheetTitle`
-  (esta en `src/components/ui/sidebar/`); no hay ningun `Dialog` en la app
-  (la confirmacion usa `AlertDialog` con su `AlertDialogTitle`).
+- Los `SelectItem` de los selectores van en un `SelectGroup` sin
+  `SelectLabel`: cada selector es una lista de un solo grupo logico y la
+  etiqueta no aporta nada.
+- La `Card` del area de `areas/alimentacion/vistas/Inicio.vue` lleva su
+  `CardTitle` y `CardDescription` con `text-sm` y `text-xs` explicitos:
+  el primitivo pone `text-base` y `text-sm`, y la tarjeta es una tira
+  horizontal densa que debe mantener su ritmo.
+- La franja de `BannerConfig.vue` fija `bg-destructive` y `text-white` con
+  `class`: la variante `destructive` del primitivo `Alert` pinta el texto
+  en rojo sobre la tarjeta, y el banner es una franja solida (ver
+  `docs/CAMBIOS_VISUALES.md`).
 
 ### Componente, no markup propio
 
@@ -290,13 +314,16 @@ Adaptaciones:
 
 - El CSS de `vue-sonner` no puede importarse desde `node_modules`: el guard
   de imports lo prohibe (ver "Ficheros vendorizados"). Va vendorizado en
-  `src/assets/` con el mismo procedimiento que los demas CSS. `vue-sonner`
-  AUN NO es dependencia del repo; si se decide adoptarlo, hay que anadir la
-  dependencia y vendorizar `vue-sonner/style.css`.
-- `Pagination` tampoco esta instalado; se anade con el CLI cuando haga
-  falta.
-- `Skeleton` ya esta instalado (`@/components/ui/skeleton`); las vistas aun
-  no lo usan.
+  `src/assets/vue-sonner.css` con el mismo procedimiento que los demas CSS,
+  y `style.css` lo referencia por ruta local.
+- `Pagination` esta instalado (`@/components/ui/pagination`) y lo usa el pie
+  de `nucleo/componentes/TablaDatos.vue`: los numeros de pagina son
+  navegables y el texto de pagina actual se conserva al lado.
+- `Skeleton` esta instalado (`@/components/ui/skeleton`) y lo usa la
+  definicion de programacion mientras sube el Excel maestro.
+- `Spinner` esta instalado (`@/components/ui/spinner`) y sustituye a los
+  caracteres que giraban a mano. Los estados de paso que no son carga (los
+  caracteres estaticos de "hecho" o "error") no se tocan.
 
 ### Iconos
 
@@ -321,17 +348,21 @@ Correcto:
 </Button>
 ```
 
-Estado real del repo: hay iconos con `class="size-4"` dentro de primitivos
-(p. ej. `Plc.vue`, `TablaDatos.vue`). La regla a seguir es no poner clase de
-tamano: los `cva` de los primitivos aplican `size-4` al svg salvo que ya
-lleve clase de tamano (`[svg:not([class*=size-])]`), asi que el `size-4`
-manual es innecesario salvo que se quiera otro tamano, y ese debe ser de la
-escala, no arbitrario (ver "Los dos guards").
+Estado real del repo: los iconos que van dentro de un primitivo ya no
+llevan clase de tamano. La regla a seguir es no ponerla: los `cva` de los
+primitivos aplican `size-4` al svg salvo que ya lleve clase de tamano
+(`[svg:not([class*=size-])]`), asi que el `size-4` manual es innecesario
+salvo que se quiera otro tamano, y ese debe ser de la escala, no
+arbitrario (ver "Los dos guards").
+
+Quedan tres iconos con clase de tamano, y los tres son correctos: viven
+en un `div`, `p` o `span` propios, no dentro de un primitivo
+(`PlugIcon` en `Plc.vue`, `LockIcon` en `Plc.vue` y `CpuIcon` en
+`ShellTopbar.vue`).
 
 En `Button` el icono lleva `data-icon="inline-start"` o
 `data-icon="inline-end"`: el registro los usa para reservar el hueco del
-icono. En este repo los botones con icono no lo llevan (`Plc.vue`,
-`TablaDatos.vue`): el `gap-1.5` del primitivo ya separa.
+icono. En este repo los botones con icono ya lo llevan.
 
 ### Formularios
 
