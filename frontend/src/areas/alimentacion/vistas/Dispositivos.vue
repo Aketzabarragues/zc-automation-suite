@@ -8,7 +8,8 @@
  */
 import { computed, onMounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
@@ -154,18 +155,22 @@ onMounted(() => {
   <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="dispositivos">
     <!-- ── la tarjeta de arriba: resumen y boton ────────────────────── -->
     <Card class="flex justify-between items-center gap-3 p-4">
-      <p
-        v-if="dispositivos.hayPrevision"
-        class="text-xs text-muted-foreground"
-        data-testid="dispositivos-resumen"
-      >
-        {{ dispositivos.resumen.total }} dispositivos analizados —
-        <span class="text-primary">{{ dispositivos.resumen.agregados }} a agregar</span> ·
-        <span class="text-amber-700">{{ dispositivos.resumen.renombrados }} a renombrar</span> ·
-        <span class="text-red-700">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
-        <span class="text-muted-foreground">{{ dispositivos.resumen.sin_cambios }} sin cambios</span>
-      </p>
-      <span v-else></span>
+      <!-- El resumen es la descripcion de la tarjeta: el CardHeader lo
+           lleva sin su padding propio (el relleno lo da la Card raiz). -->
+      <CardHeader class="min-w-0 flex-1 p-0">
+        <CardDescription
+          v-if="dispositivos.hayPrevision"
+          class="text-xs"
+          data-testid="dispositivos-resumen"
+        >
+          {{ dispositivos.resumen.total }} dispositivos analizados —
+          <span class="text-primary">{{ dispositivos.resumen.agregados }} a agregar</span> ·
+          <span class="text-amber-700">{{ dispositivos.resumen.renombrados }} a renombrar</span> ·
+          <span class="text-red-700">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
+          <span class="text-muted-foreground">{{ dispositivos.resumen.sin_cambios }} sin cambios</span>
+        </CardDescription>
+        <span v-else></span>
+      </CardHeader>
       <Button
         type="button"
         variant="outline"
@@ -174,6 +179,7 @@ onMounted(() => {
         :disabled="!puedeGenerar"
         @click="generar"
       >
+        <Spinner v-if="dispositivos.generando" data-icon="inline-start" />
         {{ textoGenerar }}
       </Button>
     </Card>
@@ -189,6 +195,9 @@ onMounted(() => {
 
     <!-- ── la tarjeta del contenido ─────────────────────────────────── -->
     <Card class="flex-1 min-h-0 flex flex-col overflow-hidden p-4" data-testid="dispositivos-contenido">
+      <!-- El relleno lo da la Card raiz: el CardContent solo ordena el
+           contenido con el mismo ritmo que tenia antes (gap-4). -->
+      <CardContent class="flex min-h-0 flex-1 flex-col gap-4 p-0">
       <!-- las tarjetas de N_MAX -->
       <div
         v-if="dispositivos.hayPrevision && dispositivos.tarjetasNMax.length > 0"
@@ -342,6 +351,7 @@ onMounted(() => {
           </li>
         </ul>
       </div>
+      </CardContent>
     </Card>
 
     <!-- ── el dialogo de confirmacion ────────────────────────────────── -->

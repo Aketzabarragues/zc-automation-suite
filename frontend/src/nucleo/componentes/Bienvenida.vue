@@ -71,8 +71,10 @@ const areas = useAreasStore();
           @click="areas.entrar(area.id)"
         >
           <Card class="w-full border-0 shadow-none ring-0">
+            <!-- El icono va fuera del CardHeader: el header lleva solo el
+                 titulo y la descripcion. -->
+            <div class="px-4 text-3xl">{{ area.icono }}</div>
             <CardHeader>
-              <div class="mb-3 text-3xl">{{ area.icono }}</div>
               <CardTitle>{{ area.nombre }}</CardTitle>
               <CardDescription>{{ area.descripcion }}</CardDescription>
             </CardHeader>

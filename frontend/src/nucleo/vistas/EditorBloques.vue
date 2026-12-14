@@ -15,7 +15,15 @@ import {
 } from "lucide-vue-next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Empty,
@@ -26,6 +34,7 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
@@ -530,30 +539,28 @@ function etiquetaTipo(tipo) {
 
     <div v-else class="grid min-h-0 flex-1 grid-cols-3 gap-4">
       <Card
-        class="col-span-1 min-h-0"
+        class="col-span-1 min-h-0 gap-3"
         :class="bloqueado ? 'pointer-events-none opacity-50' : ''"
         data-testid="editor-arbol"
       >
-        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-medium">Selección de bloques</h3>
-              <p class="mt-1 text-sm text-muted-foreground">Selección read-only.</p>
-            </div>
-            <div class="flex shrink-0 items-center gap-3 text-sm">
-              <Badge variant="secondary">{{ totalSeleccionados }} seleccionados</Badge>
-              <Button
-                v-if="totalSeleccionados > 0"
-                type="button"
-                variant="link"
-                size="xs"
-                @click="limpiarSeleccion"
-              >
-                Limpiar
-              </Button>
-            </div>
-          </div>
+        <CardHeader>
+          <CardTitle>Selección de bloques</CardTitle>
+          <CardDescription>Selección read-only.</CardDescription>
+          <CardAction class="flex items-center gap-3">
+            <Badge variant="secondary">{{ totalSeleccionados }} seleccionados</Badge>
+            <Button
+              v-if="totalSeleccionados > 0"
+              type="button"
+              variant="link"
+              size="xs"
+              @click="limpiarSeleccion"
+            >
+              Limpiar
+            </Button>
+          </CardAction>
+        </CardHeader>
 
+        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
           <div class="flex flex-wrap items-center gap-3 text-sm">
             <Label class="flex items-center gap-2">
               <Checkbox
@@ -630,50 +637,68 @@ function etiquetaTipo(tipo) {
               </span>
             </div>
           </div>
-
-          <div class="flex justify-end border-t pt-3">
-            <Button
-              type="button"
-              :disabled="!puedeEditar"
-              data-testid="editor-editar"
-              @click="preparar"
-            >
-              Editar
-            </Button>
-          </div>
         </CardContent>
+
+        <CardFooter class="justify-end">
+          <Button
+            type="button"
+            :disabled="!puedeEditar"
+            data-testid="editor-editar"
+            @click="preparar"
+          >
+            Editar
+          </Button>
+        </CardFooter>
       </Card>
 
-      <Card class="col-span-2 min-h-0" data-testid="editor-propiedades">
+      <Card class="col-span-2 min-h-0 gap-3" data-testid="editor-propiedades">
+        <CardHeader v-if="modo !== 'preparando'">
+          <CardTitle>Edición de propiedades</CardTitle>
+          <CardDescription v-if="modo === 'idle'">
+            Edición transaccional de las propiedades del bloque.
+          </CardDescription>
+          <CardDescription v-else>
+            <strong class="text-foreground">Name</strong> y
+            <strong class="text-foreground">Number</strong> se aplican contra TIA Portal.
+            <strong class="text-foreground">Title</strong>,
+            <strong class="text-foreground">Comment</strong>,
+            <strong class="text-foreground">Author</strong> y
+            <strong class="text-foreground">Version</strong> se aplican despues, en una segunda
+            fase sobre el bloque exportado (SimaticSD).
+          </CardDescription>
+          <CardDescription
+            v-if="modo !== 'idle' && notaVersionVisible"
+            data-testid="editor-nota-version"
+          >
+            Editar Title, Comment, Author y Version necesita TIA Portal V21 o superior.
+          </CardDescription>
+          <p
+            v-if="modo !== 'idle' && aplicando"
+            class="text-sm text-primary"
+            data-testid="editor-aplicando"
+          >
+            <Spinner data-icon="inline-start" />
+            Aplicando cambios en TIA Portal (puede tardar minutos)…
+          </p>
+        </CardHeader>
+
         <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
           <p v-if="error" class="text-xs text-destructive" data-testid="editor-error">
             ✗ {{ error }}
           </p>
 
-          <div v-if="modo === 'idle'" class="flex min-h-0 flex-1 flex-col">
-            <div>
-              <h3 class="text-sm font-medium">Edición de propiedades</h3>
-              <p class="mt-1 text-sm text-muted-foreground">
-                Edición transaccional de las propiedades del bloque.
-              </p>
-            </div>
-            <div
-              class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted p-6 text-center text-xs text-muted-foreground"
-            >
-              <span class="text-3xl opacity-40">🛠️</span>
-              <p>
-                <span v-if="totalSeleccionados > 0"
-                  >{{ totalSeleccionados }} bloques seleccionados. Pulsa "Editar" para preparar los
-                  datos contra TIA.</span
-                >
-                <span v-else>Selecciona bloques en el árbol para empezar.</span>
-              </p>
-            </div>
-            <div class="flex justify-end border-t pt-3">
-              <Button type="button" disabled data-testid="editor-aplicar">
-                Aplicar
-              </Button>
-            </div>
+          <div
+            v-if="modo === 'idle'"
+            class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted p-6 text-center text-xs text-muted-foreground"
+          >
+            <span class="text-3xl opacity-40">🛠️</span>
+            <p>
+              <span v-if="totalSeleccionados > 0"
+                >{{ totalSeleccionados }} bloques seleccionados. Pulsa "Editar" para preparar los
+                datos contra TIA.</span
+              >
+              <span v-else>Selecciona bloques en el árbol para empezar.</span>
+            </p>
           </div>
 
           <div
@@ -681,36 +706,11 @@ function etiquetaTipo(tipo) {
             class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-xs text-muted-foreground"
             data-testid="editor-preparando"
           >
-            <span class="inline-block animate-spin text-3xl text-primary">↻</span>
+            <Spinner class="size-8 text-primary" />
             <p>Preparando {{ totalSeleccionados }} bloques contra TIA Portal…</p>
           </div>
 
-          <div v-else class="flex min-h-0 flex-1 flex-col gap-3" data-testid="editor-tabla">
-            <div>
-              <h3 class="text-sm font-medium">Edición de propiedades</h3>
-              <p class="mt-1 text-sm text-muted-foreground">
-                <strong class="text-foreground">Name</strong> y
-                <strong class="text-foreground">Number</strong> se aplican contra TIA Portal.
-                <strong class="text-foreground">Title</strong>,
-                <strong class="text-foreground">Comment</strong>,
-                <strong class="text-foreground">Author</strong> y
-                <strong class="text-foreground">Version</strong> se aplican despues, en una segunda
-                fase sobre el bloque exportado (SimaticSD).
-              </p>
-              <p
-                v-if="notaVersionVisible"
-                class="mt-1 text-sm text-muted-foreground"
-                data-testid="editor-nota-version"
-              >
-                Editar Title, Comment, Author y Version necesita TIA Portal V21 o superior.
-              </p>
-              <p v-if="aplicando" class="mt-1 text-sm text-primary" data-testid="editor-aplicando">
-                <span class="mr-1 inline-block animate-spin">↻</span>
-                Aplicando cambios en TIA Portal (puede tardar minutos)…
-              </p>
-            </div>
-
-            <div class="min-h-0 flex-1 overflow-auto rounded-lg border">
+          <div v-else class="min-h-0 flex-1 overflow-auto rounded-lg border" data-testid="editor-tabla">
               <Table>
                 <TableHeader class="sticky top-0 bg-card text-muted-foreground">
                   <TableRow>
@@ -791,23 +791,29 @@ function etiquetaTipo(tipo) {
                   </TableRow>
                 </TableBody>
               </Table>
-            </div>
-
-            <div class="flex justify-between border-t pt-3">
-              <Button type="button" variant="link" :disabled="aplicando" data-testid="editor-cancelar" @click="cancelar">
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                :disabled="!numeroCambios || aplicando"
-                data-testid="editor-aplicar-cambios"
-                @click="aplicar"
-              >
-                Aplicar ({{ numeroCambios }})
-              </Button>
-            </div>
           </div>
         </CardContent>
+
+        <!-- Los pies de cada modo: el de `idle` lleva el boton Aplicar
+             deshabilitado; el de la tabla, Cancelar y Aplicar. -->
+        <CardFooter v-if="modo === 'idle'" class="justify-end">
+          <Button type="button" disabled data-testid="editor-aplicar">
+            Aplicar
+          </Button>
+        </CardFooter>
+        <CardFooter v-else-if="modo !== 'preparando'" class="justify-between">
+          <Button type="button" variant="link" :disabled="aplicando" data-testid="editor-cancelar" @click="cancelar">
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            :disabled="!numeroCambios || aplicando"
+            data-testid="editor-aplicar-cambios"
+            @click="aplicar"
+          >
+            Aplicar ({{ numeroCambios }})
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   </section>

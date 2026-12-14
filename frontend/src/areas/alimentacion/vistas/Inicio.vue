@@ -7,7 +7,7 @@
  */
 import { computed } from "vue";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAreasStore } from "../../../nucleo/stores/areas.js";
 
 const areas = useAreasStore();
@@ -60,22 +60,26 @@ const area = computed(() => areas.area);
     <h2 class="text-2xl font-bold text-foreground">{{ area ? area.nombre : "Área" }}</h2>
     <p class="text-muted-foreground mt-1 mb-8">¿Qué quieres hacer?</p>
 
-    <div class="w-full max-w-2xl space-y-3">
+    <div class="flex w-full max-w-2xl flex-col gap-3">
       <Card
         v-for="accion in ACCIONES"
         :key="accion.clave"
         class="flex-row items-center gap-4 p-4 shadow-sm"
       >
-        <div
-          class="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0"
-          aria-hidden="true"
-        >
-          {{ accion.icono }}
-        </div>
-        <div class="min-w-0 flex-1">
-          <h3 class="text-sm font-bold text-foreground">{{ accion.titulo }}</h3>
-          <p class="text-xs text-muted-foreground">{{ accion.descripcion }}</p>
-        </div>
+        <!-- La Card es una superficie horizontal: el CardHeader lleva el
+             icono y el texto en fila, sin su padding propio. -->
+        <CardHeader class="flex min-w-0 flex-1 flex-row items-center gap-4 p-0">
+          <div
+            class="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0"
+            aria-hidden="true"
+          >
+            {{ accion.icono }}
+          </div>
+          <div class="min-w-0 flex-1">
+            <CardTitle class="text-sm font-bold text-foreground">{{ accion.titulo }}</CardTitle>
+            <CardDescription class="text-xs">{{ accion.descripcion }}</CardDescription>
+          </div>
+        </CardHeader>
         <Button
           type="button"
           variant="outline"
