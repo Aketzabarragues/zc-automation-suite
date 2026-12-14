@@ -3,10 +3,14 @@
 ## Que es
 
 La UI usa los primitivos de shadcn-vue instalados con el CLI en
-`frontend/src/components/ui/`, con el tema neutro por defecto del CLI. Los
-tokens de marca (navy Siemens, acento, estados) llegan en una fase
-posterior; hasta entonces la app se ve con el tema neutral de shadcn y los
-colores de dominio siguen en las vistas.
+`frontend/src/components/ui/`, con el tema neutro por defecto del CLI. La
+app esta 100% alineada con el registro actual `reka-nova` de shadcn-vue
+(CLI `npx shadcn-vue@latest`): los primitivos son los que genera el
+registro hoy y se regeneran con el CLI, no se editan a mano (la unica
+excepcion deliberada es el contenedor de `Table.vue`, ver "Tablas: regla
+obligatoria"). Los tokens de marca (navy Siemens, acento, estados) llegan
+en una fase posterior; hasta entonces la app se ve con el tema neutral de
+shadcn y los colores de dominio siguen en las vistas.
 
 ## Como anadir un componente
 
@@ -17,17 +21,27 @@ cd frontend && npx shadcn-vue@latest add <componente>
 El CLI detecta `frontend/src/style.css` y escribe el primitivo en
 `frontend/src/components/ui/<componente>/`. `frontend/components.json` ya
 existe: JavaScript (`"typescript": false`), Tailwind v4 (config vacia, CSS en
-`src/style.css`), `baseColor: "neutral"`, alias `@/components/ui` y `cn` en
-`@/lib/utils`.
+`src/style.css`), `baseColor: "neutral"`, `font: "geist-sans"`, estilo
+`reka-nova`, alias `@/components/ui` y `utils` apuntando al paquete `cn`.
 
-`cn` sale de `frontend/src/lib/utils.js` (clsx + tailwind-merge) y es lo que
-usan **todos** los primitivos: es lo que hace que el `class` que se pasa por
-prop pise las clases del primitivo. No se usa ningun otro helper de clases.
+`cn` es el paquete npm oficial `cn` (shadcn-ui/cn, v0.5.2), declarado en
+`dependencies` de `frontend/package.json`: **todos** los primitivos y las
+vistas importan `import { cn } from "cn"`. Es lo que hace que el `class` que
+se pasa por prop pise las clases del primitivo: `cn` reimplementa
+clsx + tailwind-merge con su propio engine. `clsx` y `tailwind-merge` ya no
+son dependencias directas (`class-variance-authority` conserva clsx como
+transitiva) y `frontend/src/lib/utils.js` ya no existe. No se usa ningun
+otro helper de clases.
 
 Si el CLI no tiene red y no puede descargar el primitivo, **no se escriben
 componentes a mano**: se para la tarea y se avisa. Un primitivo a mano no es
 el mismo que el del CLI y rompe la regla de que `frontend/src/components/ui/**`
 esta tal cual lo genero el CLI.
+
+Al anadir o regenerar un primitivo con `--overwrite`, reaplicar la
+personalizacion de `table/Table.vue`: quitar `overflow-x-auto` del
+`div[data-slot="table-container"]`, que el CLI vuelve a poner y rompe el
+`thead sticky` (ver "Tablas: regla obligatoria").
 
 ## Ficheros vendorizados
 
@@ -53,9 +67,9 @@ cp node_modules/shadcn-vue/dist/tailwind.css src/assets/shadcn-vue.css
 cp node_modules/tw-animate-css/dist/tw-animate.css src/assets/tw-animate.css
 ```
 
-`shadcn-vue` esta fijado a `2.9.0` (version exacta) en `devDependencies`:
-ya no hace falta en el runtime de la app (los primitivos estan copiados en
-`src/components/ui/`), solo para el CLI y para regenerar el CSS. El guard
+`shadcn-vue` esta en `devDependencies` (`^2.9.0`): ya no hace falta en el
+runtime de la app (los primitivos estan copiados en `src/components/ui/`),
+solo para el CLI y para regenerar el CSS. El guard
 `frontend/src/__tests__/imports_guard.spec.js` impide que un `@import` de
 CSS vuelva a apuntar a un paquete: solo `tailwindcss` se permite; el resto
 se vendoriza en `src/assets/`.
@@ -116,6 +130,10 @@ import Input from "@/components/ui/input";
   `SidebarHeader`, `SidebarGroup`, `SidebarGroupLabel`, `SidebarGroupContent`,
   `SidebarMenu`, `SidebarMenuButton`, `SidebarTrigger` de
   `@/components/ui/sidebar`.
+- **Skeleton** (`@/components/ui/skeleton`): placeholder de carga
+  (`bg-muted rounded-md animate-pulse`); lo compone el propio `sidebar` en
+  `SidebarMenuSkeleton.vue` (estado de carga del menu). Las vistas aun no lo
+  usan.
 
 ## Reglas de composicion
 
@@ -166,12 +184,11 @@ Adaptaciones de esta seccion:
   `text-green-500` y `text-amber-500` (ver "Excepciones vivas").
 - El `overflow-x-auto` que el CLI anade al contenedor de `Table.vue` es la
   unica excepcion deliberada de un primitivo (ver "Tablas: regla obligatoria").
-- El `cn` de este repo es `frontend/src/lib/utils.js` (clsx + tailwind-merge
-  v3), NO el paquete npm `cn` que el registro intenta anadir ahora. El CLI de
-  `reka-nova` intenta meter el paquete npm y bumpear `@lucide/vue`: se
-  revierte. Motivo: la clase que pasa por prop debe pisar a la del primitivo
-  de forma fiable, y eso lo hace tailwind-merge; todos los primitivos ya
-  importan `cn` de `@/lib/utils`.
+- El `cn` es el paquete npm oficial `cn` (shadcn-ui/cn), el mismo que usa el
+  registro actual: no hay wrapper propio en el repo. La clase que pasa por
+  prop sigue pisando a la del primitivo (`cn` reimplementa tailwind-merge con
+  su propio engine). Motivo de la alineacion total con el registro: el `diff`
+  contra upstream queda limpio y no hay que mantener un helper en paralelo.
 
 ### Composicion
 
@@ -230,9 +247,9 @@ Estado real del repo (a corregir en el frontend que toque):
   (`Procesos.vue`, `CrearProceso.vue`).
 - `DropdownMenuItem` NO va dentro de `DropdownMenuGroup`: lo usa
   `nucleo/componentes/TablaDatos.vue`.
-- `Card` se usa a medias: `Bienvenida.vue` compone `CardHeader` + `CardContent`,
-  pero `nucleo/vistas/Plc.vue` y `nucleo/vistas/EditorBloques.vue` meten todo
-  el contenido en `CardContent`.
+- `Card` se usa a medias: `nucleo/componentes/Bienvenida.vue` compone
+  `CardHeader` + `CardContent`, pero `nucleo/vistas/EditorBloques.vue` mete
+  todo el contenido en `CardContent`.
 - `SheetTitle` y `DialogTitle`: el `Sheet` del sidebar lleva su `SheetTitle`
   (esta en `src/components/ui/sidebar/`); no hay ningun `Dialog` en la app
   (la confirmacion usa `AlertDialog` con su `AlertDialogTitle`).
@@ -245,11 +262,13 @@ componentes.
 
 - Avisos (`callout`) -> `Alert`.
 - Estados vacios -> `Empty`.
-- Notificaciones -> `vue-sonner` (`toast()`), con `<Toaster />` montado UNA
-  vez en el layout raiz.
+- Notificaciones -> `vue-sonner` (`toast()`), con `<Toaster />` y
+  `import "vue-sonner/style.css"` montados UNA vez en el layout raiz.
 - Separadores -> `Separator`, nunca `<hr>` ni `div class="border-t"`.
 - Placeholders de carga -> `Skeleton`, nunca `div` con `animate-pulse`.
 - Chips y etiquetas -> `Badge`, nunca `span` con clases propias.
+- Listas paginadas -> `Pagination`, nunca botones con estilo propio hecho a
+  mano.
 
 Incorrecto:
 
@@ -274,7 +293,10 @@ Adaptaciones:
   `src/assets/` con el mismo procedimiento que los demas CSS. `vue-sonner`
   AUN NO es dependencia del repo; si se decide adoptarlo, hay que anadir la
   dependencia y vendorizar `vue-sonner/style.css`.
-- `Skeleton` tampoco esta instalado; se anade con el CLI cuando haga falta.
+- `Pagination` tampoco esta instalado; se anade con el CLI cuando haga
+  falta.
+- `Skeleton` ya esta instalado (`@/components/ui/skeleton`); las vistas aun
+  no lo usan.
 
 ### Iconos
 
@@ -361,6 +383,21 @@ Correcto:
 - El registro `reka-nova` genera los primitivos en TypeScript; el repo es
   JavaScript (`"typescript": false` en `components.json`). El CLI lo resuelve,
   pero el `diff` compara TS contra JS y parece enorme.
+
+## Animacion de overlays
+
+El registro actual anima los overlays (select, sheet, tooltip, alert-dialog,
+dropdown-menu) con la variante nativa de Tailwind v4
+`data-[state=open]:` / `data-[state=closed]:`. Las custom-variant
+`data-open:` / `data-closed:` ya no las usa ningun primitivo; no
+reintroducirlas si se toca un overlay. Verificado en navegador: los overlays
+siguen animando (animation-name `enter`) y exponen `data-state="open"`.
+
+`src/assets/shadcn-vue.css` sigue haciendo falta: sus custom-variant
+`data-checked`, `data-disabled`, `data-active`, `data-horizontal` y
+`data-vertical` y la utilidad `no-scrollbar` se siguen usando en los
+primitivos (`checkbox`, `dropdown-menu`, `tabs`, `sidebar`, `scroll-area`) y
+en vistas (`data-active` en `ShellSidebar.vue` y `Plc.vue`).
 
 ## Tablas: regla obligatoria
 
@@ -478,6 +515,6 @@ comportamiento:
 
 - Los primitivos de `ui/` conservan las clases `dark:` que genera el CLI; la
   app no tiene modo oscuro y no se han quitado, por fidelidad al CLI.
-- El CLI importa `cn` del paquete npm `cn` en los primitivos;
-  `frontend/src/lib/utils.js` es el helper `cn()` propio (clsx +
-  tailwind-merge) que declara el alias `utils` de `components.json`.
+- Los primitivos importan `cn` del paquete npm `cn`; el alias `utils` de
+  `components.json` apunta a `"cn"` y no hay helper propio de clases en
+  `src/`.

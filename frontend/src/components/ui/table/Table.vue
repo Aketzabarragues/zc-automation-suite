@@ -1,5 +1,5 @@
 <script setup>
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const props = defineProps({
   class: {
@@ -11,6 +11,8 @@ const props = defineProps({
 </script>
 
 <template>
+  <!-- Sin `overflow-x-auto`: el scroll horizontal vive en el div de la vista.
+       Con el scroll aqui, el `thead sticky` se rompe (medido en Chromium). -->
   <div data-slot="table-container" class="relative w-full">
     <table
       data-slot="table"

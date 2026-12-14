@@ -1,5 +1,5 @@
 <script setup>
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { Primitive } from "reka-ui";
 import { sidebarMenuButtonVariants } from ".";
 

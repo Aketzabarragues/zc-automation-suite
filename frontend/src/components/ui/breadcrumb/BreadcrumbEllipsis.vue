@@ -1,6 +1,6 @@
 <script setup>
 import { MoreHorizontalIcon } from "@lucide/vue";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const props = defineProps({
   class: {

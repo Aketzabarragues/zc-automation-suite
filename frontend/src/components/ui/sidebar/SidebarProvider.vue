@@ -5,7 +5,7 @@ import {
   useMediaQuery,
   useVModel,
 } from "@vueuse/core";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { TooltipProvider } from "reka-ui";
 import { computed, ref } from "vue";
 import {

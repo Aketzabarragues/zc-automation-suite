@@ -1,6 +1,6 @@
 <script setup>
 import { reactiveOmit } from "@vueuse/core";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { TabsContent } from "reka-ui";
 
 const props = defineProps({

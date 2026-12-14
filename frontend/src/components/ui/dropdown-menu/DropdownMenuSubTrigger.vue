@@ -1,7 +1,7 @@
 <script setup>
 import { ChevronRightIcon } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { DropdownMenuSubTrigger, useForwardProps } from "reka-ui";
 
 const props = defineProps({
