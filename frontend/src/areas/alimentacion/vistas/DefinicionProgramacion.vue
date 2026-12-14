@@ -8,7 +8,15 @@
  * termina, asi que la vista se recarga sola.
  */
 import { computed, onMounted, ref, watch } from "vue";
+import { ChartColumnIcon } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -384,19 +392,17 @@ onMounted(() => {
         </div>
       </template>
 
-      <div
-        v-else
-        class="flex-1 flex items-center justify-center border border-dashed border-border rounded p-10 text-center"
-        data-testid="definicion-vacio"
-      >
-        <div>
-          <div class="text-5xl mb-3 opacity-40" aria-hidden="true">📊</div>
-          <p class="mb-2 font-semibold text-foreground">La cache del excel está vacía.</p>
-          <p class="text-xs text-muted-foreground">
+      <Empty v-else class="border" data-testid="definicion-vacio">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ChartColumnIcon />
+          </EmptyMedia>
+          <EmptyTitle>La cache del excel está vacía.</EmptyTitle>
+          <EmptyDescription>
             Sube un Excel con el selector de ficheros de <span class="font-semibold text-primary">"Carga excel"</span>.
-          </p>
-        </div>
-      </div>
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     </section>
   </section>
 </template>

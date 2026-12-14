@@ -80,10 +80,13 @@ describe("DefinicionProgramacion", () => {
     const { wrapper } = montar();
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="definicion-vacio"]').text()).toContain(
+    const vacio = wrapper.find('[data-testid="definicion-vacio"]');
+    // El estado vacio es el primitivo Empty: titulo y descripcion con su data-slot.
+    expect(vacio.attributes("data-slot")).toBe("empty");
+    expect(vacio.text()).toContain(
       "La cache del excel está vacía",
     );
-    expect(wrapper.find('[data-testid="definicion-vacio"]').text()).toContain(
+    expect(vacio.text()).toContain(
       'Sube un Excel con el selector de ficheros de "Carga excel".',
     );
     expect(wrapper.find('[data-testid="definicion-pestanas"]').exists()).toBe(false);
