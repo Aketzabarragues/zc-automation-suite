@@ -104,11 +104,13 @@ describe("ShellSidebar", () => {
 
     const faceplate = wrapper.find('[data-testid="faceplate-progreso"]');
     expect(faceplate.exists()).toBe(true);
-    // Fuera del footer (no comparte padre con el boton de volver) y
-    // inmediatamente antes del footer, para que las dos lineas queden
-    // pegadas: la del faceplate arriba y la del footer debajo.
+    // Fuera del footer (no comparte padre con el boton de volver): un
+    // Separador lo delimita del pie y va pegado al SidebarFooter.
+    const separador = wrapper.find('[data-testid="sidebar-separador-pie"]');
     const boton = wrapper.find('[data-testid="sidebar-volver"]');
     expect(faceplate.element.parentElement).not.toBe(boton.element.parentElement);
-    expect(boton.element.parentElement.previousElementSibling).toBe(faceplate.element);
+    expect(separador.exists()).toBe(true);
+    expect(boton.element.parentElement.previousElementSibling).toBe(separador.element);
+    expect(separador.element.previousElementSibling).toBe(faceplate.element);
   });
 });

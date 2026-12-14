@@ -55,7 +55,9 @@ function claseNivel(nivel) {
 
 <template>
   <footer class="flex h-full shrink-0 flex-col border-t border-border bg-card">
-    <header class="flex items-center justify-between gap-3 border-b border-border px-4 py-1.5">
+    <!-- La linea entre la cabecera y el cuerpo es el <Separator /> de abajo:
+         el header no lleva borde propio para no duplicarla. -->
+    <header class="flex items-center justify-between gap-3 px-4 py-1.5">
       <h3 class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
         Consola de Trazabilidad
       </h3>

@@ -5,10 +5,9 @@
  * Sidebar de shadcn-vue puro, colapsable a icono: cabecera de marca
  * (misma altura que el topbar, h-14), vistas del shell (PLC y editor de
  * bloques), menu del area, faceplate de progreso y boton de volver al
- * inicio. El faceplate va como hermano del footer, pegado al borde
- * inferior: su linea de arriba cierra el faceplate y la del footer,
- * debajo, el boton de volver. Al colapsar a icono el faceplate se oculta
- * (no cabe en la rail de 3rem).
+ * inicio. El faceplate va como hermano del footer: un Separador lo
+ * delimita del boton de volver. Al colapsar a icono el faceplate se
+ * oculta (no cabe en la rail de 3rem).
  */
 import { computed } from "vue";
 import {
@@ -35,6 +34,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import FaceplateProgreso from "./FaceplateProgreso.vue";
 import { useAreasStore, VISTAS_SHELL } from "../stores/areas.js";
 
@@ -142,19 +142,21 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
       </div>
     </SidebarContent>
 
-    <!-- El faceplate va fuera del footer: asi su border-t queda arriba del
-         contenido y el border-t del footer, pegado debajo, delimita el boton
-         de volver. -->
+    <!-- El faceplate va fuera del footer: el Separador de aqui lo delimita
+         del boton de volver, que vive en el SidebarFooter. Al colapsar a
+         icono el faceplate se oculta (no cabe en la rail de 3rem). -->
     <FaceplateProgreso />
 
-    <SidebarFooter class="border-t border-sidebar-border">
+    <Separator class="bg-sidebar-border" data-testid="sidebar-separador-pie" />
+
+    <SidebarFooter>
       <Button
         variant="outline"
         class="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
         data-testid="sidebar-volver"
         @click="areas.volver()"
       >
-        <ArrowLeftIcon />
+        <ArrowLeftIcon data-icon="inline-start" />
         <span class="group-data-[collapsible=icon]:hidden">Volver al inicio</span>
       </Button>
     </SidebarFooter>

@@ -42,6 +42,8 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TablaDatos from "../componentes/TablaDatos.vue";
 import { usePlcStore } from "../stores/plc.js";
@@ -116,7 +118,7 @@ onMounted(() => {
     <!-- La superficie: una sola, tres bandas -->
     <div class="rounded-xl border border-border bg-card">
       <!-- Banda 1: estado de TIA Portal -->
-      <section class="border-b border-border px-6 py-5">
+      <section class="px-6 py-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="flex min-w-0 items-start gap-3">
             <div
@@ -139,7 +141,7 @@ onMounted(() => {
               :disabled="tia.conectado"
               @click="tia.conectar()"
             >
-              <PlugZapIcon />
+              <PlugZapIcon data-icon="inline-start" />
               Conectar
             </Button>
             <Button
@@ -149,7 +151,7 @@ onMounted(() => {
               :disabled="!tia.conectado"
               @click="tia.desconectar()"
             >
-              <PowerIcon />
+              <PowerIcon data-icon="inline-start" />
               Desconectar
             </Button>
             <Button
@@ -159,7 +161,8 @@ onMounted(() => {
               :disabled="!plc.seleccionado || plc.ocupado"
               @click="plc.escanear()"
             >
-              <RefreshCwIcon :class="plc.ocupado ? 'animate-spin' : ''" />
+              <Spinner v-if="plc.ocupado" data-icon="inline-start" />
+              <RefreshCwIcon v-else data-icon="inline-start" />
               Actualizar
             </Button>
           </div>
@@ -225,8 +228,13 @@ onMounted(() => {
         </Alert>
       </section>
 
+      <!-- Las bandas de la superficie se delimitan con Separadores: la
+         segunda solo aparece cuando hay banda de PLCs (si no, el estado
+         vacio la sustituye y no lleva linea). -->
+      <Separator />
+
       <!-- Banda 2: PLCs del proyecto -->
-      <section v-if="plc.plcs.length > 0" class="border-b border-border px-6 py-5">
+      <section v-if="plc.plcs.length > 0" class="px-6 py-5">
         <div class="mb-2.5 flex items-center justify-between gap-3">
           <h2
             class="text-xs font-semibold uppercase tracking-widest text-muted-foreground"
@@ -286,6 +294,7 @@ onMounted(() => {
           </EmptyHeader>
         </Empty>
       </section>
+      <Separator v-if="plc.plcs.length > 0" />
 
       <!-- Banda 3: contenido del PLC -->
       <section v-if="plc.escaneado" class="px-6 py-5">

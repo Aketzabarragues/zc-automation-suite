@@ -27,6 +27,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExcelStore } from "../stores/excel.js";
 
@@ -247,8 +250,13 @@ onMounted(() => {
         </Button>
       </div>
 
-      <p v-if="excel.subiendo" class="mt-2 text-xs text-muted-foreground" data-testid="definicion-subiendo">
-        ⏳ Subiendo el Excel…
+      <p
+        v-if="excel.subiendo"
+        class="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
+        data-testid="definicion-subiendo"
+      >
+        <Spinner />
+        Subiendo el Excel…
       </p>
 
       <div v-if="excel.cargado" class="mt-2 text-xs">
@@ -303,7 +311,7 @@ onMounted(() => {
     >
       <template v-if="excel.cargado">
         <Tabs v-model="pestana">
-          <div class="overflow-x-auto border-b border-border" data-testid="definicion-pestanas">
+          <div class="overflow-x-auto" data-testid="definicion-pestanas">
             <TabsList>
               <TabsTrigger
                 v-for="item in pestanas"
@@ -317,13 +325,13 @@ onMounted(() => {
               </TabsTrigger>
             </TabsList>
           </div>
+          <!-- TabsList no dibuja linea propia: la tira de pestanas la
+               subraya el Separador. -->
+          <Separator />
         </Tabs>
 
         <Tabs v-if="pestana === 'dispositivos'" v-model="tipoDispositivo" class="mt-3">
-          <div
-            class="overflow-x-auto border-b border-border"
-            data-testid="definicion-subpestanas-dispositivos"
-          >
+          <div class="overflow-x-auto" data-testid="definicion-subpestanas-dispositivos">
             <TabsList>
               <TabsTrigger
                 v-for="tipo in tiposDispositivo"
@@ -336,13 +344,11 @@ onMounted(() => {
               </TabsTrigger>
             </TabsList>
           </div>
+          <Separator />
         </Tabs>
 
         <Tabs v-if="pestana === 'procesos'" v-model="subdominioProceso" class="mt-3">
-          <div
-            class="overflow-x-auto border-b border-border"
-            data-testid="definicion-subpestanas-procesos"
-          >
+          <div class="overflow-x-auto" data-testid="definicion-subpestanas-procesos">
             <TabsList>
               <TabsTrigger
                 v-for="sub in subdominiosProceso"
@@ -355,6 +361,7 @@ onMounted(() => {
               </TabsTrigger>
             </TabsList>
           </div>
+          <Separator />
         </Tabs>
 
         <div
@@ -391,6 +398,11 @@ onMounted(() => {
           </Table>
         </div>
       </template>
+
+      <div v-else-if="excel.subiendo" class="flex flex-col gap-3" data-testid="definicion-cargando">
+        <Skeleton class="h-8 w-64" />
+        <Skeleton class="h-40 w-full" />
+      </div>
 
       <Empty v-else class="border" data-testid="definicion-vacio">
         <EmptyHeader>

@@ -34,9 +34,7 @@ const vistaMigas = computed(() => areas.etiquetaVista);
 </script>
 
 <template>
-  <header
-    class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4"
-  >
+  <header class="flex h-14 shrink-0 items-center justify-between gap-3 bg-background px-4">
     <div class="flex min-w-0 items-center gap-2">
       <SidebarTrigger />
 
@@ -79,4 +77,8 @@ const vistaMigas = computed(() => areas.etiquetaVista);
       </span>
     </div>
   </header>
+
+  <!-- La linea inferior de la barra la pone el Separador: el header no
+       lleva borde propio. -->
+  <Separator />
 </template>

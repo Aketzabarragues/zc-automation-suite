@@ -92,22 +92,25 @@ describe("FaceplateProgreso", () => {
     );
   });
 
-  it("encaja en el pie del sidebar: borde superior, tokens de sidebar y oculto al colapsar a icono", () => {
+  it("encaja en el pie del sidebar: separador, tokens de sidebar y oculto al colapsar a icono", () => {
     const trabajos = useTrabajosStore();
     trabajos.aplicar(PROGRESO);
     const wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
 
     const raiz = wrapper.find('[data-testid="faceplate-progreso"]');
-    for (const clase of [
-      "border-t",
-      "border-sidebar-border",
-      "bg-sidebar",
-      "text-sidebar-foreground",
-      "group-data-[collapsible=icon]:hidden",
-    ]) {
-      expect(raiz.classes()).toContain(clase);
-    }
+    // El faceplate no lleva bordes propios: el Separador lo delimita del
+    // contenido de arriba y la seccion interior trae los tokens del sidebar.
+    expect(raiz.classes()).toContain("group-data-[collapsible=icon]:hidden");
+    expect(raiz.classes()).not.toContain("border-t");
     expect(raiz.classes()).not.toContain("border-b");
+
+    const separador = raiz.find('[data-slot="separator"]');
+    expect(separador.exists()).toBe(true);
+    expect(separador.classes()).toContain("bg-sidebar-border");
+
+    const seccion = raiz.find("section");
+    expect(seccion.classes()).toContain("bg-sidebar");
+    expect(seccion.classes()).toContain("text-sidebar-foreground");
 
     expect(
       wrapper.find('[data-testid="faceplate-pasos"]').classes(),
