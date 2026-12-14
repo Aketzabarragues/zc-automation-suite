@@ -2,35 +2,45 @@
 /**
  * Faceplate de progreso.
  *
- * Panel fijo de progreso, sin overlay ni autocierre. Se muestra solo cuando
- * hay algo que reportar (pasos declarados o un error) y se queda visible
- * hasta que el operario lo cierra.
+ * Tarjeta flotante con el avance del trabajo en curso, sin autocierre: la
+ * monta y la cierra `faceplate.js` como toast global (`toast.custom` de
+ * vue-sonner) mientras hay algo que reportar.
  *
- * La fuente de verdad es el store de trabajos, que es el espejo reactivo del
- * evento `progress` del backend. Este componente no hace peticiones.
+ * El contenido llega por la prop `progreso`, para que el toast se
+ * actualice en sitio con `componentProps`; si no se la pasan, se lee del
+ * store de trabajos (el espejo reactivo del evento `progress` del
+ * backend). El boton de cerrar despide el toast y limpia el store.
  */
 import { computed } from "vue";
-import { XIcon } from "lucide-vue-next";
+import { toast } from "vue-sonner";
+import { cn } from "cn";
+import { CircleCheckIcon, CircleIcon, CircleXIcon, XIcon } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { useTrabajosStore } from "../stores/trabajos.js";
+import { ID_TOAST_FACEPLATE } from "./faceplate.js";
+
+const props = defineProps({
+  /** Avance a pintar. `null`: se lee del store de trabajos. */
+  progreso: { type: Object, required: false, default: null },
+});
 
 const trabajos = useTrabajosStore();
+
+const progreso = computed(() => props.progreso ?? trabajos.progreso);
 
 /**
  * Icono y color de cada estado de paso. El `running` no tiene icono: se
  * pinta un `<Spinner />` en su lugar.
  */
 const ICONOS = {
-  pending: { icono: "○", clase: "text-muted-foreground" },
-  done: { icono: "✓", clase: "text-green-500" },
-  error: { icono: "✗", clase: "text-destructive" },
+  pending: { icono: CircleIcon, clase: "text-muted-foreground" },
+  done: { icono: CircleCheckIcon, clase: "text-green-500" },
+  error: { icono: CircleXIcon, clase: "text-destructive" },
 };
-
-const progreso = computed(() => trabajos.progreso);
 
 /** `true` si hay algo que enseñar. */
 const hayContenido = computed(() => {
@@ -50,13 +60,13 @@ const modo = computed(() => {
 });
 
 /**
- * Icono del titulo. En `running` no hay icono: se pinta un `<Spinner />` en
- * su lugar, asi que el caracter de la tabla es estatico y no gira.
+ * Icono del titulo en success y error. En `running` no hay icono: se
+ * pinta un `<Spinner />` en su lugar.
  */
 const iconoTitulo = computed(() => {
-  if (modo.value === "error") return "✗";
-  if (modo.value === "success") return "✓";
-  return "";
+  if (modo.value === "error") return CircleXIcon;
+  if (modo.value === "success") return CircleCheckIcon;
+  return null;
 });
 
 /** Texto del titulo. */
@@ -80,32 +90,32 @@ const subtitulo = computed(() => {
 
 /** Icono de un paso, segun su estado. */
 function iconoDe(estado) {
-  return ICONOS[estado] || { icono: "?", clase: "text-muted-foreground" };
+  return ICONOS[estado] || ICONOS.pending;
 }
 
-/** Cierra el faceplate. El backend no guarda el progreso: se limpia aqui. */
+/**
+ * Cierra el faceplate: despide el toast y limpia el progreso del store.
+ * Montado suelto (sin toast), el dismiss es un no-op.
+ */
 function cerrar() {
+  toast.dismiss(ID_TOAST_FACEPLATE);
   trabajos.limpiarProgreso();
 }
 </script>
 
 <template>
-  <div
+  <Card
     v-if="hayContenido"
-    class="group-data-[collapsible=icon]:hidden"
+    class="w-96 bg-card text-card-foreground shadow-lg"
     data-testid="faceplate-progreso"
     :data-mode="modo"
   >
-    <!-- El separador delimita el faceplate del contenido de arriba: usa el
-         token de borde del sidebar para fundirse con el panel. -->
-    <Separator class="bg-sidebar-border" />
-
-    <section class="flex flex-col gap-2 bg-sidebar px-4 py-2 text-sidebar-foreground">
-      <header class="flex items-center justify-between gap-2">
+    <CardHeader>
+      <div class="flex items-center justify-between gap-2">
         <div class="flex min-w-0 flex-1 items-center gap-2">
           <Badge :variant="modo === 'error' ? 'destructive' : 'secondary'" class="shrink-0">
             <Spinner v-if="modo === 'running'" data-testid="faceplate-icono" />
-            <span v-else data-testid="faceplate-icono">{{ iconoTitulo }}</span>
+            <component v-else-if="iconoTitulo" :is="iconoTitulo" data-testid="faceplate-icono" />
             {{ textoTitulo }}
           </Badge>
           <span class="truncate text-xs text-muted-foreground">{{ subtitulo }}</span>
@@ -121,34 +131,36 @@ function cerrar() {
           <XIcon />
           <span class="sr-only">Cerrar</span>
         </Button>
-      </header>
+      </div>
+    </CardHeader>
 
+    <CardContent class="flex flex-col gap-2">
       <Progress :model-value="progreso.percent" />
 
       <ol class="flex max-h-40 flex-col gap-0.5 overflow-y-auto text-xs" data-testid="faceplate-pasos">
         <li
           v-for="(paso, indice) in progreso.stages"
           :key="paso.id"
-          class="flex items-baseline justify-between gap-2 rounded px-1"
-          :class="paso.status === 'running' ? 'bg-sidebar-accent' : ''"
+          class="flex items-center justify-between gap-2 rounded px-1"
+          :class="cn({ 'bg-muted/50': paso.status === 'running' })"
         >
-          <span class="flex min-w-0 flex-1 items-baseline gap-1">
+          <span class="flex min-w-0 flex-1 items-center gap-1">
             <span
-              class="w-3 text-center"
+              class="flex w-3 shrink-0 items-center justify-center"
               :class="iconoDe(paso.status).clase"
               :data-testid="'faceplate-paso-icono-' + paso.id"
             >
               <Spinner v-if="paso.status === 'running'" class="size-3" />
-              <template v-else>{{ iconoDe(paso.status).icono }}</template>
+              <component v-else :is="iconoDe(paso.status).icono" class="size-3" />
             </span>
             <span class="w-4 text-right tabular-nums text-muted-foreground">{{ indice + 1 }}.</span>
-            <span class="truncate" :class="paso.status === 'pending' ? 'text-muted-foreground' : 'text-foreground'">
+            <span class="truncate" :class="cn({ 'text-muted-foreground': paso.status === 'pending' })">
               {{ paso.label }}
             </span>
             <span v-if="paso.detail" class="truncate text-muted-foreground italic">— {{ paso.detail }}</span>
           </span>
         </li>
       </ol>
-    </section>
-  </div>
+    </CardContent>
+  </Card>
 </template>
