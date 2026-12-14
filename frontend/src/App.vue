@@ -23,6 +23,7 @@ import ShellSidebar from "./nucleo/componentes/ShellSidebar.vue";
 import ShellTopbar from "./nucleo/componentes/ShellTopbar.vue";
 import EditorBloques from "./nucleo/vistas/EditorBloques.vue";
 import VistaPlc from "./nucleo/vistas/Plc.vue";
+import { usarFaceplateProgreso } from "./nucleo/componentes/faceplate.js";
 import { useAreasStore } from "./nucleo/stores/areas.js";
 import { useSesionStore } from "./nucleo/stores/sesion.js";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -30,6 +31,10 @@ import { Toaster } from "@/components/ui/sonner";
 
 const areas = useAreasStore();
 const sesion = useSesionStore();
+
+// El faceplate de progreso flota como toast global: se monta y se cierra
+// con los eventos del store de trabajos (ver faceplate.js).
+usarFaceplateProgreso();
 
 /** El item de menu de la vista activa, para el aviso de vista pendiente. */
 const itemActivo = computed(() =>
@@ -87,8 +92,10 @@ onMounted(() => {
         </div>
       </template>
 
-      <!-- El Toaster de los trabajos terminados: flota sobre todo el
-           contenido, asi que se monta una sola vez en la raiz del shell. -->
+      <!-- El Toaster: los trabajos terminados (toast.success/toast.error
+           del store) y el faceplate de progreso (toast.custom de
+           faceplate.js) flotan sobre todo el contenido, asi que se
+           montan una sola vez en la raiz del shell. -->
       <Toaster />
     </div>
   </SidebarProvider>

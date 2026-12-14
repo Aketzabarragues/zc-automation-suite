@@ -4,10 +4,9 @@
  *
  * Sidebar de shadcn-vue puro, colapsable a icono: cabecera de marca
  * (misma altura que el topbar, h-14), vistas del shell (PLC y editor de
- * bloques), menu del area, faceplate de progreso y boton de volver al
- * inicio. El faceplate va como hermano del footer: un Separador lo
- * delimita del boton de volver. Al colapsar a icono el faceplate se
- * oculta (no cabe en la rail de 3rem).
+ * bloques), menu del area y boton de volver al inicio. El faceplate de
+ * progreso ya no vive aqui: flota como toast global (lo monta
+ * `faceplate.js`). Un Separador delimita el contenido del pie.
  */
 import { computed } from "vue";
 import {
@@ -35,7 +34,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import FaceplateProgreso from "./FaceplateProgreso.vue";
 import { useAreasStore, VISTAS_SHELL } from "../stores/areas.js";
 
 const areas = useAreasStore();
@@ -138,11 +136,8 @@ const nombreArea = computed(() => (areas.area ? areas.area.nombre : "Área"));
       </SidebarGroup>
     </SidebarContent>
 
-    <!-- El faceplate va fuera del footer: el Separador de aqui lo delimita
-         del boton de volver, que vive en el SidebarFooter. Al colapsar a
-         icono el faceplate se oculta (no cabe en la rail de 3rem). -->
-    <FaceplateProgreso />
-
+    <!-- El Separador delimita el SidebarContent del SidebarFooter: el
+         boton de volver vive en el pie. -->
     <Separator class="bg-sidebar-border" data-testid="sidebar-separador-pie" />
 
     <SidebarFooter>
