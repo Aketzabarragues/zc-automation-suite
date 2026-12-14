@@ -24,11 +24,14 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   (`BannerConfig.vue`). Es el primitivo `Alert` con su variante
   `destructive`, al que se le fijan la superficie y el color del texto
   para que la franja siga siendo solida.
-- El faceplate de progreso sale del inset y vive al pie del sidebar, pegado
-  al borde inferior (`ShellSidebar.vue` lo monta como hermano del
-  `SidebarFooter`, justo encima): un `Separator` lo delimita del boton de
-  volver al inicio. Al colapsar el sidebar a icono se oculta: no cabe en la
-  rail de 3rem.
+- El faceplate de progreso sale del sidebar y flota sobre el contenido, en la
+  esquina inferior derecha: deja de ser un panel fijo del pie de la barra
+  lateral y pasa a ser un toast global (`toast.custom` de `vue-sonner`, con
+  id fijo `progreso-tarea`), que `faceplate.js` monta y actualiza con los
+  eventos del store de trabajos. Es una tarjeta (`Card`) de 24rem de ancho
+  (`w-96`), con sombra. No aparece en la pantalla de bienvenida: solo con un
+  area activa. Al terminar el trabajo se cierra y el anuncio de fin queda en
+  el toast terminal que emite el store, sin duplicar notificaciones.
 - El shell toma la composicion de shadcn-vue por defecto:
   - La cabecera del sidebar es de marca (logo "ZC", "Zeus Control" y
     "Automatización TIA Portal"), no del area: el area activa vive en las
@@ -199,13 +202,30 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
 
 ### `frontend/src/nucleo/componentes/FaceplateProgreso.vue`
 
-- L25 `text-green-500`: icono del paso `done` (token del proyecto en
+- `text-green-500`: icono del paso `done` (token del proyecto en
   `style.css`, ver la excepcion (d) de `docs/componentes-ui.md`).
 
-El faceplate vive al pie del sidebar, como hermano del `SidebarFooter` y
-justo encima de el, con sus tokens (`bg-sidebar`, `bg-sidebar-border`,
-`text-sidebar-foreground`) y sin barra propia: usa el primitivo `Progress`.
-El paso en curso lo dibuja el primitivo `Spinner`.
+El faceplate flota sobre el contenido, en la esquina inferior derecha, como
+toast global: lo monta `faceplate.js` con `toast.custom` (id `progreso-tarea`,
+`duration: Infinity`) y lo actualiza en sitio con cada evento `progress`. Es
+una tarjeta (`Card` con `CardHeader` y `CardContent`) de 24rem (`w-96`), sin
+tokens de sidebar. La barra de avance es el primitivo `Progress` y el paso en
+curso lo dibuja el primitivo `Spinner`. Los estados de los pasos usan iconos
+lucide (`CircleIcon` pendiente, `CircleCheckIcon` hecho, `CircleXIcon`
+error) en vez de los caracteres que los pintaban antes.
+
+Al terminar el trabajo el faceplate se cierra y el aviso de fin queda solo en
+el toast terminal que emite el store (`toast.success` / `toast.error`): el
+toast del faceplate tiene id fijo y el del store id propio, asi que no se
+pisan. El boton de cerrar despide el toast del faceplate y limpia el
+progreso del store.
+
+### `frontend/src/nucleo/componentes/faceplate.js`
+
+El ciclo de vida del toast del faceplate: se abre mientras hay trabajo que
+reportar (`progreso.active` o `progreso.error`) y solo con un area activa, y
+se cierra cuando el trabajo termina (evento `job`), cuando el progreso deja
+de estar activo o cuando el operario lo cierra a mano.
 
 ### `frontend/src/nucleo/componentes/ConsolaLogs.vue`
 

@@ -84,6 +84,10 @@ No hay botón de conectar en la topbar: **la conexión se hace en la vista PLC**
 
 ### Faceplate de progreso (pie de la barra lateral)
 
+> Divergencia en la reescritura: el faceplate ya no vive en el pie de la barra lateral, flota
+> sobre el contenido en la esquina inferior derecha como toast global. Ver
+> `docs/CAMBIOS_VISUALES.md`.
+
 Capturas: `20_dispositivos_aplicando_faceplate.png` (en curso), `21_dispositivos_aplicado.png`
 (completado), y el pie de casi todas las demás.
 

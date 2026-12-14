@@ -11,7 +11,36 @@ separadores, los avisos, las tarjetas y los indicadores de carga usan los
 primitivos en vez de markup propio. Trabajo terminado y verificado y
 commiteado (sin push).
 
+Ultimo bloque: el faceplate de progreso sale del pie de la barra lateral y
+flota sobre el contenido, en la esquina inferior derecha, como toast global
+de `vue-sonner`. Ver "Cambios realizados".
+
 ## Cambios realizados
+
+- El faceplate de progreso (`frontend/src/nucleo/componentes/`) deja de
+  montarse en `ShellSidebar.vue` y pasa a flotar sobre el contenido: lo
+  monta `faceplate.js` con `toast.custom(FaceplateProgreso, { id:
+  "progreso-tarea", duration: Infinity, position: "bottom-right" })` y lo
+  actualiza en sitio con cada evento `progress` (con el mismo id,
+  `toast.custom` actualiza el toast, no lo duplica). El componente recibe el
+  progreso por prop (`componentProps`), con el store como respaldo.
+  - `faceplate.js` es un composable (`usarFaceplateProgreso`) con dos
+    watchers: uno sobre el progreso y el area activa (abre el toast si hay
+    `active` o `error`, lo cierra si no), y otro sobre `trabajos.ultimoJob`
+    (el evento `job` cierra el faceplate, porque el progreso puede seguir
+    `active` hasta el siguiente `progress`).
+  - El anuncio de fin sigue siendo solo el toast terminal del store
+    (`toast.success` / `toast.error`): el del faceplate tiene id fijo y no
+    se pisa con el del store, que lleva id propio.
+  - El componente es ahora una tarjeta (`Card` con `CardHeader` y
+    `CardContent`) de `w-96`, con sombra y sin tokens de sidebar. Los
+    estados de los pasos usan iconos lucide (`CircleIcon`, `CircleCheckIcon`,
+    `CircleXIcon`) en vez de caracteres. Los `data-testid` y el
+    `:data-mode` no cambian.
+  - El boton de cerrar despide el toast (`toast.dismiss`) y limpia el
+    progreso del store.
+  - Sin boton de cancelar: no hay endpoint HTTP de cancelacion (el
+    `servicio.cancelar` del backend no llega al frontend).
 
 - Primitivos nuevos del registro `reka-nova` (`frontend/src/components/ui/`):
   `pagination/` (con `PaginationFirst`, `PaginationPrevious`, `PaginationNext`,
