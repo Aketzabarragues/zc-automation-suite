@@ -215,7 +215,7 @@ defineExpose({ estado });
           <DropdownMenuTrigger as-child>
             <Button variant="outline" data-testid="tabladatos-boton-columnas">
               Columnas
-              <ChevronDownIcon class="ml-2 size-4" />
+              <ChevronDownIcon data-icon="inline-end" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
@@ -255,13 +255,11 @@ defineExpose({ estado });
                         estado.orden === columna.clave &&
                         estado.direccion === 'asc'
                       "
-                      class="ml-2 size-4"
                     />
                     <ArrowDownIcon
                       v-else-if="estado.orden === columna.clave"
-                      class="ml-2 size-4"
                     />
-                    <ChevronsUpDownIcon v-else class="ml-2 size-4" />
+                    <ChevronsUpDownIcon v-else />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
