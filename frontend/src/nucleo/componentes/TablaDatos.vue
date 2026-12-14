@@ -15,12 +15,14 @@ import {
   ChevronsRightIcon,
   ChevronsUpDownIcon,
   EyeOffIcon,
+  MoreHorizontalIcon,
 } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -28,8 +30,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationFirst,
+  PaginationItem,
+  PaginationLast,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -153,8 +166,9 @@ function cambiarTamano(valor) {
   estado.value.pagina = 0;
 }
 
-function irAPagina(pagina) {
-  estado.value.pagina = Math.max(0, Math.min(totalPaginas.value - 1, pagina));
+/** Salto de pagina del paginador: recibe la pagina 1-based, como el primitivo. */
+function cambiarPagina(pagina) {
+  estado.value.pagina = pagina - 1;
 }
 
 defineExpose({ estado });
@@ -181,17 +195,19 @@ defineExpose({ estado });
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem :value="TODOS" data-testid="tabladatos-tipo-todos">
-            Todos los tipos
-          </SelectItem>
-          <SelectItem
-            v-for="tipo in tipos"
-            :key="tipo"
-            :value="tipo"
-            :data-testid="`tabladatos-tipo-${tipo}`"
-          >
-            {{ tipo }}
-          </SelectItem>
+          <SelectGroup>
+            <SelectItem :value="TODOS" data-testid="tabladatos-tipo-todos">
+              Todos los tipos
+            </SelectItem>
+            <SelectItem
+              v-for="tipo in tipos"
+              :key="tipo"
+              :value="tipo"
+              :data-testid="`tabladatos-tipo-${tipo}`"
+            >
+              {{ tipo }}
+            </SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
       <div class="relative ml-auto">
@@ -205,14 +221,16 @@ defineExpose({ estado });
           <DropdownMenuContent>
             <DropdownMenuLabel>Mostrar columnas</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem
-              v-for="columna in columnas"
-              :key="columna.clave"
-              :model-value="!estado.ocultas.has(columna.clave)"
-              @update:model-value="alternarColumna(columna.clave)"
-            >
-              {{ columna.titulo }}
-            </DropdownMenuCheckboxItem>
+            <DropdownMenuGroup>
+              <DropdownMenuCheckboxItem
+                v-for="columna in columnas"
+                :key="columna.clave"
+                :model-value="!estado.ocultas.has(columna.clave)"
+                @update:model-value="alternarColumna(columna.clave)"
+              >
+                {{ columna.titulo }}
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -247,19 +265,23 @@ defineExpose({ estado });
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  <DropdownMenuItem @select="ordenar(columna.clave, 'asc')">
-                    <ArrowUpIcon class="mr-2 size-4 text-muted-foreground" />
-                    Asc
-                  </DropdownMenuItem>
-                  <DropdownMenuItem @select="ordenar(columna.clave, 'desc')">
-                    <ArrowDownIcon class="mr-2 size-4 text-muted-foreground" />
-                    Desc
-                  </DropdownMenuItem>
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem @select="ordenar(columna.clave, 'asc')">
+                      <ArrowUpIcon class="text-muted-foreground" />
+                      Asc
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @select="ordenar(columna.clave, 'desc')">
+                      <ArrowDownIcon class="text-muted-foreground" />
+                      Desc
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem @select="ocultarColumna(columna.clave)">
-                    <EyeOffIcon class="mr-2 size-4 text-muted-foreground" />
-                    Ocultar
-                  </DropdownMenuItem>
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem @select="ocultarColumna(columna.clave)">
+                      <EyeOffIcon class="text-muted-foreground" />
+                      Ocultar
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
             </TableHead>
@@ -286,12 +308,12 @@ defineExpose({ estado });
     </div>
 
     <!-- pie: paginacion -->
-    <div class="flex items-center justify-end space-x-2 py-4">
+    <div class="flex items-center justify-end gap-2 py-4">
       <div class="flex-1 text-sm text-muted-foreground">
         {{ filasFiltradas.length }} de {{ filas.length }}
         fila{{ filas.length === 1 ? "" : "s" }}
       </div>
-      <div class="flex items-center space-x-2">
+      <div class="flex items-center gap-2">
         <p class="text-sm font-medium">Filas por página</p>
         <Select
           :model-value="String(estado.tamano)"
@@ -301,64 +323,80 @@ defineExpose({ estado });
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem
-              v-for="tamano in TAMANOS"
-              :key="tamano"
-              :value="String(tamano)"
-              :data-testid="`tabladatos-tamano-${tamano}`"
-            >
-              {{ tamano }}
-            </SelectItem>
+            <SelectGroup>
+              <SelectItem
+                v-for="tamano in TAMANOS"
+                :key="tamano"
+                :value="String(tamano)"
+                :data-testid="`tabladatos-tamano-${tamano}`"
+              >
+                {{ tamano }}
+              </SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
       </div>
       <div class="flex w-24 items-center justify-center text-sm font-medium">
         Página {{ paginaActual + 1 }} de {{ totalPaginas }}
       </div>
-      <div class="flex items-center space-x-2">
-        <Button
-          variant="outline"
-          size="icon"
-          class="hidden lg:flex"
-          title="Primera página"
-          data-testid="tabladatos-pagina-primera"
-          :disabled="paginaActual === 0"
-          @click="irAPagina(0)"
-        >
-          <ChevronsLeftIcon />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          title="Página anterior"
-          data-testid="tabladatos-pagina-anterior"
-          :disabled="paginaActual === 0"
-          @click="irAPagina(paginaActual - 1)"
-        >
-          <ChevronLeftIcon />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          title="Página siguiente"
-          data-testid="tabladatos-pagina-siguiente"
-          :disabled="paginaActual >= totalPaginas - 1"
-          @click="irAPagina(paginaActual + 1)"
-        >
-          <ChevronRightIcon />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          class="hidden lg:flex"
-          title="Última página"
-          data-testid="tabladatos-pagina-ultima"
-          :disabled="paginaActual >= totalPaginas - 1"
-          @click="irAPagina(totalPaginas - 1)"
-        >
-          <ChevronsRightIcon />
-        </Button>
-      </div>
+      <Pagination
+        :page="paginaActual + 1"
+        :items-per-page="estado.tamano"
+        :total="filasFiltradas.length"
+        class="w-auto"
+        aria-label="Paginación"
+        @update:page="cambiarPagina"
+      >
+        <PaginationContent v-slot="{ items }">
+          <PaginationFirst
+            size="icon"
+            class="hidden lg:flex"
+            title="Primera página"
+            aria-label="Primera página"
+            data-testid="tabladatos-pagina-primera"
+          >
+            <ChevronsLeftIcon />
+          </PaginationFirst>
+          <PaginationPrevious
+            size="icon"
+            title="Página anterior"
+            aria-label="Página anterior"
+            data-testid="tabladatos-pagina-anterior"
+          >
+            <ChevronLeftIcon />
+          </PaginationPrevious>
+          <template v-for="(item, indice) in items" :key="`${item.type}-${indice}`">
+            <PaginationItem
+              v-if="item.type === 'page'"
+              :value="item.value"
+              :is-active="item.value === paginaActual + 1"
+            >
+              {{ item.value }}
+            </PaginationItem>
+            <PaginationEllipsis v-else>
+              <MoreHorizontalIcon />
+              <span class="sr-only">Más páginas</span>
+            </PaginationEllipsis>
+          </template>
+          <PaginationNext
+            size="icon"
+            title="Página siguiente"
+            aria-label="Página siguiente"
+            data-testid="tabladatos-pagina-siguiente"
+          >
+            <ChevronRightIcon />
+          </PaginationNext>
+          <PaginationLast
+            size="icon"
+            class="hidden lg:flex"
+            title="Última página"
+            aria-label="Última página"
+            data-testid="tabladatos-pagina-ultima"
+          >
+            <ChevronsRightIcon />
+          </PaginationLast>
+        </PaginationContent>
+      </Pagination>
     </div>
   </div>
 </template>

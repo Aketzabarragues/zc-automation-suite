@@ -165,9 +165,24 @@ describe("TablaDatos", () => {
     expect(wrapper.find('[data-slot="table-cell"]').attributes("colspan")).toBe("3");
   });
 
-  it("pagina con los cuatro botones y muestra el contador", async () => {
+  it("pagina con los cuatro botones, los numeros de pagina y el contador", async () => {
     const wrapper = montar();
     expect(wrapper.text()).toContain("Página 1 de 3");
+
+    // El primitivo pinta un boton por pagina: 1, 2 y 3; la activa lleva aria-current.
+    const numeros = wrapper.findAll('[data-slot="pagination-item"]');
+    expect(numeros.map((numero) => numero.text())).toEqual(["1", "2", "3"]);
+    const activa = () =>
+      wrapper.find('[data-slot="pagination-item"][aria-current="page"]').text();
+    expect(activa()).toBe("1");
+
+    // En la primera pagina, primera y anterior quedan deshabilitadas.
+    expect(
+      wrapper.find('[data-testid="tabladatos-pagina-primera"]').attributes("disabled"),
+    ).toBe("");
+    expect(
+      wrapper.find('[data-testid="tabladatos-pagina-anterior"]').attributes("disabled"),
+    ).toBe("");
 
     const primera = filasCuerpo(wrapper)[0].text();
 
@@ -175,12 +190,17 @@ describe("TablaDatos", () => {
     await flushPromises();
     expect(wrapper.text()).toContain("Página 2 de 3");
     expect(filasCuerpo(wrapper)[0].text()).not.toBe(primera);
+    expect(activa()).toBe("2");
 
     await wrapper.find('[data-testid="tabladatos-pagina-ultima"]').trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("Página 3 de 3");
     expect(filasCuerpo(wrapper)).toHaveLength(8); // 28 filas, tamano 10
 
+    // En la ultima, ultima y siguiente quedan deshabilitadas y el click no mueve.
+    expect(
+      wrapper.find('[data-testid="tabladatos-pagina-ultima"]').attributes("disabled"),
+    ).toBe("");
     await wrapper.find('[data-testid="tabladatos-pagina-ultima"]').trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("Página 3 de 3");
@@ -195,6 +215,17 @@ describe("TablaDatos", () => {
     expect(filasCuerpo(wrapper)[0].text()).toBe(primera);
   });
 
+  it("salta a una pagina concreta pulsando su numero", async () => {
+    const wrapper = montar();
+    const primera = filasCuerpo(wrapper)[0].text();
+
+    await wrapper.findAll('[data-slot="pagination-item"]')[1].trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Página 2 de 3");
+    expect(filasCuerpo(wrapper)[0].text()).not.toBe(primera);
+  });
+
   it("cambia el tamano de pagina", async () => {
     const wrapper = montar();
     expect(filasCuerpo(wrapper)).toHaveLength(10);
@@ -207,6 +238,11 @@ describe("TablaDatos", () => {
 
     expect(filasCuerpo(wrapper)).toHaveLength(20);
     expect(wrapper.text()).toContain("Página 1 de 2");
+
+    // El paginador se recalcula con el nuevo tamano: 2 paginas.
+    expect(
+      wrapper.findAll('[data-slot="pagination-item"]').map((numero) => numero.text()),
+    ).toEqual(["1", "2"]);
   });
 
   it("sale Sin resultados. cuando el filtro no deja filas", async () => {
