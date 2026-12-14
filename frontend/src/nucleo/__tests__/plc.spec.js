@@ -146,6 +146,12 @@ describe("VistaPlc", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
     const vacio = wrapper.find('[data-testid="plc-vacio"]');
+    // El estado vacio es el primitivo Empty: titulo y descripcion con su data-slot.
+    expect(vacio.attributes("data-slot")).toBe("empty");
+    expect(vacio.find('[data-slot="empty-title"]').text()).toContain(
+      "Selecciona un PLC primero.",
+    );
+    expect(vacio.find('[data-slot="empty-description"]').text()).toContain("Actualizar");
     expect(vacio.text()).toContain("Selecciona un PLC primero.");
     expect(vacio.text()).toContain("Actualizar");
   });
@@ -156,7 +162,16 @@ describe("VistaPlc", () => {
 
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    expect(wrapper.find('[data-testid="plc-lista-vacia"]').exists()).toBe(true);
+    const lista = wrapper.find('[data-testid="plc-lista-vacia"]');
+    expect(lista.exists()).toBe(true);
+    // El estado vacio es el primitivo Empty: titulo y descripcion con su data-slot.
+    expect(lista.attributes("data-slot")).toBe("empty");
+    expect(lista.find('[data-slot="empty-title"]').text()).toContain(
+      "No se han encontrado PLCs disponibles.",
+    );
+    expect(lista.find('[data-slot="empty-description"]').text()).toContain(
+      "Conecta a TIA Portal para buscar los equipos del proyecto abierto.",
+    );
   });
 
   it("el escaneo enseña la banda de contenido con las tres pestanas", () => {

@@ -27,6 +27,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Item,
   ItemActions,
   ItemContent,
@@ -267,20 +274,17 @@ onMounted(() => {
         </ItemGroup>
       </section>
       <section v-else-if="tia.conectado" class="px-6 py-10">
-        <div
-          class="flex flex-col items-center justify-center gap-3 text-center"
-          data-testid="plc-lista-vacia"
-        >
-          <div
-            class="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-          >
-            <PackageOpenIcon class="size-4" />
-          </div>
-          <p class="text-sm font-medium">No se han encontrado PLCs disponibles.</p>
-          <p class="max-w-sm text-xs text-muted-foreground">
-            Conecta a TIA Portal para buscar los equipos del proyecto abierto.
-          </p>
-        </div>
+        <Empty data-testid="plc-lista-vacia">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PackageOpenIcon />
+            </EmptyMedia>
+            <EmptyTitle>No se han encontrado PLCs disponibles.</EmptyTitle>
+            <EmptyDescription>
+              Conecta a TIA Portal para buscar los equipos del proyecto abierto.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </section>
 
       <!-- Banda 3: contenido del PLC -->
@@ -353,27 +357,24 @@ onMounted(() => {
         </Tabs>
       </section>
       <section v-else-if="tia.conectado" class="px-6 py-10">
-        <div
-          class="flex flex-col items-center justify-center gap-3 text-center"
-          data-testid="plc-vacio"
-        >
-          <div
-            class="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-          >
-            <PackageOpenIcon class="size-4" />
-          </div>
-          <p class="text-sm font-medium">
-            {{
-              plc.seleccionado
-                ? "El contenido del PLC está vacío."
-                : "Selecciona un PLC primero."
-            }}
-          </p>
-          <p class="max-w-sm text-xs text-muted-foreground">
-            Pulsa <strong class="text-foreground">"Actualizar"</strong> para
-            escanear el PLC seleccionado.
-          </p>
-        </div>
+        <Empty data-testid="plc-vacio">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PackageOpenIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {{
+                plc.seleccionado
+                  ? "El contenido del PLC está vacío."
+                  : "Selecciona un PLC primero."
+              }}
+            </EmptyTitle>
+            <EmptyDescription>
+              Pulsa <strong class="text-foreground">"Actualizar"</strong> para
+              escanear el PLC seleccionado.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </section>
     </div>
   </div>
