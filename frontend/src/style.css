@@ -1,6 +1,11 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+
 @import "tailwindcss";
 @import "./assets/tw-animate.css";
 @import "./assets/shadcn-vue.css";
+@import "./assets/vue-sonner.css";
+@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
