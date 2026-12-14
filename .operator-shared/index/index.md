@@ -47,7 +47,7 @@ read_if: "Antes de leer o modificar codigo del proyecto; para saber que modulo e
 - `INSTALAR.md` — Instalacion, incluida la wheel oficial de Siemens.
 - `TIA_OPENNESS.md` — Contrato y trampas del SDK TIA Openness: `import_blocks` sin `target_folder_path`, `compile()` devuelve un `ExecutionResult`, errores .NET pendientes, encoding y CRLF, fixtures byte a byte.
 - `CAMBIOS_VISUALES.md` — Registro completo de la migracion a shadcn-vue: aspecto y comportamiento respecto a `main`, primitivos (ninguno adaptado), inventario de los colores de dominio pendientes de tokens por fichero y lineas, y las anomalias conocidas (colision de `data-testid="sidebar-plc"`, el `div` de `sidebar-menu`, clases legacy de los stores, chip inline de `EditorBloques`).
-- `componentes-ui.md` — Como usar los primitivos de shadcn-vue de `frontend/src/components/ui/`: anadir componentes con el CLI, las reglas de composicion (skill shadcn-vue adaptadas al repo), las variantes de `Alert`, `Empty`, `Item` y `DropdownMenu`, la regla de tablas (sub-primitivos, no `Table`), lo prohibido, las excepciones vivas, los dos guards y las diferencias de reka-ui.
+- `componentes-ui.md` — Como usar los primitivos de shadcn-vue de `frontend/src/components/ui/`: alineacion total con el registro `reka-nova` (el paquete `cn` oficial, los primitivos regenerados con el CLI y la animacion de overlays por `data-[state=open]:`), anadir componentes con el CLI, las reglas de composicion (skill shadcn-vue adaptadas al repo), las variantes de `Alert`, `Empty`, `Item` y `DropdownMenu`, la regla de tablas (sub-primitivos, no `Table`), lo prohibido, las excepciones vivas, los dos guards y las diferencias de reka-ui.
 - `REESCRITURA_ESTADO.md` — Estado de la reescritura: fases 4.1-4.6, decisiones aprobadas con el operario, como se revisa una entrega contra main y que queda pendiente.
 - `PERFIL_OPERARIO.md` — Preferencias durables del operario y el motivo de cada regla, para proponer disenos y refactors.
 - `referencia_ui/REFERENCIA_UI.md` — Referencia visual de la UI.
@@ -116,11 +116,15 @@ Ningun objeto .NET sale de aqui: se devuelven `dict`, `list`, `str`, `int` y `bo
 ### `frontend/` — SPA Vue 3
 
 - `vite.config.js` — Vite + Tailwind v4 + config de Vitest (jsdom, `src/**/*.spec.js`).
-- `package.json` — Scripts `dev`, `build`, `preview`, `test` (vitest run).
+- `package.json` — Scripts `dev`, `build`, `preview`, `test` (vitest run). Dependencias: `cn` (shadcn-ui/cn, el helper de clases oficial), `reka-ui`, `class-variance-authority`, `@lucide/vue`, Vue, Pinia, Vue Router.
+- `components.json` — Config del CLI de shadcn-vue: estilo `reka-nova`, Tailwind v4, `cn` como helper de clases, iconos lucide.
 - `index.html`, `public/logo-zeus-control.png` — Entrada y recurso estatico.
 - `src/main.js` — Punto de entrada.
 - `src/App.vue` — Shell de la SPA.
 - `src/areas/index.js` — Registro de areas del frontend.
+- `src/style.css` — Tokens del tema (`:root` y `.dark`) y la paleta del proyecto. Importa el CSS de los paquetes desde `src/assets/` (vendorizado, no desde `node_modules`).
+- `src/assets/` — CSS de los paquetes copiado a mano: `shadcn-vue.css` (custom-variants y utilidades de scroll/shimmer) y `tw-animate.css` (animaciones). No se editan; se regeneran copiando desde `node_modules`.
+- `src/components/ui/` — Los 22 primitivos de shadcn-vue, tal cual los genera el CLI. `cn` viene del paquete npm. La unica personalizacion es `table/Table.vue`, sin `overflow-x-auto` en el contenedor (rompe el `thead sticky`).
 
 #### `frontend/src/nucleo/` — Lo comun a todas las areas
 

@@ -76,13 +76,14 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   ella el scroll horizontal vivia en el `div` y rompía el `thead sticky`.
   El scroll horizontal lo resuelve el `overflow-auto` de la vista. Detalle en
   `docs/componentes-ui.md`.
-- `sidebar/index.js`: se ha quitado la export de `SidebarMenuSkeleton` (el
-  fichero tambien: no lo usaba nadie).
-- `cn`: los primitivos usaban el paquete npm `cn` en vez del helper del
-  CLI. Ahora todos importan `cn` de `@/lib/utils` (clsx + tailwind-merge),
-  que es lo que genera el CLI, y el paquete `cn` se ha desinstalado. Con el
-  paquete npm, el `class` que se pasa por prop no pisaba de forma fiable las
-  clases del primitivo.
+- `sidebar/index.js`: el registro actual vuelve a exportar
+  `SidebarMenuSkeleton` y su fichero vuelve al arbol: lo usa el propio
+  `sidebar` para el estado de carga del menu.
+- `cn`: los primitivos importan `cn` del paquete npm oficial `cn`
+  (shadcn-ui/cn), que es lo que genera el registro actual. No hay helper
+  propio de clases: `frontend/src/lib/utils.js` ya no existe.
+- `skeleton/`: primitivo nuevo del registro, con `Skeleton.vue` e
+  `index.js`. Las vistas todavia no lo usan.
 - El resto, `frontend/src/components/ui/**`, esta tal cual lo genero el CLI.
 
 ## Pendiente de tokens
