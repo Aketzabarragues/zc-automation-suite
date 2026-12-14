@@ -62,7 +62,16 @@ describe("EditorBloques", () => {
     setActivePinia(pinia);
     const wrapper = mount(EditorBloques, { global: { plugins: [pinia] } });
 
-    expect(wrapper.find('[data-testid="editor-sin-conexion"]').exists()).toBe(true);
+    const vacio = wrapper.find('[data-testid="editor-sin-conexion"]');
+    expect(vacio.exists()).toBe(true);
+    // El estado vacio es el primitivo Empty: titulo y descripcion con su data-slot.
+    expect(vacio.attributes("data-slot")).toBe("empty");
+    expect(vacio.find('[data-slot="empty-title"]').text()).toContain(
+      "Conecta a TIA Portal",
+    );
+    expect(vacio.find('[data-slot="empty-description"]').text()).toContain(
+      "Desde la pestaña PLC pulsa 'Conectar' para empezar.",
+    );
   });
 
   it("con bloque escaneado enseña el arbol", () => {

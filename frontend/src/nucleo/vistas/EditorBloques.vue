@@ -8,10 +8,22 @@
  * (SimaticSD), que necesita TIA Portal V21 o superior.
  */
 import { computed, ref } from "vue";
+import {
+  ClipboardListIcon,
+  PlugIcon,
+  TriangleAlertIcon,
+} from "lucide-vue-next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -476,39 +488,45 @@ function etiquetaTipo(tipo) {
 
 <template>
   <section class="flex flex-1 flex-col overflow-hidden gap-4" data-testid="editor-bloques">
-    <div
+    <Empty
       v-if="!tia.conectado"
-      class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
+      class="border"
       data-testid="editor-sin-conexion"
     >
-      <div>
-        <div class="mb-3 text-5xl opacity-40">🔌</div>
-        <p class="mb-2 font-semibold text-foreground">Conecta a TIA Portal</p>
-        <p class="text-xs">Desde la pestaña PLC pulsa 'Conectar' para empezar.</p>
-      </div>
-    </div>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <PlugIcon />
+        </EmptyMedia>
+        <EmptyTitle>Conecta a TIA Portal</EmptyTitle>
+        <EmptyDescription>
+          Desde la pestaña PLC pulsa 'Conectar' para empezar.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <div
-      v-else-if="!plc.seleccionado"
-      class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
-    >
-      <div>
-        <div class="mb-3 text-5xl opacity-40">📋</div>
-        <p class="mb-2 font-semibold text-foreground">Selecciona un PLC</p>
-        <p class="text-xs">En la pestaña PLC elige uno de los PLCs disponibles.</p>
-      </div>
-    </div>
+    <Empty v-else-if="!plc.seleccionado" class="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <ClipboardListIcon />
+        </EmptyMedia>
+        <EmptyTitle>Selecciona un PLC</EmptyTitle>
+        <EmptyDescription>
+          En la pestaña PLC elige uno de los PLCs disponibles.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <div
-      v-else-if="!plc.escaneado"
-      class="flex flex-1 items-center justify-center rounded-lg border border-dashed p-10 text-center text-muted-foreground"
-    >
-      <div>
-        <div class="mb-3 text-5xl opacity-40">⚠️</div>
-        <p class="mb-2 font-semibold text-foreground">Contenido del PLC no disponible</p>
-        <p class="text-xs">Pulsa 'Actualizar' en la pestaña PLC para escanearlo.</p>
-      </div>
-    </div>
+    <Empty v-else-if="!plc.escaneado" class="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <TriangleAlertIcon />
+        </EmptyMedia>
+        <EmptyTitle>Contenido del PLC no disponible</EmptyTitle>
+        <EmptyDescription>
+          Pulsa 'Actualizar' en la pestaña PLC para escanearlo.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <div v-else class="grid min-h-0 flex-1 grid-cols-3 gap-4">
       <Card
