@@ -6,6 +6,8 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Changed
 
+- 2026-12-14 — Los estados vacios usan el primitivo `empty`: vista PLC (`plc-lista-vacia`, `plc-vacio`), editor de bloques (tres estados; los emojis dan paso a iconos lucide) y definicion de programacion (`definicion-vacio`). Los textos visibles no cambian; la forma la da el primitivo (`p-6`, `rounded-xl`) y la caja punteada se conserva con `class="border"` donde era visible.
+
 - 2026-12-09 — El faceplate de progreso vive al pie del sidebar: `ShellSidebar.vue` lo monta como hermano del `SidebarFooter`, justo encima y pegado al borde inferior: su `border-t` cierra el contenido por arriba y el `border-t` del footer, debajo, delimita el botón de volver al inicio (el `p-2` del footer queda solo alrededor del botón). Se oculta al colapsar el sidebar a icono.
 
 - 2026-12-04 — El selector de ficheros de `DefinicionProgramacion.vue` pasa del `<input type="file">` nativo al primitivo `Input` (`type` y `accept` caen al input nativo por fall-through; el nodo nativo se alcanza en `ref.$el` para `.files`, `.value` y `.click()`). No queda ningún control nativo en `src/` fuera de `src/components/ui/`: el guard de controles queda sin excepciones (`EXCEPCIONES_INPUT = []`) y el spec de `definicion_programacion` sigue funcionando sin cambios, porque el `data-testid` sigue cayendo al input nativo.
@@ -16,6 +18,8 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Added
 
+- 2026-12-14 — Primitivo `empty` de shadcn-vue (`frontend/src/components/ui/empty/`): `Empty`, `EmptyHeader`, `EmptyMedia` (variantes `default` e `icon`), `EmptyTitle`, `EmptyDescription`, `EmptyContent`. El CLI intenta anadir el paquete npm `cn` y bumpear `@lucide/vue`; se revierte: `cn` es `frontend/src/lib/utils.js`. `Empty` trae `border-dashed` pero no el ancho de borde.
+- 2026-12-14 — `docs/componentes-ui.md`: seccion nueva "Reglas de composicion" (estilos/Tailwind, composicion, componente no markup propio, iconos y formularios) adaptada al repo, variantes de `Alert`, `Empty`, `Item` y `DropdownMenu`, y el estado real del repo que incumple las reglas.
 - 2026-12-03 — Dos guards de la SPA en `frontend/src/__tests__/` que vigilan todo `src/` excepto `src/components/ui/` y los tests: `controles_guard.spec.js` (no deja `<button>`, `<select>`, `<textarea>` ni `<input>` nativos sin excepcion documentada, y obliga a las tablas a usar los sub-primitivos de shadcn dentro del `<table>` desnudo) y `medidas_guard.spec.js` (no deja medidas arbitrarias en `px`: `h-`, `w-`, `text-`, `p-`, `m-`, `gap-`, `min-w-`, etc.). Las excepciones se declaran por marcador estable de elemento + motivo, nunca por numero de linea.
 - 2026-12-03 — `docs/componentes-ui.md`: como se anade un primitivo con el CLI (`npx shadcn-vue@latest add`, sin red no se escriben componentes a mano), como se usa cada uno, la regla obligatoria de las tablas (sub-primitivos, no el componente `Table`), lo prohibido, las excepciones vivas y las diferencias de reka-ui que importan.
 
