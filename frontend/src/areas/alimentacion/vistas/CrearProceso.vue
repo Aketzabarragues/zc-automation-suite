@@ -11,7 +11,8 @@
 import { computed, nextTick, onMounted, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -101,9 +102,9 @@ const textoGenerar = computed(() =>
   crear.generando ? "Generando previsión…" : "🔍 Generar Previsión",
 );
 
-/** El texto del boton de aplicar. */
+/** El texto del boton de aplicar (el Spinner de carga va aparte). */
 const textoAplicar = computed(() =>
-  crear.aplicando ? "⏳ Aplicando…" : "✅ Aplicar Cambios en TIA Portal",
+  crear.aplicando ? "Aplicando…" : "✅ Aplicar Cambios en TIA Portal",
 );
 
 /**
@@ -354,14 +355,16 @@ onMounted(() => {
           />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem
-            v-for="p in crear.plantillas"
-            :key="p.carpeta"
-            :value="p.carpeta"
-            data-testid="crear-plantilla-opcion"
-          >
-            {{ p.carpeta }} — {{ p.codigo }} {{ p.nombre }}
-          </SelectItem>
+          <SelectGroup>
+            <SelectItem
+              v-for="p in crear.plantillas"
+              :key="p.carpeta"
+              :value="p.carpeta"
+              data-testid="crear-plantilla-opcion"
+            >
+              {{ p.carpeta }} — {{ p.codigo }} {{ p.nombre }}
+            </SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
       <p
@@ -423,6 +426,7 @@ onMounted(() => {
       data-testid="crear-generar"
       @click="generar"
     >
+      <Spinner v-if="crear.generando" data-icon="inline-start" />
       {{ textoGenerar }}
     </Button>
 
@@ -578,6 +582,7 @@ onMounted(() => {
       class="w-full"
       @click="abrirDialogo"
     >
+      <Spinner v-if="crear.aplicando" data-icon="inline-start" />
       {{ textoAplicar }}
     </Button>
 

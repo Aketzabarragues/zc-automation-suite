@@ -13,6 +13,7 @@
  */
 import { computed, ref } from "vue";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
@@ -217,17 +218,17 @@ function estadoDe(fila) {
 /**
  * El texto del boton de generar.
  *
- * La lupa va en su propio `<span>` (que gira mientras genera): el texto no
- * la lleva, para no duplicarla.
+ * La lupa estatica vive en su propio `<span>`; mientras genera, el boton
+ * lleva un `<Spinner />` en su lugar (el texto no la duplica).
  */
 const textoGenerar = computed(() => {
   if (procesos.generando) return "Generando…";
   return "Generar Previsión";
 });
 
-/** El texto del boton de aplicar. */
+/** El texto del boton de aplicar (el Spinner de carga va aparte). */
 const textoAplicar = computed(() => {
-  if (procesos.aplicando) return "⏳ Aplicando…";
+  if (procesos.aplicando) return "Aplicando…";
   return "✅ Aplicar al PLC";
 });
 
@@ -340,7 +341,8 @@ function claseDeTransaccion(estado) {
           :disabled="!puedeGenerar"
           @click="generar"
         >
-          <span :class="procesos.generando ? 'animate-spin' : ''" aria-hidden="true">🔍</span>
+          <Spinner v-if="procesos.generando" data-icon="inline-start" />
+          <span v-else aria-hidden="true">🔍</span>
           {{ textoGenerar }}
         </Button>
       </div>
@@ -504,6 +506,7 @@ function claseDeTransaccion(estado) {
         :disabled="!puedeAplicar"
         @click="abrirDialogo"
       >
+        <Spinner v-if="procesos.aplicando" data-icon="inline-start" />
         {{ textoAplicar }}
       </Button>
     </div>

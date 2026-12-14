@@ -15,7 +15,7 @@
 import { computed, onMounted, ref } from "vue";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProcesosStore } from "../stores/procesos.js";
 import ComentariosProceso from "./ComentariosProceso.vue";
 import CrearProceso from "./CrearProceso.vue";
@@ -136,14 +136,16 @@ onMounted(() => {
           />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem
-            v-for="p in procesosExcel"
-            :key="p.uid"
-            :value="p.uid"
-            data-testid="procesos-select-opcion"
-          >
-            {{ p.codigo }} — {{ p.nombre }}
-          </SelectItem>
+          <SelectGroup>
+            <SelectItem
+              v-for="p in procesosExcel"
+              :key="p.uid"
+              :value="p.uid"
+              data-testid="procesos-select-opcion"
+            >
+              {{ p.codigo }} — {{ p.nombre }}
+            </SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
     </Card>
