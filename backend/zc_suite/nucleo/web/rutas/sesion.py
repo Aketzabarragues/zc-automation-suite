@@ -13,8 +13,8 @@ from typing import Any
 
 from flask import Blueprint, Response, current_app, jsonify
 
-from zc_suite.nucleo.sesion import CLAVE_SESION, CLAVE_SESION_AREAS, Sesion
-from zc_suite.nucleo.web.app import HTTPError, servicio
+from zc_suite.nucleo.sesion import CLAVE_SESION_AREAS
+from zc_suite.nucleo.web.app import servicio, sesion
 
 rutas = Blueprint("sesion", __name__, url_prefix="/api/v1")
 
@@ -27,8 +27,7 @@ def estado_sesion() -> Response:
     (``estado_hidratacion``): si entre medias el hilo de TIA perdiera el
     portal, la respuesta no mezclaria la seleccion con las areas vaciadas.
     """
-    sesion = _sesion()
-    snapshot = sesion.estado_hidratacion()
+    snapshot = sesion().estado_hidratacion()
     datos_area = snapshot.pop("datos_area")
     snapshot["tia"] = servicio().estado()
     snapshot["areas"] = {
@@ -36,18 +35,6 @@ def estado_sesion() -> Response:
         for id_area, obtener in current_app.config.get(CLAVE_SESION_AREAS, {}).items()
     }
     return jsonify(snapshot)
-
-
-def _sesion() -> Sesion:
-    """La sesion de la app.
-
-    Raises:
-        HTTPError: si la sesion no esta registrada.
-    """
-    valor = current_app.config.get(CLAVE_SESION)
-    if valor is None:
-        raise HTTPError("La sesion no esta registrada.", 500)
-    return valor
 
 
 def registrar(app: Any) -> None:

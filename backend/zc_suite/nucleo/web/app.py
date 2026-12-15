@@ -110,6 +110,18 @@ def bus() -> BusEventos:
     return valor
 
 
+def sesion() -> Sesion:
+    """La sesion de la aplicacion.
+
+    Raises:
+        HTTPError: si la dependencia no esta registrada.
+    """
+    valor = current_app.config.get(CLAVE_SESION)
+    if valor is None:
+        raise HTTPError("La sesion no esta registrada.", 500)
+    return valor
+
+
 # ── stream de eventos ──────────────────────────────────────────────────────
 
 

@@ -14,15 +14,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Blueprint, Response, current_app, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from zc_suite.errores import OperacionError
 from zc_suite.nucleo.funciones.bloques.aplicar import PROPIEDADES_CAMBIABLES, aplicar
 from zc_suite.nucleo.funciones.bloques.preparar import preparar
 from zc_suite.nucleo.funciones.plc.escanear import escanear
 from zc_suite.nucleo.funciones.plc.listar_plcs import listar_plcs
-from zc_suite.nucleo.sesion import CLAVE_SESION, Sesion
-from zc_suite.nucleo.web.app import HTTPError, lanzar
+from zc_suite.nucleo.sesion import Sesion
+from zc_suite.nucleo.web.app import HTTPError, lanzar, sesion
 from zc_suite.tia_ops.bloques import validar_nombre, validar_numero
 
 rutas = Blueprint("plc", __name__, url_prefix="/api/v1/tia")
@@ -31,7 +31,7 @@ rutas = Blueprint("plc", __name__, url_prefix="/api/v1/tia")
 @rutas.post("/plcs/listar")
 def listar() -> tuple[Response, int]:
     """Encola la lista de PLCs del proyecto abierto."""
-    return lanzar(listar_plcs, sesion=_sesion())
+    return lanzar(listar_plcs, sesion=sesion())
 
 
 @rutas.post("/plcs/seleccionar")
@@ -60,16 +60,16 @@ def seleccionar() -> tuple[Response, int]:
     if not plc:
         return jsonify({"error": "No se ha indicado el PLC."}), 400
 
-    sesion = _sesion()
-    conocido, escaneo = sesion.seleccionar_plc(plc)
+    sesion_app = sesion()
+    conocido, escaneo = sesion_app.seleccionar_plc(plc)
     if not conocido:
         return jsonify({"error": f"El PLC '{plc}' no esta en la lista de PLCs."}), 400
     if escaneo is not None:
         # Sin trabajo que encolar no puede haber 409: la seleccion se aplica.
         return jsonify({"plc": plc, "escaneo": escaneo.estado()}), 200
-    respuesta, codigo = lanzar(escanear, plc=plc, sesion=sesion)
+    respuesta, codigo = lanzar(escanear, plc=plc, sesion=sesion_app)
     if codigo == 202:
-        sesion.seleccionar(plc)
+        sesion_app.seleccionar(plc)
     return respuesta, codigo
 
 
@@ -80,18 +80,18 @@ def escanear_plc(plc: str) -> tuple[Response, int]:
     Esto es el "Actualizar" de la vista: fuerza el escaneo, aunque el de la
     sesion siga en vigor.
     """
-    sesion = _sesion()
-    desconocido = _plc_desconocido(sesion, plc)
+    sesion_app = sesion()
+    desconocido = _plc_desconocido(sesion_app, plc)
     if desconocido is not None:
         return desconocido
-    return lanzar(escanear, plc=plc, sesion=sesion)
+    return lanzar(escanear, plc=plc, sesion=sesion_app)
 
 
 @rutas.post("/plcs/<plc>/bloques/preparar")
 def preparar_bloques(plc: str) -> tuple[Response, int]:
     """Encola la lectura de las propiedades de los bloques indicados."""
-    sesion = _sesion()
-    desconocido = _plc_desconocido(sesion, plc)
+    sesion_app = sesion()
+    desconocido = _plc_desconocido(sesion_app, plc)
     if desconocido is not None:
         return desconocido
     datos = _cuerpo()
@@ -107,8 +107,8 @@ def preparar_bloques(plc: str) -> tuple[Response, int]:
 def editar_bloques(plc: str) -> tuple[Response, int]:
     """Encola la aplicacion de los cambios de los bloques: nombre, numero y
     propiedades de cabecera (Title, Comment, Author, Version)."""
-    sesion = _sesion()
-    desconocido = _plc_desconocido(sesion, plc)
+    sesion_app = sesion()
+    desconocido = _plc_desconocido(sesion_app, plc)
     if desconocido is not None:
         return desconocido
     datos = _cuerpo()
@@ -150,7 +150,7 @@ def editar_bloques(plc: str) -> tuple[Response, int]:
                 valores_invalidos.append(f"Bloque '{nombre}': {exc}")
     if valores_invalidos:
         return jsonify({"error": "; ".join(valores_invalidos)}), 400
-    return lanzar(aplicar, plc=plc, cambios=cambios, sesion=_sesion())
+    return lanzar(aplicar, plc=plc, cambios=cambios, sesion=sesion_app)
 
 
 def _cuerpo() -> dict[str, Any]:
@@ -177,18 +177,6 @@ def _plc_desconocido(sesion: Sesion, plc: str) -> tuple[Response, int] | None:
     if nombres and plc not in nombres:
         return jsonify({"error": f"El PLC '{plc}' no esta en la lista de PLCs."}), 400
     return None
-
-
-def _sesion() -> Sesion:
-    """La sesion de la app.
-
-    Raises:
-        HTTPError: si la sesion no esta registrada.
-    """
-    valor = current_app.config.get(CLAVE_SESION)
-    if valor is None:
-        raise HTTPError("La sesion no esta registrada.", 500)
-    return valor
 
 
 def registrar(app: Any) -> None:

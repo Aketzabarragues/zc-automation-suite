@@ -265,16 +265,10 @@ class Sesion:
         """Vacia lo que dependia de la conexion con TIA.
 
         Se llama al desconectar y al perder el portal: los PLCs, la
-        seleccion, los escaneos y los datos de las areas ya no son de fiar.
-        Lo que cada area guarda por su cuenta (lo que no depende de TIA)
-        no se toca.
+        seleccion, los escaneos y los datos de las areas ya no son de
+        fiar, asi que se vacian todos.
         """
-        with self._lock:
-            self._plcs = []
-            self._proyecto = None
-            self._seleccionado = ""
-            self._escaneos.clear()
-            self._datos_area.clear()
+        self.vaciar()
 
     # ── datos de las areas ───────────────────────────────────────────────
 
@@ -304,7 +298,8 @@ class Sesion:
     def vaciar(self) -> None:
         """Vacia la sesion entera.
 
-        Se llama al arrancar y al cerrar la app.
+        Se llama al arrancar, al cerrar la app y al perder la conexion
+        con TIA (``perder_tia``).
         """
         with self._lock:
             self._plcs = []
