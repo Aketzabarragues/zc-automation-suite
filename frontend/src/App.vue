@@ -60,6 +60,11 @@ onMounted(() => {
 
       <template v-if="!areas.area">
         <Bienvenida />
+        <!-- La consola tambien se ve en la bienvenida: los avisos de
+             conexion y arranque deben verse antes de entrar en un area. -->
+        <div class="shrink-0 h-36">
+          <ConsolaLogs />
+        </div>
       </template>
 
       <template v-else>

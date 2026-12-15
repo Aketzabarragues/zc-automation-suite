@@ -10,7 +10,7 @@
  */
 
 /** Escenario del demo: un trabajo de sincronizacion de tres pasos. */
-const ESCENARIO = [
+export const ESCENARIO = [
   {
     espera: 300,
     evento: {
@@ -140,6 +140,15 @@ const ESCENARIO = [
       started_at: null,
       finished_at: null,
       error: null,
+    },
+  },
+  {
+    espera: 300,
+    evento: {
+      type: "log",
+      nivel: "success",
+      mensaje: "Demo: sincronizacion completada con exito.",
+      detalle: null,
     },
   },
 ];

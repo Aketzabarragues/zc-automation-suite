@@ -128,8 +128,25 @@ export function arrancarEventos({ demo = false } = {}) {
 
   tia.fijarDemo(demo);
 
+  // Durante un corte los logs del backend se pierden: se avisa una sola vez,
+  // hasta que el stream vuelve a conectar.
+  let avisadoDeCorte = false;
+
   const cliente = crearClienteEventos({
     crearFuente: demo ? () => crearFuenteDemo() : (destino) => new EventSource(destino),
+    onEstado: ({ estado: estadoStream }) => {
+      if (estadoStream === "reconectando") {
+        if (avisadoDeCorte) return;
+        avisadoDeCorte = true;
+        logs.aplicar({
+          nivel: "warning",
+          mensaje:
+            "Stream de eventos perdido: los logs emitidos durante el corte no se recuperan.",
+        });
+      } else if (estadoStream === "conectado") {
+        avisadoDeCorte = false;
+      }
+    },
     onEvento: (evento) => {
       if (evento.type === "tia") {
         tia.aplicar(evento);

@@ -161,4 +161,54 @@ describe("cliente de eventos", () => {
     expect(avisos[0].mensaje).toContain("El backend no responde");
     expect(avisos[0].detalle).toContain("backend caido");
   });
+
+  it("el corte del stream deja un aviso de hueco de logs, sin repetirse", async () => {
+    setActivePinia(createPinia());
+    const eventSourceOriginal = global.EventSource;
+    const fuentes = [];
+    global.EventSource = class {
+      constructor() {
+        this.onopen = null;
+        this.onmessage = null;
+        this.onerror = null;
+        fuentes.push(this);
+      }
+      close() {}
+    };
+    global.fetch = vi.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({}) }),
+    );
+
+    try {
+      const cliente = arrancarEventos();
+      await flushPromises();
+      expect(fuentes).toHaveLength(1);
+
+      const avisosDeCorte = () =>
+        useLogsStore().mensajes.filter((mensaje) =>
+          mensaje.mensaje.includes("los logs emitidos durante el corte"),
+        );
+
+      // Primer corte: un aviso de que los logs del hueco se pierden.
+      fuentes[0].onerror(new Error("corte"));
+      expect(avisosDeCorte()).toHaveLength(1);
+      expect(avisosDeCorte()[0].nivel).toBe("warning");
+
+      // Reconecta y vuelve a caerse sin conectar en medio: no se repite.
+      vi.advanceTimersByTime(1000);
+      expect(fuentes).toHaveLength(2);
+      fuentes[1].onerror(new Error("corte de nuevo"));
+      expect(avisosDeCorte()).toHaveLength(1);
+
+      // Tras reconectar, un corte nuevo vuelve a avisar.
+      vi.advanceTimersByTime(2000);
+      expect(fuentes).toHaveLength(3);
+      fuentes[2].onopen();
+      fuentes[2].onerror(new Error("otro corte"));
+      expect(avisosDeCorte()).toHaveLength(2);
+      cliente.cerrar();
+    } finally {
+      global.EventSource = eventSourceOriginal;
+    }
+  });
 });

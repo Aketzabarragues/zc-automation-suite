@@ -6,16 +6,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Colores de estado del proyecto: los usa ConsolaLogs y FaceplateProgreso
-   (shadcn no trae color de exito ni de aviso). */
+/* Verde del proyecto (punto de estado en Plc e icono de paso hecho del
+   faceplate): shadcn no trae color de exito. */
 @theme {
   --color-green-500: oklch(72.3% 0.219 149.579);
-  --color-amber-500: oklch(76.9% 0.188 70.08);
 }
 
 @theme inline {
   --font-sans: 'Geist Variable', sans-serif;
   --font-heading: var(--font-sans);
+  /* Exito y aviso como TEXTO de la consola: varian por modo para pasar el
+     contraste AA (4.5:1) sobre --card en claro y en oscuro. */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -75,6 +78,9 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Oscuros para el texto de estado sobre el card blanco (AA: 5.7:1 y 5.6:1). */
+  --success: oklch(0.5 0.12 149.579);
+  --warning: oklch(0.52 0.09 70.08);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -110,6 +116,9 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  /* Claros para el texto de estado sobre el card oscuro (AA: 8.1:1 y 8.4:1). */
+  --success: oklch(0.723 0.219 149.579);
+  --warning: oklch(0.769 0.188 70.08);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);

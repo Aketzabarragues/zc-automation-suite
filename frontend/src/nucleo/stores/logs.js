@@ -8,7 +8,8 @@
 import { defineStore } from "pinia";
 
 /** Cuantas lineas se guardan antes de empezar a descartar las antiguas. */
-export const MAXIMO_MENSAJES = 500;
+// shortcut: sin virtualizar, 250 filas; subir solo con medicion
+export const MAXIMO_MENSAJES = 250;
 
 export const useLogsStore = defineStore("logs", {
   state: () => ({

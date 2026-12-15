@@ -19,6 +19,12 @@ describe("App", () => {
     expect(wrapper.find('[data-testid="sidebar"]').exists()).toBe(false);
   });
 
+  it("la consola tambien se ve en la pantalla de inicio", () => {
+    const wrapper = mount(App, { global: { plugins: [pinia] } });
+
+    expect(wrapper.find('[data-testid="consola-limpiar"]').exists()).toBe(true);
+  });
+
   it("dentro del area, muestra la barra lateral, la superior y la consola", () => {
     const areas = useAreasStore();
     areas.entrar("alimentacion");
