@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from zc_suite.errores import OperacionError
 from zc_suite.nucleo.tia import workdir as workdir_modulo
 from zc_suite.nucleo.tia.workdir import (
     Workdir,
@@ -260,6 +261,30 @@ def test_limpiar_una_carpeta_inexistente_no_falla(tmp_path: Path) -> None:
     assert wd.variables_modified.is_dir()
     assert wd.bloques_export.is_dir()
     assert wd.bloques_modified.is_dir()
+
+
+def test_una_carpeta_bloqueada_hace_fallar_la_limpieza(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Si el borrado falla, el trabajo falla: no se borra en silencio.
+
+    En Windows un fichero bloqueado (antivirus, visor abierto) deja el
+    ``rmtree`` a medias. Si se ignorase el error, los ficheros de una
+    ejecucion anterior se quedan en la carpeta y el import posterior los
+    lleva a TIA: bloques que el operario no selecciono.
+    """
+    wd = Workdir(base=tmp_path / "ctx")
+    wd.crear()
+    (wd.preview / "viejo.s7dcl").write_text("viejo", encoding="utf-8")
+
+    def _rmtree_bloqueado(carpeta: Path, *args: Any, **kwargs: Any) -> None:
+        raise OSError("El archivo esta bloqueado por otro proceso.")
+
+    monkeypatch.setattr(workdir_modulo.shutil, "rmtree", _rmtree_bloqueado)
+
+    with pytest.raises(OperacionError, match="No se pudo borrar"):
+        wd.limpiar_preview()
 
 
 def test_el_workdir_se_puede_inyectar_en_una_funcion(tmp_path: Path) -> None:

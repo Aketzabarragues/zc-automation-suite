@@ -764,11 +764,37 @@ def test_lanzar_no_se_queda_ocupado_si_el_hilo_ha_muerto(
     esperar_job: Callable[..., Any],
     hilo_muerto: type,
 ) -> None:
-    """El trabajo perdido no puede bloquear la app para siempre."""
+    """El trabajo perdido no puede bloquear la app para siempre.
+
+    El hilo muere **ejecutando** un trabajo: ese trabajo se ha perdido, y la
+    app no puede quedarse en 409 para siempre. El trabajo que se encole
+    despues se ejecuta con normalidad.
+    """
+    servicio, _ts, eventos = entorno
+    servicio._hilo = hilo_muerto()
+    # El hilo murio con un trabajo en ejecucion: el ocupado se quedo en True.
+    servicio._ocupado = True
+    servicio._job_actual = object()
+
+    job_id = servicio.lanzar(lambda job: {})
+
+    assert esperar_job(eventos, job_id)["estado"] == "ok"
+
+
+def test_el_trabajo_encolado_no_se_pierde_si_el_hilo_muere(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    hilo_muerto: type,
+) -> None:
+    """El trabajo encolado no se pierde: lo toma el hilo nuevo.
+
+    Un trabajo encolado no ha llegado a ejecutarse, asi que no se pierde por
+    que el hilo muera. Y encolar otro trabajo mientras hay uno encolado da
+    409: el trabajo encolado no se sobrescribe en silencio.
+    """
     servicio, _ts, eventos = entorno
     servicio._hilo = hilo_muerto()
 
-    servicio.lanzar(lambda job: {})
     job_id = servicio.lanzar(lambda job: {})
 
     assert esperar_job(eventos, job_id)["estado"] == "ok"
