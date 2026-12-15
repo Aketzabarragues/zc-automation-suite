@@ -131,43 +131,90 @@ Fuera de P1, pendiente en P2: `procesos/generar_prevision.py:319-321` y
 `:327-329` conservan su par `logger.warning` + `job.log` (fichero fuera de
 los lotes auditados), y `entidades/sincronizar.py:172` sigue igual.
 
-#### P2 — Consolidar convenciones y limpiar el código muerto
+#### P2 — Consolidar convenciones y limpiar el código muerto — [RESUELTO]
 
-7. Fijar la convención de niveles y prefijos entre los FBs gemelos
-   (L5-M3, L2-B3): un token del vocabulario cerrado, sin prefijos de
-   dominio, y `Job.log` con `Literal` en vez de aceptar cualquier string.
-8. Resolver la desviación entre gemelos (L5-M2, L5-M4): `entidades/sincronizar.py:172`
-   → `logger.warning`; un helper común para el aviso "XML ausente/corrupto"
-   (ya existe en entidades) usado por los tres.
-9. Separar el `detail` del paso del texto de aviso (L3-M2,
-   `preparar.py:64-65`, `:82-83`): el `detail` lleva contadores, el aviso va
-   por log.
-10. Bajar a `warning` el "Config incompatible" (L1-B10) y quitar el nombre de
-    la clase de excepción del mensaje de operario (L2-B2).
-11. Borrar código muerto (L3-B1, L4-B1, L4-B2, L5-B4): loggers declarados y
-    sin usar, `"asyncio"` en `LOGGERS_RUIDOSOS`, el `logger.info` de éxito
-    duplicado en `procesos/crear.py:226`.
-12. Higiene de texto (L1-B7, L1-B6, L2-B4, L3-B5): "cleanly" → español, el
-    mensaje multilínea de la bandeja, los dos espacios de los logs de paso, la
-    concordancia de "pudieron importar".
+Aplicado en `feature/ui-shadcn-puro`. Verificación: `pytest tests/` 1388
+pasados, `ruff check .` limpio.
 
-#### P3 — Frontend: señal y contexto
+7. **Fijar la convención de niveles y prefijos entre los FBs gemelos**
+   (L5-M3, L2-B3) **[RESUELTO]**: fuera los prefijos `[disp sync]`,
+   `[ent sync]` y `[proc sync]` de los tres FBs. `Job.log` tipada con
+   `Literal["info", "success", "warning", "error"]`; `cancelar()` usa
+   `nivel="warning"`.
+8. **Resolver la desviación entre gemelos** (L5-M2, L5-M4) **[RESUELTO]**:
+   `entidades/sincronizar.py:172` → `logger.warning`. El texto canónico del
+   aviso de XML ausente/corrupto vive ahora en
+   `sincronizacion_comun.aviso_xml_ausente` / `aviso_xml_corrupto`, y lo
+   usan dispositivos y entidades.
+9. **Separar el `detail` del paso del texto de aviso** (L3-M2)
+   **[RESUELTO]**: `preparar.py` deja el `detail` solo con los contadores;
+   los avisos salen solo por `logger.warning`.
+10. **Nivel de arranque y mensaje de operario** (L1-B10, L2-B2)
+    **[RESUELTO]**: "Config incompatible" pasa a `warning`; la rama `ZCError`
+    de `servicio._ejecutar` usa `str(exc)`, así el mensaje ya no antepone el
+    nombre de la clase.
+11. **Borrar código muerto** (L3-B1, L4-B1, L4-B2, L5-B4) **[RESUELTO]**:
+    loggers declarados sin usar en `listar_plcs.py`, `tia_ops/exportar.py` y
+    `sincronizacion_comun.py`; `"asyncio"` fuera de `LOGGERS_RUIDOSOS`; el
+    `logger.info` de éxito duplicado fuera de `procesos/crear.py`.
+12. **Higiene de texto** (L1-B7, L2-B4, L3-B5) **[RESUELTO]**: "cleanly" →
+    "de forma ordenada", los dos espacios de los logs de paso fuera, "No se
+    pudieron importar". L1-B6 (el mensaje multilínea de la bandeja) queda
+    pendiente: es cosmético y no bloquea.
 
-13. Marcar la pérdida de logs tras reconexión (L6-M1): pasar `onEstado` y
-    emitir una línea de aviso al reconectar. Sin buffer ni replay.
-14. Señalizar el nivel con texto además de color (L6-M2): token
-    `OK`/`AVISO`/`ERROR`, `aria-live="polite"` y `aria-expanded`. Los colores
-    suben a tokens con contraste AA si el tema claro los deja por debajo.
-15. Podar `desplegados` al expulsar filas (L6-B2) y ajustar la cota de 500
-    (L6-B1) con un `shortcut:` que nombre el límite.
-16. Mostrar la consola en la pantalla de bienvenida o lanzar el aviso de
-    arranque como toast (L6-B3).
+Fuera de P2, pendiente: los prefijos de los módulos de dominio
+(`entidades/sincronizacion.py`, `dispositivos/sincronizacion.py`,
+`procesos/sincronizacion.py`) se conservan; y `procesos/generar_prevision.py`
+sigue acumulando sus avisos en el payload `warnings` (lo consume el frontend
+de procesos, a diferencia de dispositivos).
+
+#### P3 — Frontend: señal y contexto — [RESUELTO]
+
+Aplicado en `feature/ui-shadcn-puro`. Verificación: `npm test` 315 pasados
+(26 ficheros, los 3 guards incluidos), `npm run build` correcto.
+
+13. **Marcar la pérdida de logs tras reconexión** (L6-M1) **[RESUELTO]**:
+    `arrancarEventos` pasa `onEstado`; al estado `"reconectando"` registra
+    una línea de aviso en la consola. Un flag local evita repetirla hasta
+    que el stream vuelve a conectar. Sin buffer ni replay.
+14. **Señalizar el nivel con texto además de color** (L6-M2)
+    **[RESUELTO]**: etiqueta `INFO`/`OK`/`AVISO`/`ERROR` junto a la hora,
+    `aria-live="polite"` en el contenedor de mensajes y `:aria-expanded` en
+    el botón de detalle. Tokens semánticos nuevos `--success` y `--warning`
+    que varían por modo: **5.68:1** y **5.61:1** en claro, **8.06:1** y
+    **8.35:1** en oscuro (medido; los `green-500`/`amber-500` anteriores se
+    quedaban en 2.3:1 y 2.1:1 en modo claro).
+15. **Podar `desplegados` y ajustar la cota** (L6-B2, L6-B1)
+    **[RESUELTO]**: un `watch` poda del `Set` los ids que el store ya
+    expulsó; `MAXIMO_MENSAJES` baja de 500 a 250 con un `shortcut:` que
+    nombra el techo. Sin virtualización.
+16. **Consola visible en la pantalla de bienvenida** (L6-B3)
+    **[RESUELTO]**: `ConsolaLogs` se monta también en la rama de
+    bienvenida. No se movió a ancho completo (fuera del `v-else`) porque el
+    `Sidebar` es `fixed inset-y-0 z-10 h-svh` y la habría tapado: hay una
+    instancia por rama, nunca dos a la vez.
+17. **El demo ejercita el nivel `success`** (L6-B4) **[RESUELTO]**: un
+    evento de log `success` en el `ESCENARIO` del demo.
+
+Tests nuevos de P2: `test_un_nivel_fuera_del_vocabulario_cae_a_info`,
+`test_el_mensaje_de_un_fallo_esperado_no_lleva_el_nombre_de_la_clave`,
+`test_la_config_incompatible_se_registra_como_warning`,
+`test_preparar_en_v18_el_aviso_del_comentario_va_al_log`,
+`test_cada_aviso_se_publica_una_sola_vez_en_el_bus` (procesos),
+`test_los_avisos_de_xml_no_se_repiten_en_el_payload`.
+
+Tests nuevos de P3: etiqueta de nivel, `aria-expanded` false→true,
+`aria-live="polite"`, poda del `Set` de desplegados, aviso de corte del
+stream (y que no se repite), consola en bienvenida, `logs.spec.js` (tope,
+expulsión, `limpiar`) y `demo.spec.js` (`success` en el escenario).
 
 ### Nota de alcance
 
 - No se ha verificado en vivo contra TIA Portal (esta máquina no tiene SDK de
   Siemens). El análisis es estático: lectura del código y de los logs
   existentes.
+- El smoke en vivo contra un proyecto de PRUEBA de TIA lo corre el
+  operario: el refactor toca el núcleo y los FB del área.
 - No se han auditado, por quedar fuera de los 6 lotes: `funciones/_pasos.py`
   (helper compartido de las previsiones),
   `funciones/procesos/generar_prevision.py` (parcialmente citado) y
@@ -257,7 +304,7 @@ Ficheros: `nucleo/app/logs.py`, `main.py`, `servidor.py`, `bandeja.py`.
 - **Propuesta:** cachear la ruta resuelta en una global de módulo que fije
   `configurar_logging`.
 
-#### L1-B3 — `"asyncio"` en `LOGGERS_RUIDOSOS` es código muerto
+#### L1-B3 — `"asyncio"` en `LOGGERS_RUIDOSOS` es código muerto **[RESUELTO]**
 `backend/zc_suite/nucleo/app/logs.py:60`
 
 - **Qué es:** el proyecto no usa asyncio (regla explícita del repo).
@@ -289,7 +336,7 @@ Ficheros: `nucleo/app/logs.py`, `main.py`, `servidor.py`, `bandeja.py`.
   renderiza multilínea en la consola SPA. El globo (`:100`) ya muestra el texto.
 - **Propuesta:** quitarlo del log o dejarlo en una línea.
 
-#### L1-B7 — Anglicismo en mensaje de usuario
+#### L1-B7 — Anglicismo en mensaje de usuario **[RESUELTO]**
 `backend/zc_suite/nucleo/app/bandeja.py:114`
 
 - **Qué es:** `"No se pudo parar todo cleanly; se continua con stop: %s"`.
@@ -317,7 +364,7 @@ Ficheros: `nucleo/app/logs.py`, `main.py`, `servidor.py`, `bandeja.py`.
 - **Propuesta:** ampliar el mensaje del warning para que nombre esa
   consecuencia.
 
-#### L1-B10 — "Config incompatible" se reporta como error en cada arranque
+#### L1-B10 — "Config incompatible" se reporta como error en cada arranque **[RESUELTO]**
 `backend/zc_suite/nucleo/app/main.py:154-156`
 
 - **Qué es:** se emite a nivel `error`.
@@ -394,7 +441,7 @@ Ficheros: `nucleo/tia/eventos.py`, `nucleo/tia/job.py`, `nucleo/tia/servicio.py`
 - **Propuesta:** aceptable para app local de un operario. Si se quiere cubrir:
   `deque` acotado de los últimos N logs en el bus, reenviado en `suscribir()`.
 
-#### L2-B2 — El mensaje de operario incluye el nombre de la clase de excepción
+#### L2-B2 — El mensaje de operario incluye el nombre de la clase de excepción **[RESUELTO]**
 `backend/zc_suite/nucleo/tia/servicio.py:554`
 
 - **Qué es:** en la rama `ZCError`, `error = texto_error(exc)`, que antepone
@@ -405,7 +452,7 @@ Ficheros: `nucleo/tia/eventos.py`, `nucleo/tia/job.py`, `nucleo/tia/servicio.py`
 - **Propuesta:** usar `str(exc)` en la rama `ZCError`; `texto_error` solo para
   lo inesperado.
 
-#### L2-B3 — Vocabulario de nivel inconsistente: `"aviso"` frente a `"warning"`
+#### L2-B3 — Vocabulario de nivel inconsistente: `"aviso"` frente a `"warning"` **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/funciones/excel/cargar.py:87`
 
 - **Qué es:** `job.log(aviso, nivel="aviso")` frente a ~20 llamadas con
@@ -418,7 +465,7 @@ Ficheros: `nucleo/tia/eventos.py`, `nucleo/tia/job.py`, `nucleo/tia/servicio.py`
 - **Propuesta:** unificar el token y validar el nivel en `Job.log` (o tiparlo
   como `Literal["info","success","warning","error"]`).
 
-#### L2-B4 — Prefijo con doble espacio en los logs de paso
+#### L2-B4 — Prefijo con doble espacio en los logs de paso **[RESUELTO]**
 `backend/zc_suite/nucleo/tia/job.py:214`, `backend/zc_suite/nucleo/tia/job.py:221`
 
 - **Qué es:** `"  Paso '%s' fallo: %s"` y `"  Paso '%s': %s"` empiezan con dos
@@ -489,7 +536,7 @@ Ficheros: `nucleo/funciones/plc/{escanear,listar_plcs}.py`,
 - **Si se ignora:** cada importación muestra al operario una ruta del disco
   que no le sirve, y repite un dato que ya tiene en el timeline del paso.
 
-#### L3-M2 — El mismo aviso se escribe en el `detail` del paso y en el log
+#### L3-M2 — El mismo aviso se escribe en el `detail` del paso y en el log **[RESUELTO]**
 `backend/zc_suite/nucleo/funciones/bloques/preparar.py:64-65` y `backend/zc_suite/nucleo/funciones/bloques/preparar.py:82-83`
 
 - **Qué es:** el `aviso` va a `paso["detail"]` y a `logger.warning`.
@@ -502,7 +549,7 @@ Ficheros: `nucleo/funciones/plc/{escanear,listar_plcs}.py`,
 
 ### Baja
 
-#### L3-B1 — Logger declarado y nunca usado (código muerto)
+#### L3-B1 — Logger declarado y nunca usado (código muerto) **[RESUELTO]**
 `backend/zc_suite/nucleo/funciones/plc/listar_plcs.py:8`, `backend/zc_suite/nucleo/funciones/plc/listar_plcs.py:15`, `backend/zc_suite/tia_ops/exportar.py:26`, `backend/zc_suite/tia_ops/exportar.py:38`
 
 - **Qué es:** `import logging` + `logger = logging.getLogger(__name__)` sin
@@ -539,7 +586,7 @@ Ficheros: `nucleo/funciones/plc/{escanear,listar_plcs}.py`,
   (`servicio.py:550-556`), un fallo inesperado queda ambiguo.
 - **Propuesta:** añadir el tipo de excepción al mensaje, una palabra.
 
-#### L3-B5 — Concordancia verbal en los mensajes de error
+#### L3-B5 — Concordancia verbal en los mensajes de error **[RESUELTO]**
 `backend/zc_suite/tia_ops/importar.py:75` y `backend/zc_suite/tia_ops/importar.py:126`
 
 - **Qué es:** "No se pudo importar los bloques" / "las tablas" en lugar de
@@ -608,7 +655,7 @@ Ficheros: `areas/alimentacion/sincronizacion_comun.py`,
 
 ### Baja
 
-#### L4-B1 — Logger de módulo muerto en `sincronizacion_comun.py`
+#### L4-B1 — Logger de módulo muerto en `sincronizacion_comun.py` **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/sincronizacion_comun.py:41`
 
 - **Qué es:** `logger = logging.getLogger(__name__)` sin uso; las funciones
@@ -677,7 +724,7 @@ Inventario: 21 `logger.*` (20 warning + 1 info) y 17 `job.log` (todos
 - **Propuesta:** borrar el `job.log` de los 15 pares; el `logger.warning`
   basta (el bridge cubre SSE).
 
-#### L5-M2 — Desviación entre gemelos: un FB loguea por un canal que no persiste
+#### L5-M2 — Desviación entre gemelos: un FB loguea por un canal que no persiste **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/funciones/entidades/sincronizar.py:171-172`
 
 - **Qué es:** los avisos de edición de ficheros offline se emiten solo con
@@ -692,7 +739,7 @@ Inventario: 21 `logger.*` (20 warning + 1 info) y 17 `job.log` (todos
 - **Si se ignora:** los avisos de edición de constantes de entidades son los
   únicos del área que no dejan rastro en el fichero de soporte.
 
-#### L5-M3 — Prefijos y formato inconsistentes entre los tres gemelos
+#### L5-M3 — Prefijos y formato inconsistentes entre los tres gemelos **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/funciones/dispositivos/sincronizar.py:665-666`, `backend/zc_suite/areas/alimentacion/funciones/entidades/sincronizar.py:596-597`, `backend/zc_suite/areas/alimentacion/funciones/procesos/sincronizar.py:854-855`
 
 - **Qué es:** tres avisos con prefijos de dominio (`[disp sync]`, `[ent sync]`,
@@ -703,7 +750,7 @@ Inventario: 21 `logger.*` (20 warning + 1 info) y 17 `job.log` (todos
 - **Propuesta:** fijar una convención única y aplicarla. **Borrar los
   prefijos** es la opción más corta: el mensaje ya dice el dominio.
 
-#### L5-M4 — El mismo aviso tiene tres tratamientos distintos
+#### L5-M4 — El mismo aviso tiene tres tratamientos distintos **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/funciones/dispositivos/sincronizar.py:506-521` vs `backend/zc_suite/areas/alimentacion/funciones/dispositivos/sincronizar.py:473-478` vs `backend/zc_suite/areas/alimentacion/funciones/entidades/sincronizar.py:310-327`
 
 - **Qué es:** el aviso "tabla/bloque no está en la exportación" está inline
@@ -727,7 +774,7 @@ Inventario: 21 `logger.*` (20 warning + 1 info) y 17 `job.log` (todos
   incurre en el par duplicado de L5-M1.
 - **Propuesta:** mantener el comportamiento; aplicar el canal único.
 
-#### L5-B2 — Desviación entre gemelos: un preview acumula avisos, el otro no
+#### L5-B2 — Desviación entre gemelos: un preview acumula avisos, el otro no **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/funciones/entidades/generar_prevision.py:135`, `:143`, `:163`, `:185`, `:199` vs `backend/zc_suite/areas/alimentacion/funciones/dispositivos/generar_prevision.py:185`
 
 - **Qué es:** `entidades/generar_prevision` acumula los avisos en `avisos` y
@@ -748,7 +795,7 @@ Inventario: 21 `logger.*` (20 warning + 1 info) y 17 `job.log` (todos
 - **Propuesta:** registrar el motivo en `logger.debug`, o dejar un
   `shortcut:` que nombre el límite y la vía de mejora.
 
-#### L5-B4 — `logger.info` de éxito que duplica el resultado del trabajo
+#### L5-B4 — `logger.info` de éxito que duplica el resultado del trabajo **[RESUELTO]**
 `backend/zc_suite/areas/alimentacion/funciones/procesos/crear.py:226-231`
 
 - **Qué es:** `"Proceso X creado en 'plc': N archivos"`.
@@ -783,7 +830,7 @@ Ficheros: `frontend/src/nucleo/eventos.js`,
 
 ### Media
 
-#### L6-M1 — Hueco de logs tras reconexión SSE, sin ninguna marca
+#### L6-M1 — Hueco de logs tras reconexión SSE, sin ninguna marca **[RESUELTO]**
 `frontend/src/nucleo/eventos.js:131-148` + `frontend/src/nucleo/stores/logs.js:32-44`
 
 - **Qué es:** `arrancarEventos` crea el cliente sin pasar `onEstado` (solo
@@ -798,7 +845,7 @@ Ficheros: `frontend/src/nucleo/eventos.js`,
   emitidos durante el corte no se recuperan."})`. Sin buffer ni capa de
   replay: no hacen falta para un operario único.
 
-#### L6-M2 — El nivel se señala solo por color, con contraste insuficiente
+#### L6-M2 — El nivel se señala solo por color, con contraste insuficiente **[RESUELTO]**
 `frontend/src/nucleo/componentes/ConsolaLogs.vue:48-53` + `frontend/src/nucleo/componentes/ConsolaLogs.vue:87-94`
 
 - **Qué es:** `claseNivel` pinta con `text-green-500` / `text-amber-500` /
@@ -814,7 +861,7 @@ Ficheros: `frontend/src/nucleo/eventos.js`,
 
 ### Baja
 
-#### L6-B1 — Render de hasta 500 filas sin virtualizar
+#### L6-B1 — Render de hasta 500 filas sin virtualizar **[RESUELTO]**
 `frontend/src/nucleo/componentes/ConsolaLogs.vue:88` + `frontend/src/nucleo/stores/logs.js:11`
 
 - **Qué es:** el `v-for` sobre `logs.invertidos` pinta hasta 500 filas (cada
@@ -826,7 +873,7 @@ Ficheros: `frontend/src/nucleo/eventos.js`,
   el límite ("sin virtualizar, 500 filas; subir solo con medición"). No
   meter virtualización ahora.
 
-#### L6-B2 — `desplegados` no se poda al expulsar filas
+#### L6-B2 — `desplegados` no se poda al expulsar filas **[RESUELTO]**
 `frontend/src/nucleo/componentes/ConsolaLogs.vue:19` + `frontend/src/nucleo/stores/logs.js:41-43`
 
 - **Qué es:** `shift()` descarta la entrada más antigua, pero los ids abiertos
@@ -835,7 +882,7 @@ Ficheros: `frontend/src/nucleo/eventos.js`,
 - **Problema:** fuga acotada: ids de detalles abiertos manualmente.
 - **Propuesta:** podar en `shift`, una línea.
 
-#### L6-B3 — La consola no se ve en la pantalla de bienvenida
+#### L6-B3 — La consola no se ve en la pantalla de bienvenida **[RESUELTO]**
 `frontend/src/App.vue:97-99` (+ `:61`, `:65`)
 
 - **Qué es:** `ConsolaLogs` solo se renderiza dentro del `v-else` de
@@ -845,7 +892,7 @@ Ficheros: `frontend/src/nucleo/eventos.js`,
 - **Propuesta:** montar la consola también fuera del `v-else`, o lanzar ese
   warning como toast en vez de solo a la consola.
 
-#### L6-B4 — El demo nunca ejercita el nivel `success`
+#### L6-B4 — El demo nunca ejercita el nivel `success` **[RESUELTO]**
 `frontend/src/nucleo/demo.js:13-145` (concretamente `:27-31`, `:76-80`, `:85-93`)
 
 - **Qué es:** los tres logs del escenario son `info` / `warning` / `error`.

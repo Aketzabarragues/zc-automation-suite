@@ -8,6 +8,12 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 - 2026-12-15 — El editor de bloques separa la selección de la edición en dos vistas secuenciales: el árbol del proyecto ocupa el ancho completo y la tabla de propiedades se abre con «Editar», se descarta con «Cancelar» o se cierra tras «Aplicar». La tabla es compacta y se filtra por texto y por tipo de bloque (ToggleGroup), para editar muchas propiedades de muchos bloques en una sola pasada; el comentario pasa de textarea a input. Commit `068787ab`.
 
+- 2026-12-15 — La consola de trazabilidad marca los huecos: cuando el stream SSE se reconecta, avisa de que los logs emitidos durante el corte no se recuperan (una sola vez, hasta que la conexión vuelve); el nivel de cada línea se señala con etiqueta textual (`INFO`/`OK`/`AVISO`/`ERROR`) y no solo con color, el contenedor de mensajes es `aria-live` y el botón de detalle declara su estado; y la consola se ve también en la pantalla de bienvenida, antes de entrar en un área.
+
+### Changed
+
+- 2026-12-15 — El sistema de logs tiene un único canal de emisión: el log del trabajo pasa por `logging`, así que la misma línea llega a la consola del operario y queda en `zc.log` (antes lo que solo salía por el trabajo nunca se persistía, y los avisos de los FBs salían duplicados en consola). El banner de arranque, la línea de escucha del servidor y la importación de bloques bajan a DEBUG, para que la consola del operario solo muestre lo accionable. El fallo de un trabajo se registra una sola vez, con traza solo cuando es inesperado, y los fallos esperados salen en una línea sin el nombre técnico de la clase. El arranque de desarrollo ya no pierde los mensajes ni las excepciones no capturadas.
+
 ### Fixed
 
 - 2026-12-15 — El Excel maestro avisa de lo que se pierde y de lo que no está (cierre de P4-B): una tabla presente pero sin filas salía vacía sin aviso; dos columnas con el mismo nombre se quedaban con la última y la otra se perdía en silencio; un `.xlsx` que no es un zip reventaba con la excepción cruda de openpyxl; una subida que no se encolaba (por ejemplo con un trabajo en curso) dejaba su carpeta temporal en disco; y un proceso sin código ni nombre solo podía derivar nombres malformados ("DB53100__PARAM"), ahora se rechaza con un mensaje que dice qué falta.
