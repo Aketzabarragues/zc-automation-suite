@@ -8,6 +8,7 @@ El almacen es **offline**: no habla con el portal de TIA.
 """
 from __future__ import annotations
 
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,11 @@ class AlmacenExcel:
         self._archivo: str | None = None
         self._cargado_en: str | None = None
         self._datos: dict[str, Any] | None = None
+        #: Flask sirve con ``threaded=True``: un worker HTTP lee ``estado()``
+        #: mientras el hilo de TIA ejecuta ``volcar``/``vaciar``. Las tres
+        #: asignaciones del estado van juntas bajo este lock para que un
+        #: lector no vea filas nuevas con archivo o fecha viejos.
+        self._lock = threading.Lock()
 
     # ── consultas ───────────────────────────────────────────────────────
 
@@ -59,18 +65,23 @@ class AlmacenExcel:
             y ``avisos``. Sin Excel cargado, los dominios salen vacios: la
             vista enseña el estado vacio, no un error.
         """
-        datos = self._datos or {}
-        return {
-            "cargado": self.cargado,
-            "archivo": self._archivo,
-            "cargado_en": self._cargado_en,
-            "plcs": list(datos.get("plcs") or []),
-            "configuracion": datos.get("configuracion") or {"columnas": [], "filas": []},
-            "dispositivos": list(datos.get("dispositivos") or []),
-            "procesos": dict(datos.get("procesos") or {}),
-            "entidades": datos.get("entidades") or {"columnas": [], "filas": []},
-            "avisos": list(datos.get("avisos") or []),
-        }
+        with self._lock:
+            datos = self._datos or {}
+            return {
+                "cargado": self._datos is not None,
+                "archivo": self._archivo,
+                "cargado_en": self._cargado_en,
+                "plcs": list(datos.get("plcs") or []),
+                "configuracion": dict(
+                    datos.get("configuracion") or {"columnas": [], "filas": []}
+                ),
+                "dispositivos": list(datos.get("dispositivos") or []),
+                "procesos": dict(datos.get("procesos") or {}),
+                "entidades": dict(
+                    datos.get("entidades") or {"columnas": [], "filas": []}
+                ),
+                "avisos": list(datos.get("avisos") or []),
+            }
 
     # ── escritura ───────────────────────────────────────────────────────
 
@@ -167,9 +178,10 @@ class AlmacenExcel:
         Cada sesion de la app empieza sin Excel: al arrancar, el area vacia
         el almacen.
         """
-        self._archivo = None
-        self._cargado_en = None
-        self._datos = None
+        with self._lock:
+            self._archivo = None
+            self._cargado_en = None
+            self._datos = None
 
     def volcar(self, ruta: Path) -> dict[str, Any]:
         """Parsea el fichero y deja el resultado en la cache.
@@ -189,9 +201,13 @@ class AlmacenExcel:
                 "El config del area no es valido: no se puede leer el Excel maestro."
             )
         datos = parser.leer_excel(ruta, self.config)
-        self._datos = datos
-        self._archivo = Path(ruta).name
-        self._cargado_en = datetime.now().isoformat(timespec="seconds")
+        cargado_en = datetime.now().isoformat(timespec="seconds")
+        # El parseo va fuera del lock (tarda); solo las asignaciones van
+        # juntas, para que ``estado()`` no vea una mezcla de generations.
+        with self._lock:
+            self._datos = datos
+            self._archivo = Path(ruta).name
+            self._cargado_en = cargado_en
         return datos
 
 
