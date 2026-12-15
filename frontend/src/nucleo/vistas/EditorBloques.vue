@@ -322,6 +322,19 @@ function valorPreparado(nombre, campo) {
 function guardarValor(nombre, campo, valor) {
   const bloque = preparados.value.find((item) => item.nombre === nombre);
   if (!bloque) return;
+  if (campo === "Number") {
+    // Un numero vacio renumeraria el bloque a 0 y uno no numerico mandaria
+    // null al backend: se rechaza antes de tocar los pendientes, para no
+    // borrar cambios validos ya guardados. El numero de bloque es un
+    // entero (mismo contrato que `validar_numero` del backend).
+    const texto = String(valor).trim();
+    if (texto === "" || !Number.isInteger(Number(texto))) {
+      error.value =
+        "El numero de bloque debe ser un entero. El valor no se ha guardado.";
+      return;
+    }
+  }
+  error.value = "";
   const original = valorOriginal(bloque, campo);
   const iguales =
     campo === "Number"

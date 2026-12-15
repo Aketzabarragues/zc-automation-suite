@@ -253,4 +253,61 @@ describe("EditorBloques", () => {
       OB1_MAIN: { Title: "T2", Comment: "C2", Author: "A2", Version: "2.0" },
     });
   });
+
+  it("un numero de bloque vacio no se guarda ni se envia", async () => {
+    const { wrapper, trabajos } = montar("V21.0");
+    await abrirTabla({ wrapper, trabajos });
+
+    const numero = wrapper.find('[data-testid="editor-numero-OB1_MAIN"]');
+    await numero.setValue("");
+    await flushPromises();
+
+    // Aviso claro y ningun cambio pendiente: sin esto el bloque se renumeraria
+    // a 0 (o se enviaria null) sin que el operario lo pidiera.
+    expect(wrapper.find('[data-testid="editor-error"]').text()).toContain(
+      "El numero de bloque debe ser un entero",
+    );
+    expect(
+      wrapper.find('[data-testid="editor-aplicar-cambios"]').attributes("disabled"),
+    ).toBeDefined();
+
+    // Un numero valido si se guarda y se envia tal cual.
+    await numero.setValue("5");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="editor-error"]').exists()).toBe(false);
+    expect(
+      wrapper.find('[data-testid="editor-aplicar-cambios"]').attributes("disabled"),
+    ).toBeUndefined();
+
+    await wrapper.find('[data-testid="editor-aplicar-cambios"]').trigger("click");
+    await flushPromises();
+    trabajos.aplicar({ type: "job", job: "j1", estado: "ok", resultado: {}, error: null });
+    await flushPromises();
+
+    const editarLlamadas = global.fetch.mock.calls.filter((llamada) =>
+      String(llamada[0]).includes("editar"),
+    );
+    expect(editarLlamadas.length).toBe(1);
+    const payload = JSON.parse(editarLlamadas[0][1].body);
+    expect(payload.cambios.OB1_MAIN.Number).toBe(5);
+  });
+
+  it("un numero de bloque que no es entero no se guarda", async () => {
+    const { wrapper } = montar("V21.0");
+    await abrirTabla({ wrapper, trabajos: useTrabajosStore() });
+
+    const numero = wrapper.find('[data-testid="editor-numero-OB1_MAIN"]');
+    // El backend exige un entero (`validar_numero`): un 1.5 lo rechaza, asi
+    // que el frontend no debe dejar pasar un valor que el backend va a
+    // rechazar con un 400.
+    await numero.setValue("1.5");
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="editor-error"]').text()).toContain(
+      "El numero de bloque debe ser un entero",
+    );
+    expect(
+      wrapper.find('[data-testid="editor-aplicar-cambios"]').attributes("disabled"),
+    ).toBeDefined();
+  });
 });
