@@ -20,6 +20,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, cast
 
+from zc_suite.errores import OperacionError
 from zc_suite.simatic.ml.rutas_xml import (
     MULTI_LINGUAL_TEXT_TAG,
     NAME_TAG,
@@ -47,14 +48,17 @@ class ModificadorConstantesUsuario:
     def __init__(self, ruta_xml: str | Path) -> None:
         self._path = Path(ruta_xml)
         if not self._path.is_file():
-            raise FileNotFoundError(
-                f"No se encontro el archivo XML: '{self._path}'"
-            )
+            raise OperacionError(f"No se encontro el archivo XML: '{self._path}'")
         # ``ET.parse`` esta tipado como ``ElementTree[Element | None]`` por
         # invariancia de generics; en la practica nunca devuelve None con
         # un archivo XML valido. Usamos Any para silenciar el warning sin
         # perder el tipado fuerte del ``_root``.
-        self._tree: Any = ET.parse(str(self._path))
+        # Un export truncado o ilegible es fallo esperado (warning sin
+        # traceback), no un error interno con traceback crudo.
+        try:
+            self._tree: Any = ET.parse(str(self._path))
+        except (OSError, ET.ParseError) as exc:
+            raise OperacionError(f"XML ilegible '{self._path.name}': {exc}") from exc
         self._root: ET.Element = cast(ET.Element, self._tree.getroot())
         self._modified: bool = False
         # La plantilla se guarda al cargar: si despues se borran todas las
