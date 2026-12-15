@@ -48,6 +48,10 @@ PROPIEDADES_OFFLINE: tuple[str, ...] = ("Title", "Comment", "Author", "Version")
 CODIGO = "utf-8-sig"
 SALTO = "\r\n"
 
+#: Caracteres que no pueden ir dentro de un valor de cabecera: partiran la
+#: linea del ``.s7dcl`` o estropearan el YAML del ``.s7res``.
+_CONTROLES = ("\r", "\n", "\x00", "\x0b", "\x0c")
+
 # Propiedad -> atributo de la cabecera.
 _CLAVES_CABECERA: dict[str, str] = {
     "Title": "S7_BlockTitle",
@@ -303,7 +307,25 @@ def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]
                 f"propiedad no soportada: {propiedad}; "
                 f"las validas son {', '.join(PROPIEDADES_OFFLINE)}"
             )
-        para_cambiar[propiedad] = str(valor)
+        if valor is None:
+            raise OperacionError(
+                f"la propiedad '{propiedad}' no puede ser None: "
+                "ponla a texto vacio si la quieres borrar."
+            )
+        texto = str(valor)
+        # Un salto de linea dentro del valor **de la cabecera** parte la
+        # linea del ``.s7dcl`` (una propiedad es una linea) y deja el
+        # fichero inservible para el import. Las MLC (``Title``,
+        # ``Comment``) van al YAML del ``.s7res``, que si tolera el salto.
+        if propiedad not in _MLC and any(
+            caracter in texto for caracter in _CONTROLES
+        ):
+            raise OperacionError(
+                f"la propiedad '{propiedad}' tiene caracteres de control "
+                "(salto de linea o similar): el valor romperia la cabecera "
+                "del .s7dcl."
+            )
+        para_cambiar[propiedad] = texto
 
     ruta_dcl, ruta_res = _par_de_bloque(carpeta, nombre)
 

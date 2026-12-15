@@ -61,6 +61,10 @@ class ModificadorConstantesUsuario:
         # constantes de la tabla, sigue habiendo una con la que clonar las
         # nuevas. Sin esto, un alta sobre una tabla vacia se pierde.
         self._plantilla: ET.Element | None = self._constante_de_plantilla()
+        # El padre de las constantes (el ``ObjectList`` de la ``PlcTagTable``)
+        # se guarda al cargar: si la tabla se queda vacia, el alta tiene que
+        # insertarse ahi y no en la raiz del documento, que TIA rechaza.
+        self._padre_constantes: ET.Element | None = self._padre_de_constantes()
 
     def guardar(self, ruta_salida: str | Path) -> None:
         """Escribe el arbol XML modificado en ``ruta_salida``.
@@ -166,6 +170,24 @@ class ModificadorConstantesUsuario:
         """Devuelve el primer PlcUserConstant del documento como plantilla."""
         tags = self._root.findall(f".//{USER_CONSTANT_TAG}")
         return tags[0] if tags else None
+
+    def _padre_de_constantes(self) -> ET.Element | None:
+        """El padre de las constantes: el ``ObjectList`` de la ``PlcTagTable``.
+
+        Es donde tienen que vivir los ``PlcUserConstant``. Si el documento no
+        tiene ninguna constante, se devuelve el ``ObjectList`` que contenga
+        el resto del contenido de la tabla (para el alta sobre una tabla
+        vacia).
+        """
+        tags = self._root.findall(f".//{USER_CONSTANT_TAG}")
+        if tags:
+            return self._padre_de(tags[0])
+        # Sin constantes: el ``ObjectList`` de la tabla. Se busca el primer
+        # ``ObjectList`` del documento que contenga algo (la tabla con sus
+        # tags), que es donde las nuevas constantes deben ir.
+        for object_list in self._root.findall(f".//{OBJECT_LIST_TAG}"):
+            return object_list
+        return None
 
     def _nombres_de_constantes_existentes(self) -> set[str]:
         """Devuelve el conjunto de ``<Name>`` ya presentes."""
@@ -577,7 +599,12 @@ class ModificadorConstantesUsuario:
         return text_el
 
     def _anadir_despues_de_la_ultima(self, new_const: ET.Element) -> None:
-        """Inserta ``new_const`` tras el ultimo PlcUserConstant hermano si existe."""
+        """Inserta ``new_const`` tras el ultimo PlcUserConstant hermano si existe.
+
+        Si la tabla se ha quedado sin constantes, se inserta en el
+        ``ObjectList`` que se guardo al cargar: en la raiz del documento TIA
+        rechazaria el XML.
+        """
         consts = self._root.findall(f".//{USER_CONSTANT_TAG}")
         last = consts[-1] if consts else None
         if last is not None and last is not new_const:
@@ -586,6 +613,11 @@ class ModificadorConstantesUsuario:
                 idx = list(parent).index(last)
                 parent.insert(idx + 1, new_const)
                 return
+        # Tabla vacia: el padre guardado es el sitio correcto. Sin el, el
+        # constante queda colgando de la raiz y TIA no lo acepta.
+        if self._padre_constantes is not None:
+            self._padre_constantes.append(new_const)
+            return
         self._root.append(new_const)
 
     def _padre_de(

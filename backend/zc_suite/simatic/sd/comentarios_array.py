@@ -67,6 +67,7 @@ from typing import Any
 
 import yaml
 
+from zc_suite.errores import OperacionError
 from zc_suite.simatic.sd.mlc import (
     ids_mlc_existentes,
     mapa_mlc,
@@ -105,6 +106,46 @@ def _patron_de_indice(
         r"(?P<decl>" + name + r"\s*:=\s*" + rhs + r";)"
     )
     return re.compile(pattern, re.MULTILINE)
+
+
+def tipo_del_array(texto_dcl: str, nombre_array: str, por_defecto: str) -> str:
+    """El tipo del array segun su declaracion en el ``.s7dcl``.
+
+    La declaracion es la fuente de verdad: ``"ED" : Array[0..N] of
+    _.UDT_ZC_DISP_ED;`` es un array de UDT, y ``"ALM" : Array[0..3] of
+    Bool;`` es Simple. Solo importa para el inicializador: ``:= ()`` es
+    SCL valido para un UDT y no lo es para un array Simple.
+
+    Los arrays que no estan declarados (los satelites) usan el tipo que
+    pasa el llamador.
+    """
+    patron = re.compile(
+        r"\"?" + re.escape(nombre_array) + r"\"?\s*:\s*Array\[[^\]]*\]\s*of\s*"
+        r"(?P<tipo>[^;]+);",
+        re.MULTILINE,
+    )
+    encontrado = patron.search(texto_dcl)
+    if encontrado is None:
+        return por_defecto
+    tipo = encontrado.group("tipo").strip()
+    return "UDT" if tipo.upper().startswith("_.") or "UDT" in tipo.upper() else "Simple"
+
+
+def array_declarado(texto_dcl: str, nombre_array: str) -> bool:
+    """``True`` si el array esta declarado en la seccion ``VAR`` del ``.s7dcl``.
+
+    Es lo que distingue un array de verdad (``"ALM" : Array[0..3] of
+    Bool;``) de un satelite que no se declara en este DB: los satelites no
+    tienen valor por defecto del que deducir el inicializador.
+
+    No se mira si el array tiene asignaciones: esas pueden ser las que
+    inyecta este mismo modulo al anadir un indice.
+    """
+    patron = re.compile(
+        r"\"?" + re.escape(nombre_array) + r"\"?\s*:\s*Array\[",
+        re.MULTILINE,
+    )
+    return patron.search(texto_dcl) is not None
 
 
 _RE_ATRIBUTO_MLC = re.compile(r"""S7_MLC\s*:=\s*"(?P<id>[^"]+)"\s*;?""")
@@ -233,6 +274,7 @@ def _procesar_indice(
             nuevo_comentario,
             nombre_array,
             ruta_dcl,
+            tipo_array,
         )
 
     # Indice existe. Procesar metadata + declaracion.
@@ -324,15 +366,35 @@ def _caso_a(
     nuevo_comentario: str,
     nombre_array: str,
     ruta_dcl: Path,
+    tipo_array: str = "UDT",
 ) -> tuple[str, set[str], list[dict[str, str]]]:
     """CASO A: indice no existe; inyectarlo antes de ``END_DATA_BLOCK``.
 
     Texto vacio: no-op. Devuelve la tupla
     ``(texto_dcl, ids_usados, textos_mlc)`` actualizados.
+
+    ``:= ()`` solo es SCL valido para STRUCT/UDT: en un array Simple
+    (Bool/Int/Real) TIA no lo compila. Si el array Simple ya existe en el
+    ``.s7dcl`` y le falta un indice, no se puede inyectar: el valor por
+    defecto depende del tipo del array.
+
+    Raises:
+        OperacionError: si el array es Simple, ya esta declarado y le falta
+            el indice pedido.
     """
     if not nuevo_comentario:
         resultado.noop.append(indice)
         return texto_dcl, ids_usados, textos_mlc
+    # La declaracion manda sobre el tipo que pasa el llamador: el array
+    # puede ser un UDT aunque el llamador lo trate como Simple.
+    tipo_real = tipo_del_array(texto_dcl, nombre_array, tipo_array)
+    if tipo_real != "UDT" and array_declarado(texto_dcl, nombre_array):
+        raise OperacionError(
+            f"El array '{nombre_array}' de tipo '{tipo_real}' ya existe en "
+            f"TIA pero no tiene el indice {indice}, y no se puede inyectar "
+            "solo: el valor por defecto depende del tipo del array. "
+            "Dimensa el array en TIA o anade la entrada a mano."
+        )
     nuevo_id = siguiente_id_mlc(ids_usados)
     ids_usados.add(nuevo_id)
     inyeccion = (
