@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -182,12 +183,37 @@ def test_los_ficheros_del_origen_usan_barra_normal(origen: Path) -> None:
     assert all("\\" not in ruta for ruta in resultado["ficheros"])
 
 
-def test_un_origen_vacio_no_tiene_ficheros(origen: Path) -> None:
+def test_un_origen_vacio_falla(origen: Path) -> None:
+    """Con origen vacio TIA no importa nada: es un fallo, no un exito."""
     vacio = origen / "vacio"
     vacio.mkdir()
     portal, _plc = _portal()
 
-    resultado = ops.importar_tablas(portal, "PLC_1", vacio)
+    with pytest.raises(OperacionError, match="esta vacio"):
+        ops.importar_tablas(portal, "PLC_1", vacio)
 
-    assert resultado["num_ficheros"] == 0
-    assert resultado["ficheros"] == []
+    with pytest.raises(OperacionError, match="esta vacio"):
+        ops.importar_bloques(portal, "PLC_1", vacio)
+
+
+def test_el_log_de_importar_cuenta_bloques_no_ficheros(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """SimaticSD exporta dos ficheros por bloque: el log cuenta bloques."""
+    carpeta = tmp_path / "bloques"
+    (carpeta / "Bloques de programa").mkdir(parents=True)
+    for stem in ("DB50500_A", "DB50500_B"):
+        (carpeta / "Bloques de programa" / f"{stem}.s7dcl").write_text(
+            "END", encoding="utf-8"
+        )
+        (carpeta / "Bloques de programa" / f"{stem}.s7res").write_text(
+            "es-ES", encoding="utf-8"
+        )
+    portal, _plc = _portal()
+
+    with caplog.at_level(logging.INFO, logger="zc_suite.tia_ops.importar"):
+        resultado = ops.importar_bloques(portal, "PLC_1", carpeta)
+
+    assert resultado["num_ficheros"] == 4
+    assert "Importados 2 bloques" in caplog.text

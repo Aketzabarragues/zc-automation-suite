@@ -120,6 +120,15 @@ def test_exportar_bloques_informa_de_los_omitidos(tmp_path: Path) -> None:
     assert resultado["omitidos"] == ["NO_EXISTE"]
 
 
+@pytest.mark.parametrize("nombres", [[], [""]])
+def test_un_filtro_vacio_es_un_fallo(tmp_path: Path, nombres: list[str]) -> None:
+    """Un filtro que no deja nada no puede ser un no-op silencioso."""
+    portal, _plc = _portal([BloqueFalso("DB2000_ED")])
+
+    with pytest.raises(OperacionError, match="lista esta vacia"):
+        ops.exportar_bloques(portal, "PLC_1", tmp_path, nombres)
+
+
 def test_exportar_bloques_usa_simatic_sd(tmp_path: Path) -> None:
     portal, plc = _portal([BloqueFalso("DB2000_ED")])
 
@@ -337,6 +346,13 @@ def test_exportar_tablas_respeta_la_lista(tmp_path: Path) -> None:
     )
 
     assert resultado["nombres"] == ["2000_Disp_ED"]
+
+
+def test_un_filtro_vacio_de_tablas_es_un_fallo(tmp_path: Path) -> None:
+    portal, _plc = _portal(tablas=[TablaFalsa("2000_Disp_ED")])
+
+    with pytest.raises(OperacionError, match="lista esta vacia"):
+        ops.exportar_tablas(portal, "PLC_1", tmp_path, [], mantener_estructura=True)
 
 
 def test_exportar_tablas_no_pasa_el_formato(tmp_path: Path) -> None:

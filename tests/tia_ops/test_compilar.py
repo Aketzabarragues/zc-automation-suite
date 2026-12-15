@@ -59,6 +59,13 @@ class ResultadoFalso:
         return mensajes + self._informacion + [self._resumen]
 
 
+class ResultadoIlegible(ResultadoFalso):
+    """Un ``ExecutionResult`` cuyo ``get_errors()`` lanza al leer."""
+
+    def get_errors(self) -> list[str]:
+        raise RuntimeError("TIA no pudo leer los errores")
+
+
 class BloqueFalso:
     def __init__(
         self,
@@ -320,7 +327,28 @@ def test_compilar_plc_trae_los_mensajes_de_tia() -> None:
 def test_leer_resultado_de_algo_que_no_es_un_execution_result() -> None:
     leido = ops.leer_resultado(None)
 
-    assert leido == {"estado": None, "errores": [], "avisos": [], "resumen": ""}
+    assert leido == {
+        "estado": None,
+        "errores": [],
+        "avisos": [],
+        "resumen": "",
+        "legible": True,
+    }
+
+
+def test_leer_resultado_avisa_si_tia_lanza_al_leer() -> None:
+    """Una lectura fallida no es un resultado sin errores."""
+    leido = ops.leer_resultado(ResultadoIlegible())
+
+    assert leido["legible"] is False
+
+
+def test_compilar_plc_falla_si_no_pudo_leer_el_resultado() -> None:
+    """Si TIA lanza al leer el resultado, no se afirma 'sin errores'."""
+    portal, _plc = _portal(devuelve=ResultadoIlegible())
+
+    with pytest.raises(OperacionError, match="no se puede confirmar"):
+        ops.compilar_plc(portal, "PLC_1")
 
 
 def test_las_excepciones_no_se_cuentan_dos_veces() -> None:

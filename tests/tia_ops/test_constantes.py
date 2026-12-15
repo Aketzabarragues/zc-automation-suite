@@ -59,6 +59,22 @@ class TablaFalsa:
         return self.constantes
 
 
+class TablaSinConstantes(TablaFalsa):
+    """Una tabla cuyo SDK devuelve ``None`` en vez de la lista."""
+
+    def get_user_constants(self) -> None:
+        return None
+
+
+class ConstanteIlegible(ConstanteFalsa):
+    """Una constante cuyo ``Name`` el SDK no puede decodificar."""
+
+    def get_property(self, name: str) -> Any:
+        if name == "Name":
+            raise UnicodeDecodeError("utf-8", b"\x80", 0, 1, "invalido")
+        return super().get_property(name)
+
+
 class PlcFalso:
     def __init__(self, tablas: list[TablaFalsa] | None = None) -> None:
         self.tablas = tablas or []
@@ -121,6 +137,31 @@ def test_leer_constantes_falla_si_la_tabla_no_existe() -> None:
 
     with pytest.raises(OperacionError, match="no encontrada en el PLC"):
         ops.leer_constantes(portal, "PLC_1", "NO_EXISTE")
+
+
+def test_leer_constantes_tolera_un_get_user_constants_none() -> None:
+    """El SDK puede devolver None: la tabla sale vacia, no revienta."""
+    portal = PortalFalso(PlcFalso([TablaSinConstantes()]))
+
+    assert ops.leer_constantes(portal, "PLC_1", "0_Config_Dispositivos") == []
+
+
+def test_leer_constantes_salta_un_nombre_ilegible() -> None:
+    """Una constante con el Name indescodificable no tumba la lectura."""
+    portal, _tabla = _portal(
+        [ConstanteIlegible("ILEGIBLE", "1"), ConstanteFalsa("N_MAX_DISP_ED", "5")]
+    )
+
+    resultado = ops.leer_constantes(portal, "PLC_1", "0_Config_Dispositivos")
+
+    assert resultado == [{"nombre": "N_MAX_DISP_ED", "valor": "5"}]
+
+
+def test_cambiar_valor_trata_un_nombre_ilegible_como_no_encontrado() -> None:
+    portal, _tabla = _portal([ConstanteIlegible("ILEGIBLE", "1")])
+
+    with pytest.raises(OperacionError, match="no encontrada"):
+        ops.cambiar_valor(portal, "PLC_1", "0_Config_Dispositivos", "ILEGIBLE", 9)
 
 
 # ── cambiar el valor ───────────────────────────────────────────────────────

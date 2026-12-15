@@ -119,8 +119,11 @@ def buscar_bloque(plc: Any, nombre: str) -> Any:
         El bloque nativo. Objeto .NET: uso interno de ``tia_ops``.
 
     Raises:
-        OperacionError: si no hay ningun bloque con ese nombre.
+        OperacionError: si el nombre esta vacio o no hay ningun bloque con
+            ese nombre.
     """
+    if not nombre:
+        raise OperacionError("Se requiere el nombre del bloque.")
     for bloque in bloques_del_plc(plc):
         if nombre_bloque(bloque) == nombre:
             return bloque

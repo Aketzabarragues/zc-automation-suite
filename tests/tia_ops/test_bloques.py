@@ -571,7 +571,7 @@ def test_cambiar_propiedad_detecta_el_fallo_silencioso() -> None:
 
 @pytest.mark.parametrize(
     "valor",
-    [None, "", "  ", "abc", "12.5", True, False, 12.5, [], {}],
+    [None, "", "  ", "abc", "12.5", True, False, 12.5, [], {}, -5, "-3"],
 )
 def test_cambiar_propiedad_rechaza_un_numero_invalido_sin_tocar_el_sdk(
     valor: Any,
@@ -580,7 +580,8 @@ def test_cambiar_propiedad_rechaza_un_numero_invalido_sin_tocar_el_sdk(
 
     ``str(None)`` es ``"None"`` y la verificacion de ``cambiar_propiedad``
     lo daria por aplicado (``"None" == "None"`` pasa): TIA se quedaria con
-    el texto ``"None"`` como numero de bloque y el trabajo en ok.
+    el texto ``"None"`` como numero de bloque y el trabajo en ok. Los
+    negativos tambien se rechazan: el mensaje anuncia ``(0, 1, 2, ...)``.
     """
     bloque = BloqueFalso("DB10", propiedades={"Number": "10"})
     portal, _plc = _portal([bloque])

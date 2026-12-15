@@ -201,29 +201,33 @@ def escanear_tipos_de_usuario(portal: Any, plc: str) -> list[dict[str, Any]]:
 def validar_numero(valor: Any) -> int:
     """El numero de un bloque como entero, o un fallo claro.
 
-    Contrato: el numero de un bloque es un entero. ``None``, ``bool`` y las
-    cadenas que no son un entero se rechazan. ``str(None)`` es ``"None"`` y
-    TIA se quedaria con ese texto como numero de bloque; ademas la
-    verificacion de ``cambiar_propiedad`` lo daria por aplicado
-    (``"None" == "None"`` pasa). Por eso la regla vive aqui, en la ultima
-    frontera antes de ``set_property``: ningun llamador puede escribir un
-    numero invalido.
+    Contrato: el numero de un bloque es un entero no negativo. ``None``,
+    ``bool``, las cadenas que no son un entero y los negativos se rechazan.
+    ``str(None)`` es ``"None"`` y TIA se quedaria con ese texto como numero
+    de bloque; ademas la verificacion de ``cambiar_propiedad`` lo daria por
+    aplicado (``"None" == "None"`` pasa). Por eso la regla vive aqui, en la
+    ultima frontera antes de ``set_property``: ningun llamador puede
+    escribir un numero invalido.
 
     ``bool`` se rechaza pese a que ``isinstance(True, int)``: un booleano no
     es un numero de bloque. Las cadenas numericas se aceptan y se
     normalizan a entero (``"123"`` -> ``123``), porque ``set_property``
-    convierte el valor a cadena de todas formas.
+    convierte el valor a cadena de todas formas. Los negativos se rechazan:
+    el mensaje anuncia ``"Debe ser un numero entero (0, 1, 2, ...)"``.
 
     Raises:
         OperacionError: si el valor no es un numero de bloque valido.
     """
-    if isinstance(valor, int) and not isinstance(valor, bool):
+    if isinstance(valor, int) and not isinstance(valor, bool) and valor >= 0:
         return valor
     if isinstance(valor, str):
         try:
-            return int(valor.strip())
+            numero = int(valor.strip())
         except ValueError:
             pass
+        else:
+            if numero >= 0:
+                return numero
     raise OperacionError(
         f"El numero de bloque no es valido: se recibio {valor!r}. "
         "Debe ser un numero entero (0, 1, 2, ...)."

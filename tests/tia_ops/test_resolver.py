@@ -118,3 +118,12 @@ def test_buscar_tabla_tags_tolera_un_nombre_ilegible() -> None:
     plc = PlcFalso("PLC_1", [ilegible, buena])
 
     assert resolver.buscar_tabla_tags(plc, "2000_Disp_ED") is buena
+
+
+# ── bloques ────────────────────────────────────────────────────────────────
+
+
+def test_buscar_bloque_falla_sin_nombre() -> None:
+    """Como sus hermanos ``buscar_plc`` y ``buscar_tabla_tags``."""
+    with pytest.raises(OperacionError, match="Se requiere el nombre del bloque"):
+        resolver.buscar_bloque(PlcFalso("PLC_1"), "")

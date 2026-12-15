@@ -20,6 +20,8 @@ Lo que devuelve compilar (comprobado contra TIA, no en el manual):
 Como se decide si hay errores:
 
 - Si el resultado trae ``get_errors()``, hay errores si devuelve alguno.
+- Si TIA lanza al leer el resultado, la compilacion del PLC falla: sin
+  lectura no se puede afirmar que este limpia.
 - En un bloque, ademas, si sigue sin ser consistente tras compilar
   (``is_consistent()``, documentado). Es el respaldo si el SDK cambia.
 - Si TIA devolviera un booleano (versiones antiguas del SDK), en el PLC se
@@ -44,7 +46,7 @@ import logging
 from typing import Any
 
 from zc_suite.errores import OperacionError
-from zc_suite.tia_ops._resolver import buscar_plc, nombre_bloque
+from zc_suite.tia_ops._resolver import bloques_del_plc, buscar_plc, nombre_bloque
 
 logger = logging.getLogger(__name__)
 
@@ -59,20 +61,25 @@ def leer_resultado(resultado: Any) -> dict[str, Any]:
         resultado: lo que devuelve ``compile()`` o ``compile_software()``.
 
     Returns:
-        ``{"estado", "errores", "avisos", "resumen"}``. ``estado`` es el
-        ``get_result_state()`` (``None`` si no lo hay). ``errores`` y
-        ``avisos`` son los mensajes de TIA sin la linea de resumen;
-        ``resumen`` es esa linea (o ``""``). Si ``resultado`` no es un
-        ``ExecutionResult``, ``estado`` es ``None`` y las listas van vacias.
+        ``{"estado", "errores", "avisos", "resumen", "legible"}``.
+        ``estado`` es el ``get_result_state()`` (``None`` si no lo hay).
+        ``errores`` y ``avisos`` son los mensajes de TIA sin la linea de
+        resumen; ``resumen`` es esa linea (o ``""``). Si ``resultado`` no es
+        un ``ExecutionResult``, ``estado`` es ``None`` y las listas van
+        vacias. ``legible`` es ``False`` si TIA lanzo al leer el resultado:
+        entonces una ``errores`` vacia **no** significa "sin errores".
     """
+    legible = True
 
     def _lista(nombre: str) -> list[str]:
+        nonlocal legible
         metodo = getattr(resultado, nombre, None)
         if not callable(metodo):
             return []
         try:
             return [str(m) for m in (metodo() or [])]
         except Exception:
+            legible = False
             logger.debug("No se pudo leer %s() del resultado de compilar", nombre)
             return []
 
@@ -82,6 +89,7 @@ def leer_resultado(resultado: Any) -> dict[str, Any]:
         try:
             estado = int(metodo_estado())
         except Exception:
+            legible = False
             estado = None
 
     todos = _lista("get_all_messages")
@@ -91,6 +99,7 @@ def leer_resultado(resultado: Any) -> dict[str, Any]:
         "errores": [m for m in _lista("get_errors") if not m.startswith(_RESUMEN)],
         "avisos": [m for m in _lista("get_warnings") if not m.startswith(_RESUMEN)],
         "resumen": resumen,
+        "legible": legible,
     }
 
 
@@ -111,7 +120,9 @@ def compilar_plc(portal: Any, plc: str) -> dict[str, Any]:
         ``errores`` y ``avisos`` son los mensajes de TIA.
 
     Raises:
-        OperacionError: si el PLC no existe o TIA rechaza la compilacion.
+        OperacionError: si el PLC no existe, TIA rechaza la compilacion, o
+            TIA lanza al leer el resultado: sin lectura no se puede afirmar
+            que la compilacion este limpia.
     """
     objetivo = buscar_plc(portal, plc)
     try:
@@ -123,6 +134,12 @@ def compilar_plc(portal: Any, plc: str) -> dict[str, Any]:
         ) from exc
     if _es_execution_result(resultado):
         leido = leer_resultado(resultado)
+        if not leido["legible"]:
+            raise OperacionError(
+                f"Se compilo el software del PLC '{plc}' pero TIA lanzo al "
+                "leer el resultado de compilar: no se puede confirmar si "
+                "compilo sin errores."
+            )
         tiene_errores = bool(leido["errores"]) or bool(leido["estado"])
     else:
         # SDK antiguo: booleano, True si hay errores (manual §2.2.11).
@@ -170,7 +187,7 @@ def compilar_bloques(portal: Any, plc: str, nombres: list[str]) -> dict[str, Any
     # Index de bloques por nombre para buscar en O(1). El primero que
     # aparece gana.
     por_nombre: dict[str, Any] = {}
-    for bloque in objetivo.get_program_blocks():
+    for bloque in bloques_del_plc(objetivo):
         nombre = nombre_bloque(bloque)
         if nombre is not None:
             por_nombre.setdefault(nombre, bloque)

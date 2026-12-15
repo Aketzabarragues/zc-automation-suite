@@ -14,6 +14,8 @@ Peculiaridades conservadas:
 - La constante se localiza recorriendo las constantes de usuario de la
   tabla y comparando su propiedad ``Name``.
 - Una constante que no existe es un fallo, no un silencio.
+- Una constante con un nombre indescodificable se salta al leer y cuenta
+  como no encontrada al buscar (es real en este SDK).
 
 Las escrituras (``cambiar_valor`` y ``renombrar``) se llaman **dentro de
 una transaccion**: ``with transaccion(job, "Cambiar valor")``. TIA no aplica
@@ -30,6 +32,9 @@ from zc_suite.tia_ops._resolver import buscar_plc, buscar_tabla_tags
 def leer_constantes(portal: Any, plc: str, tabla: str) -> list[dict[str, Any]]:
     """Las constantes de usuario de una tabla de tags.
 
+    Se salta las constantes cuyo ``Name`` no se puede decodificar: una
+    constante ilegible no es un error, simplemente no se puede nombrar.
+
     Args:
         portal: el portal de TIA.
         plc: nombre del PLC.
@@ -43,13 +48,18 @@ def leer_constantes(portal: Any, plc: str, tabla: str) -> list[dict[str, Any]]:
         OperacionError: si el PLC o la tabla no existen.
     """
     constantes = _constantes_de(portal, plc, tabla)
-    return [
-        {
-            "nombre": str(constante.get_property(name="Name")),
-            "valor": _texto(constante.get_property(name="Value")),
-        }
-        for constante in constantes
-    ]
+    leidas: list[dict[str, Any]] = []
+    for constante in constantes:
+        nombre = _nombre_constante(constante)
+        if nombre is None:
+            continue
+        leidas.append(
+            {
+                "nombre": nombre,
+                "valor": _texto(constante.get_property(name="Value")),
+            }
+        )
+    return leidas
 
 
 def cambiar_valor(
@@ -146,7 +156,20 @@ def renombrar(
 def _constantes_de(portal: Any, plc: str, tabla: str) -> list[Any]:
     """Las constantes de usuario de la tabla de tags del PLC."""
     objetivo = buscar_plc(portal, plc)
-    return list(buscar_tabla_tags(objetivo, tabla).get_user_constants())
+    return list(buscar_tabla_tags(objetivo, tabla).get_user_constants() or [])
+
+
+def _nombre_constante(constante: Any) -> str | None:
+    """Nombre de la constante, tolerando UnicodeDecodeError.
+
+    Un nombre indescodificable no es un error: la constante simplemente no
+    encaja en ninguna busqueda por nombre (mismo patron que
+    ``_resolver.nombre_plc``, porque es real en este SDK).
+    """
+    try:
+        return str(constante.get_property(name="Name"))
+    except UnicodeDecodeError:
+        return None
 
 
 def _buscar_constante(portal: Any, plc: str, tabla: str, nombre: str) -> Any:
@@ -156,7 +179,7 @@ def _buscar_constante(portal: Any, plc: str, tabla: str, nombre: str) -> Any:
         OperacionError: si no existe ninguna constante con ese nombre.
     """
     for constante in _constantes_de(portal, plc, tabla):
-        if constante.get_property(name="Name") == nombre:
+        if _nombre_constante(constante) == nombre:
             return constante
     raise OperacionError(f"Constante '{nombre}' no encontrada en la tabla '{tabla}'.")
 

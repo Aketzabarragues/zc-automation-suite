@@ -28,7 +28,12 @@ from pathlib import Path
 from typing import Any
 
 from zc_suite.errores import OperacionError
-from zc_suite.tia_ops._resolver import buscar_plc, nombre_bloque, nombre_tabla
+from zc_suite.tia_ops._resolver import (
+    bloques_del_plc,
+    buscar_plc,
+    nombre_bloque,
+    nombre_tabla,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +100,8 @@ def exportar_bloques(
         plc: nombre del PLC.
         destino: carpeta destino. Se crea si no existe.
         nombres: whitelist de nombres de bloque. ``None`` = todos. Match
-            exacto y sensible a mayusculas.
+            exacto y sensible a mayusculas. Una lista vacia es un fallo, no
+            un no-op.
         mantener_estructura: ``True`` preserva la jerarquia de TIA; ``False``
             exporta plano.
         version_tia: version de TIA Portal conectada, para el mensaje de
@@ -106,14 +112,15 @@ def exportar_bloques(
         son los del whitelist que no se han encontrado en el PLC.
 
     Raises:
-        OperacionError: si el PLC no existe o el bloque no se puede exportar.
+        OperacionError: si el PLC no existe, la lista de nombres esta vacia
+            o el bloque no se puede exportar.
     """
     objetivo = buscar_plc(portal, plc)
     carpeta = _preparar_destino(destino)
     pedidos = _filtro(nombres)
 
     exportados: list[str] = []
-    for bloque in objetivo.get_program_blocks():
+    for bloque in bloques_del_plc(objetivo):
         nombre = nombre_bloque(bloque)
         if not nombre:
             continue
@@ -158,7 +165,8 @@ def exportar_tablas(
         plc: nombre del PLC.
         destino: carpeta destino. Se crea si no existe.
         nombres: whitelist de nombres de tabla. ``None`` = todas. Match
-            exacto y sensible a mayusculas.
+            exacto y sensible a mayusculas. Una lista vacia es un fallo, no
+            un no-op.
         mantener_estructura: **obligatorio**. ``True`` preserva la jerarquia
             de TIA; ``False`` exporta plano, y entonces TIA creara la tabla
             de nuevo al reimportar en vez de actualizarla.
@@ -167,7 +175,7 @@ def exportar_tablas(
         ``{"exportado_a", "cantidad", "nombres", "omitidos"}``.
 
     Raises:
-        OperacionError: si el PLC no existe.
+        OperacionError: si el PLC no existe o la lista de nombres esta vacia.
     """
     objetivo = buscar_plc(portal, plc)
     carpeta = _preparar_destino(destino)
@@ -225,10 +233,24 @@ def _preparar_destino(destino: str | Path) -> Path:
 
 
 def _filtro(nombres: list[str] | None) -> set[str] | None:
-    """Whitelist de nombres. ``None`` significa todos."""
+    """Whitelist de nombres. ``None`` significa todos.
+
+    Una lista vacia (o sin nombres utiles) es un no-op silencioso: no se
+    exporta nada y el resultado no dice por que. Falla como
+    ``compilar_bloques`` con la lista vacia.
+
+    Raises:
+        OperacionError: si la lista viene vacia o solo con nombres vacios.
+    """
     if nombres is None:
         return None
-    return {str(nombre).strip() for nombre in nombres if nombre}
+    pedidos = {texto for nombre in nombres if (texto := str(nombre).strip())}
+    if not pedidos:
+        raise OperacionError(
+            "Se requiere la lista de nombres a exportar: la lista esta "
+            "vacia. Usa None para exportar todos."
+        )
+    return pedidos
 
 
 def _formatos_admitidos(objeto: Any) -> str:

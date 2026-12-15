@@ -50,8 +50,8 @@ def importar_bloques(
         ``ficheros`` son las rutas relativas de lo que habia en el origen.
 
     Raises:
-        OperacionError: si el PLC no existe, la carpeta no existe o TIA
-            rechaza la importacion.
+        OperacionError: si el PLC no existe, la carpeta no existe o esta
+            vacia, o TIA rechaza la importacion.
     """
     objetivo = buscar_plc(portal, plc)
     carpeta = _preparar_origen(origen)
@@ -75,7 +75,10 @@ def importar_bloques(
             f"No se pudo importar los bloques desde '{carpeta}': "
             f"{type(exc).__name__}: {exc}"
         ) from exc
-    logger.info("Importados %d bloques desde '%s'.", len(rutas), carpeta)
+    # SimaticSD exporta dos ficheros por bloque (``.s7dcl`` + ``.s7res``):
+    # los bloques son los ``.s7dcl``, no los ficheros.
+    bloques = sum(1 for ruta in rutas if ruta.endswith(".s7dcl"))
+    logger.info("Importados %d bloques desde '%s'.", bloques, carpeta)
     return {
         "importado_de": str(carpeta),
         "carpeta_destino": carpeta_destino,
@@ -104,8 +107,8 @@ def importar_tablas(
         ``ficheros`` son las rutas relativas de lo que habia en el origen.
 
     Raises:
-        OperacionError: si el PLC no existe, la carpeta no existe o TIA
-            rechaza la importacion.
+        OperacionError: si el PLC no existe, la carpeta no existe o esta
+            vacia, o TIA rechaza la importacion.
     """
     objetivo = buscar_plc(portal, plc)
     carpeta = _preparar_origen(origen)
@@ -135,7 +138,9 @@ def _preparar_origen(origen: str | Path) -> Path:
     """Valida la carpeta de origen.
 
     Raises:
-        OperacionError: si la carpeta no existe.
+        OperacionError: si la carpeta no existe o no tiene ficheros: con el
+            origen vacio TIA se invocaria con un ``import_root_directory``
+            vacio y el resultado se reportaria como exito sin importar nada.
     """
     if not origen:
         raise OperacionError("Se requiere la carpeta de origen.")
@@ -143,6 +148,10 @@ def _preparar_origen(origen: str | Path) -> Path:
     if not carpeta.is_dir():
         raise OperacionError(
             f"El directorio de importacion no existe o no es accesible: '{carpeta}'."
+        )
+    if not any(fichero.is_file() for fichero in carpeta.rglob("*")):
+        raise OperacionError(
+            f"El directorio de importacion esta vacio: '{carpeta}'."
         )
     return carpeta
 
