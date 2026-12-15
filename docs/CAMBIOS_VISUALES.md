@@ -10,9 +10,12 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 - El tema neutro del CLI sustituye al tema "Industrial Claro": los tokens
   legacy (`bg-surface*`, `text-ink*`, `border-line*`, `bg-shell*`,
   `text-on-shell*`, `text-accent`, `bg-accent`) han salido de
-  `frontend/src/style.css` (queda solo `--color-green-500` y
-  `--color-amber-500`, tokens del proyecto que usa `ConsolaLogs` y
-  `FaceplateProgreso`) y las vistas usan los tokens de shadcn.
+  `frontend/src/style.css` (queda solo `--color-green-500`, token del
+  proyecto que usa el punto de estado del PLC y el icono de paso hecho del
+  faceplate) y las vistas usan los tokens de shadcn. Los niveles `success`
+  y `warning` de la vista de registros usan tokens semánticos propios
+  (`--success` / `--warning`), que varían por modo para pasar el contraste
+  AA sobre el card.
 - Botones, inputs y tablas usan los tamanos y radios de los primitivos:
   nada de alturas forzadas ni de `font-*` sobre controles.
 - El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
@@ -247,11 +250,23 @@ reportar (`progreso.active` o `progreso.error`) y solo con un area activa, y
 se cierra cuando el trabajo termina (evento `job`), cuando el progreso deja
 de estar activo o cuando el operario lo cierra a mano.
 
-### `frontend/src/nucleo/componentes/ConsolaLogs.vue`
+### `frontend/src/nucleo/vistas/Logs.vue`
 
-- L44 `text-green-500` / `text-amber-500` y L49 `text-green-500`, L50
-  `text-amber-500`: niveles `success` y `warning` de la consola (tokens del
-  proyecto en `style.css`, ditto).
+- Sustituye a la consola fija del pie (`ConsolaLogs.vue`, borrada). Los
+  registros se ven en una vista a página completa, dentro del `main` del
+  área, que hereda su scroll vertical: no hay alturas fijas ni scroll
+  interno. Se abre con el botón de icono de la esquina derecha del
+  `ShellTopbar`, que lleva un punto rojo cuando hay avisos o errores sin
+  leer.
+- `text-success` / `text-warning` / `text-destructive`: niveles `success`,
+  `warning` y `error` de la línea (tokens semánticos de `style.css`, que
+  varían por modo para pasar el contraste AA). El nivel se señala además
+  con una etiqueta textual (`INFO`, `OK`, `AVISO`, `ERROR`), para no
+  depender solo del color.
+- El filtro por nivel es un `ToggleGroup` sobre la lista, fuera de la
+  cabecera de la tarjeta: en el `CardAction` cabría, pero con cinco opciones
+  aprieta el título a 1024px. La cabecera de la tarjeta lleva solo el
+  contador de visibles/totales y el botón de limpiar.
 - El boton de "ver detalle" conserva `h-auto px-0` sobre el `Button` de
   variante `link`: sin ellos, el boton mide 28px (el `h-6` de `size="xs"` no
   es el alto que le da el contenido) y sobresale 5px por encima y por debajo

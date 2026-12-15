@@ -182,8 +182,8 @@ futura).
   `frontend/src/areas/alimentacion/vistas/CrearProceso.vue`.
 - "Subiendo el Excel..." y "Sin filas.":
   `frontend/src/areas/alimentacion/vistas/DefinicionProgramacion.vue`.
-- "ver traceback" / "ocultar traceback":
-  `frontend/src/nucleo/componentes/ConsolaLogs.vue`.
+- "ver detalle" / "ocultar detalle":
+  `frontend/src/nucleo/vistas/Logs.vue`.
 
 ## Como se revisa una entrega
 

@@ -12,7 +12,13 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Changed
 
+- 2026-12-15 — La consola de trazabilidad deja de ser una franja fija en el pie de todas las vistas y pasa a ser una vista a página completa: la franja ocupaba 9rem en pantalla y tapaba el contenido, included la pantalla de bienvenida. Los registros se ven ahora en «Registros de actividad», dentro de la vista del área, con su propio scroll, y se abren desde un botón de icono en la barra superior que lleva un punto rojo cuando hay avisos o errores sin leer. La vista añade filtro por nivel, contador de visibles y botón de limpiar.
+
 - 2026-12-15 — El sistema de logs tiene un único canal de emisión: el log del trabajo pasa por `logging`, así que la misma línea llega a la consola del operario y queda en `zc.log` (antes lo que solo salía por el trabajo nunca se persistía, y los avisos de los FBs salían duplicados en consola). El banner de arranque, la línea de escucha del servidor y la importación de bloques bajan a DEBUG, para que la consola del operario solo muestre lo accionable. El fallo de un trabajo se registra una sola vez, con traza solo cuando es inesperado, y los fallos esperados salen en una línea sin el nombre técnico de la clase. El arranque de desarrollo ya no pierde los mensajes ni las excepciones no capturadas.
+
+### Removed
+
+- 2026-12-15 — La consola de trazabilidad fija (`ConsolaLogs.vue`) y sus dos instancias en el pie del shell: la sustituye la vista de registros a página completa.
 
 ### Fixed
 
