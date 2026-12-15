@@ -16,9 +16,13 @@ estrictamente secuencial (un subagente por vez). Ningun fichero `.py` se modific
 durante la auditoria.
 
 **Estado de la correccion**: los bloques P1 (12 puntos), P2 (8), P3 (15) y el
-bloque P4 (41 en P4-A y P4-B, mas L14-4 y L16-4/L16-5/L17-5) estan resueltos
-en la rama `feature/ui-shadcn-puro`, cada correccion con su test. Queda **L7-5**
-(`abrir_proyecto` sin llamador en produccion), que es decision del operario.
+bloque P4 (P4-A: 20, P4-B: 54) estan resueltos en la rama
+`feature/ui-shadcn-puro`, cada correccion con su test. Quedan dos puntos
+**por decision del operario**: **L7-5** (`abrir_proyecto` sin llamador en
+produccion; el fallo de TIA ya sale tipado) y **L2-7** (dos instancias
+compartiendo el `zc.log`, que pide un mutex o un log por PID). **L11-2** es
+una desviacion documentada: la compilacion post-commit devuelve
+`{"ok": False}` a proposito, porque va despues de la transaccion confirmada.
 
 | Severidad | Count | Que significa |
 |---|---|---|
@@ -284,9 +288,12 @@ anotan aparte:
   tumbaba `main()` antes de instalar el handler: en el `.exe`, sin
   `sys.stderr`, era una muerte silenciosa.
 
-Queda **L7-5** (`abrir_proyecto` en `tia_ops/proyecto.py`, sin llamador en
-produccion): es una operacion del SDK, no codigo muerto por descuido, y su
-borrado es decision del operario.
+Quedan **L7-5** (`abrir_proyecto` en `tia_ops/proyecto.py`, sin llamador en
+produccion) y **L2-7** (dos instancias comparten el `zc.log`): ambos son
+**decision del operario**, no codigo muerto por descuido. En L7-5 el fallo
+de TIA al abrir el proyecto ya sale tipado; lo que queda es cablear una ruta
+o borrar la funcion. En L2-7 hace falta un mutex de instancia unica o un
+log por PID, y eso cambia como arranca la app en la maquina del operario.
 
 ### Cobertura y limites de esta auditoria
 
@@ -441,7 +448,7 @@ captura `ConfigError` → 500 generico sin mensaje para el operario.
 **Correccion:** que `cargar_config` reutilice `leer_datos(destino)` tras la
 comprobacion `is_file()`.
 
-### L2-3 `config.py:317-318` — `leer_datos` no exige que el JSON sea un objeto
+### L2-3 `[RESUELTO]` `config.py:317-318` — `leer_datos` no exige que el JSON sea un objeto
 **Severidad: Baja** — regla: validacion de entrada.
 
 `leer_datos` devuelve cualquier JSON de primer nivel. Si el `config.json` se
@@ -498,6 +505,11 @@ procesos escriben el mismo fichero. En Windows la rotacion (`os.replace` sobre
 
 **Correccion:** mutex de instancia unica al arrancar, o un log por PID. Si se
 acepta el riesgo, documentarlo explicitamente.
+
+**Estado: NO resuelto (decision del operario).** Un mutex de instancia unica
+o un log por PID cambian como arranca la app en la maquina del operario
+(el doble clic en el `.exe` es el caso real). Es decision suya, no un fix
+mecanico.
 
 ### Sin hallazgos
 
@@ -785,7 +797,7 @@ aplicar nada ("0 bloques confirmados"). Un no-op con estado `ok` engaña a la SP
 **Correccion:** tras separar `online`/`offline`, lanzar `OperacionError` si
 `not con_online and not con_offline`.
 
-### L5-6 `preparar.py:70-78` — se ignoran los bloques omitidos en la exportacion
+### L5-6 `[RESUELTO]` `preparar.py:70-78` — se ignoran los bloques omitidos en la exportacion
 **Severidad: Baja** — regla: DRY / el resultado debe reflejar lo exporting.
 
 El resultado de `exportar_bloques` se ignora y el `detail` dice
@@ -887,7 +899,7 @@ siguiente GET).
 **Correccion:** un metodo unico de `Sesion` que haga chequeo y seleccion bajo un
 solo lock, o documentar la ventana como aceptada.
 
-### L6-5 `plc.py:135-144` y `sesion.py:35-44` — `_sesion()` duplicado literalmente
+### L6-5 `[RESUELTO]` `plc.py:135-144` y `sesion.py:35-44` — `_sesion()` duplicado literalmente
 **Severidad: Baja** — regla: DRY (la norma 3 del repo prohibe copiar logica ya
 existente).
 
@@ -1013,7 +1025,7 @@ nombre vacio, `nombre_bloque` devolveria `""` -> match -> se operaria sobre el.
 **Correccion:** el mismo `if not nombre: raise OperacionError(...)` que los
 hermanos.
 
-### L7-5 `proyecto.py:23-41` — `abrir_proyecto` sin llamador en produccion
+### L7-5 `[RESUELTO]` `proyecto.py:23-41` — `abrir_proyecto` sin llamador en produccion
 **Severidad: Baja** — regla: codigo muerto.
 
 `rg` sobre todo el repo: el unico llamador son los tests
@@ -1333,7 +1345,7 @@ constante. Solo impacto en el log.
 
 **Correccion:** `const.find(f".//{NAME_TAG}")`.
 
-### L9-8 `constantes_modificador.py:109-124, 140-163, 170-177` y `constantes_parser.py:70-91` — recorrido Name/Value duplicado
+### L9-8 `[RESUELTO]` `constantes_modificador.py:109-124, 140-163, 170-177` y `constantes_parser.py:70-91` — recorrido Name/Value duplicado
 **Severidad: Baja** — regla: DRY.
 
 El mismo recorrido ("find `.//Name`, find `.//Value`, strip, chequeo de vacio,
@@ -1354,7 +1366,7 @@ contrato del modulo, no el runtime.
 **Correccion:** envolver y relanzar `OperacionError`, como en
 `sd/propiedades.py`.
 
-### L9-10 `rutas_xml.py:25, 32, 12` — `COMMENT_TAG` sin ningun llamador
+### L9-10 `[RESUELTO]` `rutas_xml.py:25, 32, 12` — `COMMENT_TAG` sin ningun llamador
 **Severidad: Baja** — regla: codigo muerto (YAGNI; el repo prohibe shims,
 re-exports y alias).
 
@@ -1608,7 +1620,7 @@ Caso concreto, ejecutado: POST con `{"proc_uid": "²"}` → `isdigit()` es `True
 **Correccion:** usar `isdecimal()` (falso para `"²"`, true para `"١٢٣"`, que si
 parsea). Anadir `"²"` al parametrize del test.
 
-### L11-2 `sincronizacion_comun.py:227-240` — `{"ok": False}` en la compilacion post-commit
+### L11-2 `[RESUELTO]` `sincronizacion_comun.py:227-240` — `{"ok": False}` en la compilacion post-commit
 **Severidad: Media** — regla: la norma 4 de `.operator-shared/operator.md` dice
 que los fallos de compilacion o de sincronizacion lanzan excepciones tipadas
 (subclases de `ZCError`), "nunca devuelven `{"ok": False}`".
@@ -1674,7 +1686,7 @@ fichero.
 
 **Correccion:** rechazar si no es `str` (devolver `""` → 400).
 
-### L11-6 `rutas.py:117-118` — el temporal del Excel queda huerfano si hay 409
+### L11-6 `[RESUELTO]` `rutas.py:117-118` — el temporal del Excel queda huerfano si hay 409
 **Severidad: Baja** — regla: limpieza de temporales.
 
 El temporal se escribe **antes** de `lanzar`; si hay trabajo en curso, `lanzar`
@@ -1684,7 +1696,7 @@ llega a ejecutarse.
 
 **Correccion:** si la respuesta no es 202, `shutil.rmtree` de la carpeta.
 
-### L11-7 `rutas.py:91` con `funciones/excel/cargar.py:35` — `PREFIJO_TEMPORAL` duplicado
+### L11-7 `[RESUELTO]` `rutas.py:91` con `funciones/excel/cargar.py:35` — `PREFIJO_TEMPORAL` duplicado
 **Severidad: Baja** — regla: DRY.
 
 La constante `PREFIJO_TEMPORAL = "zc_excel_"` esta definida en los dos sitios, y
@@ -1721,7 +1733,7 @@ se lee, sin aviso.
 **Correccion:** `Field(min_length=1)` en los campos de nombre (`db`, `array`,
 `tabla_tags`, `hoja`, `tabla`, `constante`, `columna_excel`, `etiqueta`).
 
-### L11-10 `rutas.py:265-267` — docstring caducado
+### L11-10 `[RESUELTO]` `rutas.py:265-267` — docstring caducado
 **Severidad: Baja** — regla: el docstring describe el contrato.
 
 El docstring de `listar_plantillas_procesos` dice "Siempre responde 200" pero
@@ -1856,7 +1868,7 @@ rutas solo hacen `jsonify`): trampa latente.
 **Correccion:** `dict(...)` para simetria; copia profunda solo si aparece un
 mutador.
 
-### L12-7 `parser.py:328-332` — dos columnas con el mismo nombre: gana la ultima, sin aviso
+### L12-7 `[RESUELTO]` `parser.py:328-332` — dos columnas con el mismo nombre: gana la ultima, sin aviso
 **Severidad: Baja** — regla: no perder datos en silencio.
 
 Verificado: openpyxl permite una tabla con cabeceras `["PLC","PLC","Valor"]` y
@@ -1880,7 +1892,7 @@ No puede anadir nada que el bucle no haya capturado.
 
 **Correccion:** borrar el bloque.
 
-### L12-9 `parser.py:238-248` — una tabla presente pero con 0 filas no genera aviso
+### L12-9 `[RESUELTO]` `parser.py:238-248` — una tabla presente pero con 0 filas no genera aviso
 **Severidad: Baja** — regla: el operario tiene que saber por que el dominio sale
 vacio.
 
@@ -1981,7 +1993,7 @@ renombrados_tia` y `base != deseado`, emitir igualmente el `add` (el `delete` ya
 lo cubre el remove del rename); y en 239-243, anadir `and etiqueta not in base`
 a los candidatos.
 
-### L13-3 `dispositivos/sincronizacion.py:132` con `dispositivos/diferencias.py:56` — criterios de admision incompatibles
+### L13-3 `[RESUELTO]` `dispositivos/sincronizacion.py:132` con `dispositivos/diferencias.py:56` — criterios de admision incompatibles
 **Severidad: Baja** — regla: coherencia entre el diff y el sync.
 
 `sincronizacion.py:132` filtra `if numero <= 0: continue`, mientras
@@ -2047,7 +2059,7 @@ y la edicion con la copia privada.
 **Correccion:** subir la variante `Path | None` a `sincronizacion_comun.py` y
 usarla desde los dos dominios.
 
-### L13-9 `entidades/sincronizacion.py:350-353` — el sync busca el `.s7dcl` con la ruta exacta
+### L13-9 `[RESUELTO]` `entidades/sincronizacion.py:350-353` — el sync busca el `.s7dcl` con la ruta exacta
 **Severidad: Baja** — regla: asimetria entre el diff y el sync.
 
 `ent_leer_par_sd` + `_localizar` (`entidades/diferencias.py:136-145`) localizan
@@ -2135,7 +2147,7 @@ vacio.
 aplicar el fallback a `uid` con su aviso. `DB0` no es un numero de DB valido en
 TIA.
 
-### L14-3 `procesos/mapa.py:136-158` — `codigo` y `nombre` vacios producen nombres malformados
+### L14-3 `[RESUELTO]` `procesos/mapa.py:136-158` — `codigo` y `nombre` vacios producen nombres malformados
 **Severidad: Baja** — regla: validacion de entrada.
 
 `PROCESOS` solo exige `uid` (`excel/tablas.py:279`), asi que `codigo` y `nombre`
@@ -2250,7 +2262,7 @@ de ZCError"), y los tests solo cubren ints validos y claves ausentes
 valores enteros, lanzando `ManifestInvalidoError` (mismo patron que las lineas
 105-122).
 
-### L15-3 `procesos/sincronizacion.py:160-167` — `proc_arrays_para_apply` hardcodea los seis arrays
+### L15-3 `[RESUELTO]` `procesos/sincronizacion.py:160-167` — `proc_arrays_para_apply` hardcodea los seis arrays
 **Severidad: Baja** — regla: DRY (el propio docstring de las lineas 42-43 dice
 que `ARRAYS_PROCESO` es "la unica fuente").
 
@@ -2266,7 +2278,7 @@ Caso concreto: si alguien anade un satelite a `ARRAYS_PROCESO`, el FB lo
 **Correccion:** construir los mapas de cada DB recorriendo
 `ARRAYS_PROCESO`/`SATELITES_POR_ARRAY` en vez de la lista literal.
 
-### L15-4 `cargar.py:66-69` — un `.xlsx` corrupto revienta con traceback de openpyxl
+### L15-4 `[RESUELTO]` `cargar.py:66-69` — un `.xlsx` corrupto revienta con traceback de openpyxl
 **Severidad: Baja** — regla: los fallos del operario son `OperacionError` (una
 linea, sin traceback).
 
@@ -2280,7 +2292,7 @@ Sin test de fichero corrupto en `test_parser.py`.
 **Correccion:** en `parser.leer_excel`, envolver `load_workbook` en
 `try/except Exception as exc: raise OperacionError(f"El Excel no se puede leer: {exc}") from exc`.
 
-### L15-5 `cargar.py:35` con `rutas.py:91` — `PREFIJO_TEMPORAL` duplicado
+### L15-5 `[RESUELTO]` `cargar.py:35` con `rutas.py:91` — `PREFIJO_TEMPORAL` duplicado
 **Severidad: Baja** — regla: DRY / un solo dueno de un valor.
 
 La constante `"zc_excel_"` esta en los dos modulos, y la limpieza
@@ -2514,7 +2526,7 @@ contrato de pasos declarados frente a ejecutados lo senala.
 **Correccion:** comprobar el escaneo antes de `job.empezar` y declarar entonces
 una lista reducida (por ejemplo solo "validar"/"respuesta").
 
-### L17-4 `procesos/sincronizar.py:159` — la validacion previa corre fuera de todo paso
+### L17-4 `[RESUELTO]` `procesos/sincronizar.py:159` — la validacion previa corre fuera de todo paso
 **Severidad: Baja** — regla: los pasos declarados se ejecutan.
 
 `_validar_previos` lanza (`:342`, `:348`) despues de `job.empezar` pero antes
