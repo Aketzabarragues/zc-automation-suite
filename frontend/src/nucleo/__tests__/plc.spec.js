@@ -207,8 +207,8 @@ describe("VistaPlc", () => {
     await flushPromises();
 
     expect(plc.seleccionado).toBe("ZC_PLC_STD");
-    expect(wrapper.find('[data-testid="plc-card-ZC_PLC_STD"]').attributes("data-active")).toBe(
-      "true",
+    expect(wrapper.find('[data-testid="plc-card-ZC_PLC_STD"]').attributes("data-state")).toBe(
+      "on",
     );
     // La fila elegida lleva la insignia; sin designacion, el texto de reserva.
     expect(wrapper.text()).toContain("Seleccionado");

@@ -39,15 +39,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TablaDatos from "../componentes/TablaDatos.vue";
@@ -229,13 +221,18 @@ onMounted(() => {
       </CardHeader>
 
       <CardContent>
-        <ItemGroup class="gap-0!">
-          <Item
+        <ToggleGroup
+          type="single"
+          orientation="vertical"
+          :model-value="plc.seleccionado || undefined"
+          class="w-full"
+          @update:model-value="plc.seleccionar"
+        >
+          <ToggleGroupItem
             v-for="(disponible, indice) in plc.plcs"
             :key="disponible.nombre"
-            as="button"
-            type="button"
-            class="cursor-pointer rounded-none border-0 hover:bg-muted/50"
+            :value="disponible.nombre"
+            class="h-auto w-full cursor-pointer justify-start rounded-none border-0 px-3 py-2.5 text-left font-normal whitespace-normal hover:bg-muted/50"
             :class="[
               indice < plc.plcs.length - 1 ? 'border-b! border-border' : '',
               disponible.nombre === plc.seleccionado
@@ -243,28 +240,27 @@ onMounted(() => {
                 : '',
             ]"
             :data-testid="'plc-card-' + disponible.nombre"
-            :data-active="disponible.nombre === plc.seleccionado"
-            @click="plc.seleccionar(disponible.nombre)"
           >
-            <ItemMedia variant="icon" class="size-8 rounded-lg bg-muted">
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"
+            >
               <CpuIcon />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle class="font-mono">{{ disponible.nombre }}</ItemTitle>
-              <ItemDescription>
+            </span>
+            <span class="grid min-w-0 flex-1">
+              <span class="truncate font-mono">{{ disponible.nombre }}</span>
+              <span class="truncate text-xs text-muted-foreground">
                 {{ disponible.designacion || "modelo no disponible" }}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Badge
-                v-if="disponible.nombre === plc.seleccionado"
-                variant="secondary"
-              >
-                Seleccionado
-              </Badge>
-            </ItemActions>
-          </Item>
-        </ItemGroup>
+              </span>
+            </span>
+            <Badge
+              v-if="disponible.nombre === plc.seleccionado"
+              variant="secondary"
+              class="ml-auto shrink-0"
+            >
+              Seleccionado
+            </Badge>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </CardContent>
     </Card>
 
