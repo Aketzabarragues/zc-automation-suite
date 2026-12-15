@@ -20,13 +20,13 @@ const ID_AREA = "alimentacion";
 const CLAVE_PREVISION = "prevision_entidades";
 
 /** Ruta del endpoint de la prevision. */
-export const RUTA_PREVISION = "/api/v1/areas/alimentacion/entidades/preview";
+const RUTA_PREVISION = "/api/v1/areas/alimentacion/entidades/preview";
 
 /** Ruta del endpoint que aplica los cambios en TIA Portal. */
-export const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/entidades/sincronizar";
+const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/entidades/sincronizar";
 
 /** Ruta del catalogo de la app. */
-export const RUTA_CATALOGO = "/api/v1/catalogo";
+const RUTA_CATALOGO = "/api/v1/catalogo";
 
 /** Los estados del diff y como se pintan. */
 export const ENT_STATUS = Object.freeze({
@@ -324,14 +324,6 @@ export const useEntidadesStore = defineStore("entidades", {
       } finally {
         this.aplicando = false;
       }
-    },
-
-    /** Limpia la prevision, las transacciones y el error. */
-    limpiar() {
-      this.prevision = null;
-      this.previsionPlc = "";
-      this.transacciones = [];
-      this.error = null;
     },
   },
 });

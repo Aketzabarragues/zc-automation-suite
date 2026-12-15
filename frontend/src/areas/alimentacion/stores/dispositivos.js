@@ -20,13 +20,13 @@ const ID_AREA = "alimentacion";
 const CLAVE_PREVISION = "prevision_dispositivos";
 
 /** Ruta del endpoint de la prevision. */
-export const RUTA_PREVISION = "/api/v1/areas/alimentacion/dispositivos/preview";
+const RUTA_PREVISION = "/api/v1/areas/alimentacion/dispositivos/preview";
 
 /** Ruta del endpoint que aplica los cambios en TIA Portal. */
-export const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/dispositivos/sincronizar";
+const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/dispositivos/sincronizar";
 
 /** Ruta del catalogo de la app. */
-export const RUTA_CATALOGO = "/api/v1/catalogo";
+const RUTA_CATALOGO = "/api/v1/catalogo";
 
 /** Los estados del diff y como se pintan. */
 export const DISP_STATUS = Object.freeze({

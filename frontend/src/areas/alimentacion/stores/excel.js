@@ -15,10 +15,10 @@ import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
 import { useDispositivosStore } from "./dispositivos.js";
 
 /** Ruta de los endpoints del Excel maestro. */
-export const RUTA_EXCEL = "/api/v1/areas/alimentacion/excel";
+const RUTA_EXCEL = "/api/v1/areas/alimentacion/excel";
 
 /** Identificador del area. */
-export const ID_AREA = "alimentacion";
+const ID_AREA = "alimentacion";
 
 export const useExcelStore = defineStore("excel", {
   state: () => ({
@@ -26,8 +26,6 @@ export const useExcelStore = defineStore("excel", {
     cargado: false,
     /** Nombre del ultimo archivo cargado. */
     archivo: null,
-    /** Momento de la carga, en ISO. */
-    cargadoEn: null,
     /** El volcado del Excel, tal y como lo devuelve el backend. */
     datos: null,
     /** Ultimo error de la vista. */
@@ -83,7 +81,6 @@ export const useExcelStore = defineStore("excel", {
     aplicar(datos) {
       this.cargado = Boolean(datos.cargado);
       this.archivo = datos.archivo || null;
-      this.cargadoEn = datos.cargado_en || null;
       this.datos = datos || null;
       this.error = null;
       this.hidratado = true;

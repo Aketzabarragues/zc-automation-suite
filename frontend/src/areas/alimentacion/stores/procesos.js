@@ -22,10 +22,10 @@ const ID_AREA = "alimentacion";
 const CLAVE_PREVISION = "prevision_procesos";
 
 /** Ruta del endpoint de la prevision. */
-export const RUTA_PREVISION = "/api/v1/areas/alimentacion/procesos/preview";
+const RUTA_PREVISION = "/api/v1/areas/alimentacion/procesos/preview";
 
 /** Ruta del endpoint que aplica los cambios en TIA Portal. */
-export const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/procesos/sincronizar";
+const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/procesos/sincronizar";
 
 /**
  * Los estados de un slot y como se pintan.
@@ -310,15 +310,6 @@ export const useProcesosStore = defineStore("procesos", {
       } finally {
         this.aplicando = false;
       }
-    },
-
-    /** Limpia la prevision, las transacciones y el error. */
-    limpiar() {
-      this.prevision = null;
-      this.previsionPlc = "";
-      this.transacciones = [];
-      this.aplicadoEn = null;
-      this.error = null;
     },
   },
 });
