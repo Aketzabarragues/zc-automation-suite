@@ -15,6 +15,7 @@ Dos modos de arranque:
 from __future__ import annotations
 
 import argparse
+import copy
 import logging
 import platform
 import sys
@@ -258,8 +259,9 @@ def recargar_config_app(
     Raises:
         ConfigError: si el config no se puede leer, no tiene la seccion del
             area (config de otra version, que no se toca) o no se puede
-            escribir. Si el config recargado no valida, la app se restaura
-            al estado anterior y el error sigue subiendo.
+            escribir. Si el config recargado no valida, el ``config.json``
+            y la app se restauran al estado anterior y el error sigue
+            subiendo.
     """
     config_en_uso: ConfigEnUso | None = app.config.get(CLAVE_CONFIG_EN_USO)
     if config_en_uso is None:
@@ -272,16 +274,19 @@ def recargar_config_app(
             f"El config.json en uso no tiene la seccion del area '{id_area}': "
             "es de otra version de la app y no se toca."
         )
+    # El contenido anterior, por si la recarga no valida: sin el, el
+    # config.json se quedaria con el valor rechazado en disco.
+    datos_anteriores = copy.deepcopy(datos)
     seccion_area[clave_area] = valor
     escribir_config(ruta, datos)
-    config_recargado = cargar_config(ruta)
-    ids_areas = [area.ID for area in AREAS]
-    secciones = _secciones_de(config_recargado)
     anterior = (
         app.config.get(CLAVE_CONFIG),
         app.config.get(CLAVE_ESTADO_CONFIG),
     )
     try:
+        config_recargado = cargar_config(ruta)
+        ids_areas = [area.ID for area in AREAS]
+        secciones = _secciones_de(config_recargado)
         app.config[CLAVE_CONFIG] = config_recargado
         _refrescar_areas(
             secciones,
@@ -296,6 +301,10 @@ def recargar_config_app(
         # La seccion recargada no valida (el area la rechazaria): se restaura
         # el estado anterior para no dejar la app a medio recargar.
         logger.exception("No se pudo recargar el config: se restaura el estado.")
+        try:
+            escribir_config(ruta, datos_anteriores)
+        except ConfigError:
+            logger.exception("No se pudo restaurar el config.json en disco.")
         config_anterior = anterior[0] or Config()
         app.config[CLAVE_CONFIG] = config_anterior
         app.config[CLAVE_ESTADO_CONFIG] = anterior[1]
@@ -401,9 +410,10 @@ def main() -> None:
     )
     argumentos = parser.parse_args()
 
-    host, _, puerto_texto = argumentos.web.rpartition(":")
-    if not host or not puerto_texto.isdigit():
-        parser.error(f"--web debe ser HOST:PUERTO, no '{argumentos.web}'")
+    try:
+        host, puerto = _host_y_puerto(argumentos.web)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     # El log va primero: todo lo que pase despues queda escrito.
     logs.configurar_logging()
@@ -416,11 +426,31 @@ def main() -> None:
 
     arrancar(
         host=host,
-        puerto=int(puerto_texto),
+        puerto=puerto,
         desarrollo=argumentos.desarrollo,
         bandeja=bandeja,
         abrir_navegador=argumentos.abrir,
     )
+
+
+def _host_y_puerto(web: str) -> tuple[str, int]:
+    """Parte ``HOST:PUERTO`` y valida el puerto en el rango TCP.
+
+    ``isdecimal`` y no ``isdigit``: ``isdigit`` acepta digitos unicode que
+    ``int()`` no parsea (``"²"``), y un puerto fuera de rango revienta el
+    bind sin mensaje para el operario.
+
+    Raises:
+        ValueError: si el formato no es HOST:PUERTO o el puerto no esta
+            entre 1 y 65535.
+    """
+    host, _, puerto_texto = web.rpartition(":")
+    if not host or not puerto_texto.isdecimal():
+        raise ValueError(f"--web debe ser HOST:PUERTO, no '{web}'")
+    puerto = int(puerto_texto)
+    if not 0 < puerto < 65536:
+        raise ValueError(f"--web debe ser HOST:PUERTO, no '{web}'")
+    return host, puerto
 
 
 if __name__ == "__main__":

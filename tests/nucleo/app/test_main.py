@@ -321,3 +321,96 @@ def test_recargar_el_config_persiste_y_refresca_el_area(
     )
     assert respuesta.status_code == 200
     assert respuesta.get_json()["plantillas_path"] == "/tmp/plantillas"
+
+
+def test_recargar_restaura_el_fichero_si_la_recarga_falla(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Si la recarga no valida, el config.json vuelve al contenido anterior.
+
+    El fichero se escribe antes de validar y el except solo restauraba la
+    memoria: en disco quedaba el valor rechazado y al reiniciar la app
+    cargaba un config que la propia app rechazo.
+    """
+    import json
+
+    from zc_suite.nucleo.app import main as main_mod
+    from zc_suite.nucleo.app.config import ConfigEnUso
+    from zc_suite.nucleo.web.app import CLAVE_RECARGA_CONFIG
+
+    seccion_real = json.loads(
+        (Path(__file__).resolve().parents[3] / "config" / "config.json").read_text(
+            encoding="utf-8"
+        )
+    )["areas"]["alimentacion"]
+    ruta_config = tmp_path / "config.json"
+    ruta_config.write_text(
+        json.dumps({"areas": {"alimentacion": seccion_real}}),
+        encoding="utf-8",
+    )
+    bus_eventos = BusEventos()
+    servicio = ServicioTIA(cargador=lambda: TsFalso())
+    app = montar_app(
+        servicio,
+        bus_eventos,
+        config_en_uso=ConfigEnUso(ruta_config, "prueba"),
+    )
+    recargar = app.config[CLAVE_RECARGA_CONFIG]
+
+    def _refrescar_fallando(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("el area rechazo la seccion recargada")
+
+    monkeypatch.setattr(main_mod, "_refrescar_areas", _refrescar_fallando)
+
+    with pytest.raises(RuntimeError):
+        recargar("alimentacion", "plantillas_procesos", "/tmp/plantillas")
+
+    # El fichero vuelve al contenido anterior: el valor rechazado no queda.
+    datos = json.loads(ruta_config.read_text(encoding="utf-8"))
+    assert datos["areas"]["alimentacion"]["plantillas_procesos"] == ""
+
+
+# ── el argumento --web ──────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("web", "esperado"),
+    [
+        ("127.0.0.1:9484", ("127.0.0.1", 9484)),
+        ("0.0.0.0:1", ("0.0.0.0", 1)),
+        ("localhost:65535", ("localhost", 65535)),
+    ],
+)
+def test_host_y_puerto_acepta_una_direccion_valida(
+    web: str, esperado: tuple[str, int]
+) -> None:
+    from zc_suite.nucleo.app.main import _host_y_puerto
+
+    assert _host_y_puerto(web) == esperado
+
+
+@pytest.mark.parametrize(
+    "web",
+    [
+        "127.0.0.1:0",
+        "127.0.0.1:65536",
+        "127.0.0.1:99999",
+        "127.0.0.1:²",
+        "127.0.0.1:",
+        ":9484",
+        "sin-dos-puntos",
+        "1.2.3.4:abc",
+    ],
+)
+def test_host_y_puerto_rechaza_una_direccion_invalida(web: str) -> None:
+    """Puerto fuera de rango y digitos que ``int()`` no parsea: ValueError.
+
+    ``--web 127.0.0.1:99999`` pasaba la validacion y reventaba el bind sin
+    mensaje; ``isdigit`` aceptaba digitos unicode como ``"²"`` que
+    ``int()`` lanza ValueError.
+    """
+    from zc_suite.nucleo.app.main import _host_y_puerto
+
+    with pytest.raises(ValueError, match="HOST:PUERTO"):
+        _host_y_puerto(web)
