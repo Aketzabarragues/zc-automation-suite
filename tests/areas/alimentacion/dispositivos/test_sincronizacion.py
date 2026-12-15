@@ -270,6 +270,45 @@ def test_la_edicion_offline_anade_y_quita_constantes(
     assert modificador.leer_constantes_con_valores() == {"1": "ED_001", "4": "ED_004"}
 
 
+def test_un_dispositivo_que_cambia_de_numero_no_desaparece(
+    tmp_path: Path,
+    xml_tabla: Callable[[str, tuple[tuple[str, int], ...]], str],
+) -> None:
+    """Un dispositivo que cambia de numero conservando su tag se queda.
+
+    El modificador no anade un nombre que ya existe: si el alta va antes del
+    borrado, el alta se pierde (el nombre sigue en TIA) y el borrado lo
+    elimina de todas formas. El dispositivo desapareceria de TIA.
+    """
+    export = _export(tmp_path, xml_tabla)
+    destino = tmp_path / "modified"
+
+    resultado = disp_copiar_y_editar(
+        export,
+        destino,
+        [
+            {
+                "tabla": "2000_Disp_ED",
+                # ED_001 estaba con el valor 1; ahora el mismo tag va con el 9.
+                "agregados": [{"valor": "9", "plc_tag": "ED_001"}],
+                "eliminados": ["1"],
+            }
+        ],
+    )
+
+    assert resultado["escritos"] == 1
+    assert resultado["eliminados"] == 1
+    assert resultado["parciales"] == []
+
+    from zc_suite.simatic.ml import ModificadorConstantesUsuario
+
+    modificador = ModificadorConstantesUsuario(destino / "2000_Disp_ED.xml")
+    constantes = modificador.leer_constantes_con_valores()
+    # ED_001 esta con el valor nuevo y no se ha perdido.
+    assert constantes["9"] == "ED_001"
+    assert "1" not in constantes
+
+
 def test_un_xml_que_no_esta_no_impide_el_resto(
     tmp_path: Path,
     xml_tabla: Callable[[str, tuple[tuple[str, int], ...]], str],

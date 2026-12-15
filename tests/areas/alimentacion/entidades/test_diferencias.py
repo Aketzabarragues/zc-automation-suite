@@ -240,6 +240,56 @@ def test_el_mismo_nombre_con_otro_valor_se_borra_y_se_anade(tmp_path: Path) -> N
     ]
 
 
+def test_una_entidad_que_comparte_tag_con_una_renombrada_no_desaparece(
+    tmp_path: Path,
+) -> None:
+    """Un ``plc_tag`` que ademas se renombra en TIA sigue aplicandose.
+
+    TIA tiene ``ENT_002`` con el valor 2 y el Excel trae
+    ``ENT_002_NUEVO=2`` (un rename) **y ademas** ``ENT_002=7`` (el mismo
+    tag, otro valor). Sin el alta, la entidad con el valor 7 se perderia:
+    su nombre ya esta en TIA y el rename se lleva el nombre viejo.
+    """
+    xml = _escribir_xml(tmp_path / "6_Entidades.xml", XML_ENTIDADES)
+    entidades = [
+        {"numero": 2, "plc_name": "ZC_PLC_STD", "plc_tag": "ENT_002_NUEVO", "plc_comentario": ""},
+        {"numero": 7, "plc_name": "ZC_PLC_STD", "plc_tag": "ENT_002", "plc_comentario": ""},
+    ]
+
+    diff = ent_calcular_diff_constantes("6_Entidades", entidades, xml)
+
+    altas = [
+        operacion
+        for operacion in diff.operaciones
+        if operacion["kind"] == "add" and operacion["plc_tag"] == "ENT_002"
+    ]
+    assert altas == [
+        {"kind": "add", "plc_tag": "ENT_002", "value_excel": 7, "comment_excel": None},
+    ]
+
+
+def test_un_rename_no_toma_un_nombre_que_ya_existe(tmp_path: Path) -> None:
+    """Un rename no propone un nombre que ya esta en TIA.
+
+    Si lo hiciera, las dos entradas del Excel se perderian: una tomaria el
+    nombre de la otra.
+    """
+    xml = _escribir_xml(tmp_path / "6_Entidades.xml", XML_ENTIDADES)
+    # TIA: ENT_001=1 y ENT_002=2. Excel: ENT_001=3 y ENT_002=1.
+    entidades = [
+        {"numero": 3, "plc_name": "ZC_PLC_STD", "plc_tag": "ENT_001", "plc_comentario": ""},
+        {"numero": 1, "plc_name": "ZC_PLC_STD", "plc_tag": "ENT_002", "plc_comentario": ""},
+    ]
+
+    diff = ent_calcular_diff_constantes("6_Entidades", entidades, xml)
+
+    renombres = [
+        operacion for operacion in diff.operaciones if operacion["kind"] == "rename"
+    ]
+    # Ningun rename apunta a ENT_001, que ya existe en TIA.
+    assert all(operacion["plc_tag_new"] != "ENT_001" for operacion in renombres)
+
+
 def test_los_comentarios_de_tia_se_leen_del_xml(tmp_path: Path) -> None:
     """El comentario de cada constante se lee del XML."""
     xml = _escribir_xml(tmp_path / "6_Entidades.xml", XML_ENTIDADES)
