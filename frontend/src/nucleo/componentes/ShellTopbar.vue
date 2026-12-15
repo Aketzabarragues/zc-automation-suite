@@ -67,14 +67,15 @@ const vistaMigas = computed(() => areas.etiquetaVista);
 
       <Separator orientation="vertical" class="h-4" />
 
-      <span
-        class="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+      <Badge
+        variant="outline"
+        class="bg-muted text-muted-foreground"
         data-testid="topbar-plc"
       >
-        <CpuIcon class="size-3.5 shrink-0" />
+        <CpuIcon data-icon="inline-start" />
         <span>PLC:</span>
         <span class="font-mono text-foreground">{{ plc.seleccionado || "—" }}</span>
-      </span>
+      </Badge>
     </div>
   </header>
 
