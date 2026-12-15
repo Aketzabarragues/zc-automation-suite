@@ -446,10 +446,10 @@ async function aplicar() {
       return;
     }
     // El trabajo refresca los bloques: el arbol tiene que ver los nombres
-    // nuevos.
+    // nuevos. El resto de listas del escaneo (tablas, tipos) no cambia.
     const resultado = job.resultado || {};
     if (Array.isArray(resultado.bloques)) {
-      plc.bloques = resultado.bloques;
+      plc.aplicarEscaneo({ bloques: resultado.bloques, tablas: plc.tablas, tipos: plc.tipos });
     }
     limpiarSeleccion();
     cancelar();
@@ -605,7 +605,7 @@ function etiquetaTipo(tipo) {
               v-for="nodo in nodos"
               :key="nodo.id"
               class="flex items-center gap-2 px-2 py-0.5 hover:bg-muted"
-              :style="{ paddingLeft: nodo.profundidad * 16 + 4 + 'px' }"
+              :style="{ paddingLeft: `calc(var(--spacing) * ${nodo.profundidad * 4 + 1})` }"
             >
               <span
                 v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos"

@@ -10,7 +10,8 @@
  *   o `min-h-[14rem]`. Se usan las escalas de Tailwind (`p-2`, `w-64`,
  *   `text-xs`, `min-h-56`).
  * - un `style` inline con valores en pixeles (`prop: "Npx"` en un objeto
- *   `:style`): la medida vive en el codigo, fuera de los tokens.
+ *   `:style`, con la clave entrecomillada o sin comillas): la medida vive
+ *   en el codigo, fuera de los tokens.
  *
  * Los valores arbitrarios sin unidad (`data-[state=on]`,
  * `group-data-[collapsible=icon]`) no son medidas: no fallan.
@@ -51,8 +52,22 @@ const ATRIBUTO_CLASE = /(?::?class)\s*=\s*("[^"]*"|'[^']*')/g;
 /** Una unidad de medida al final de un valor arbitrario. */
 const UNIDAD = /\[[^\]]*\d(?:px|rem|em|vh|vw|ch|pt)\]|\d%]/;
 
-/** Un valor de `style` inline en pixeles: `prop: "Npx"`. */
-const STYLE_PX = /["'][A-Za-z-]+["']\s*:\s*["'][^"']*\dpx["']/g;
+/**
+ * Un valor de `style` inline en pixeles: `prop: "Npx"`, con la clave
+ * entrecomillada o no (el estilo de objeto JS normal).
+ *
+ * El valor puede ser una cadena literal (`"16px"`) o una expresion que
+ * acaba en un literal con px (`nodo.profundidad * 16 + 4 + 'px'`): las dos
+ * son medidas fuera de los tokens.
+ */
+const STYLE_PX =
+  /["']?[A-Za-z-]+["']?\s*:\s*(?:["'][^"']*\dpx["']|[^,;\n]*?\d\s*\+\s*["']px["'])/g;
+
+/** Las apariciones de `prop: "Npx"` en una fuente: la deteccion del guard
+ * sobre el regex, separada del barrido de ficheros para poder testearla. */
+export function medirEstiloPx(fuente) {
+  return [...fuente.matchAll(STYLE_PX)];
+}
 
 /** Todos los .vue bajo src/ (recursivo). */
 function ficherosVue(dir = RAIZ_SRC) {
@@ -93,7 +108,7 @@ function medir(rutaRel, fuente) {
       );
     }
   }
-  for (const m of fuente.matchAll(STYLE_PX)) {
+  for (const m of medirEstiloPx(fuente)) {
     problemas.push(
       `${rutaRel}:${lineaDe(fuente, m.index)}: style inline con valores en pixeles`,
     );
@@ -112,6 +127,25 @@ describe("guard de medidas arbitrarias fuera de src/components/ui/", () => {
       if (medidas) problemas.push(...medidas);
     }
     expect(problemas).toEqual([]);
+  });
+});
+
+describe("medirEstiloPx", () => {
+  it("detecta el valor en px con la clave entrecomillada o sin comillas", () => {
+    // Clave entrecomillada: comillas dobles o simples.
+    expect(medirEstiloPx('{ "padding-left": "16px" }')).toHaveLength(1);
+    expect(medirEstiloPx("{ 'padding-left': '16px' }")).toHaveLength(1);
+    // Clave sin comillas: el estilo de objeto JS normal.
+    expect(medirEstiloPx('paddingLeft: "16px"')).toHaveLength(1);
+    expect(medirEstiloPx("paddingLeft: '16px'")).toHaveLength(1);
+    // Valor expresion que acaba en un literal con px: la medida tambien
+    // vive en el codigo, fuera de los tokens.
+    expect(medirEstiloPx("paddingLeft: 16 + 4 + 'px'")).toHaveLength(1);
+    expect(medirEstiloPx("paddingLeft: nodo.profundidad * 16 + 4 + 'px'")).toHaveLength(1);
+    // Lo que no es un valor literal en px no falla: la sangria del arbol
+    // con el token de espaciado, o un numero sin unidad.
+    expect(medirEstiloPx("paddingLeft: `calc(var(--spacing) * 5)`")).toHaveLength(0);
+    expect(medirEstiloPx("padding-left: 16px")).toHaveLength(0);
   });
 });
 
