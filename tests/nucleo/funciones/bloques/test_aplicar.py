@@ -53,6 +53,29 @@ def test_editar_sin_cambios_falla(
     assert "No hay cambios" in evento["error"]
 
 
+def test_editar_con_props_vacias_falla(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    """Props vacios no son un no-op con estado ok: el trabajo falla y no
+    toca el portal."""
+    servicio, ts, bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "No hay cambios" in evento["error"]
+    assert "'DB10'" in evento["error"]
+    assert ts.portal.proyecto.transacciones == []
+    assert bloques[0].llamadas == []
+
+
 @pytest.mark.parametrize("valor", ["", None, "abc"])
 def test_editar_rechaza_un_numero_invalido_sin_tocar_el_portal(
     entorno: Any,

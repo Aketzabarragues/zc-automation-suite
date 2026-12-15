@@ -108,7 +108,7 @@ def aplicar(
     job.empezar(f"Aplicar cambios en {plc}", pasos)
 
     with job.paso("validar") as paso:
-        _validar(cambios, version, con_offline)
+        _validar(cambios, version, con_online, con_offline)
         paso["detail"] = f"{len(cambios)} bloques"
     with job.paso("diferencias") as paso:
         paso["detail"] = ", ".join(sorted(cambios))
@@ -147,6 +147,7 @@ def aplicar(
 def _validar(
     cambios: dict[str, dict[str, Any]],
     version: str,
+    con_online: bool,
     con_offline: bool,
 ) -> None:
     """Los cambios de entrada: que existan, que se sepan, que los valores
@@ -161,6 +162,14 @@ def _validar(
         raise OperacionError(
             f"Propiedades no editables: {desconocidas}. "
             f"Editables: {sorted(PROPIEDADES_CAMBIABLES)}."
+        )
+    # Sin props aplicables en ningun bloque el trabajo terminaria "ok" sin
+    # tocar nada: un no-op con estado ok engana a la SPA.
+    if not con_online and not con_offline:
+        bloques = ", ".join(f"'{nombre}'" for nombre in sorted(cambios))
+        raise OperacionError(
+            f"No hay cambios que aplicar: las propiedades de {bloques} "
+            "estan vacias."
         )
     # Los valores se validan aqui, antes de abrir transaccion: un numero
     # invalido no debe llegar ni al portal. La normalizacion (cadena
