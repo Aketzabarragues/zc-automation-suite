@@ -18,7 +18,7 @@ describe("VistaPlc", () => {
     });
   });
 
-  it("la banda de estado de TIA Portal esta siempre visible", () => {
+  it("la tarjeta de estado de TIA Portal esta siempre visible", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
     expect(wrapper.text()).toContain("Estado de TIA Portal");
@@ -28,12 +28,114 @@ describe("VistaPlc", () => {
     expect(wrapper.find('[data-testid="plc-actualizar"]').exists()).toBe(true);
   });
 
-  it("sin conexion no hay franja de aviso ni bandas 2 y 3", () => {
+  it("la vista son tarjetas independientes, no una superficie con bandas", () => {
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    // Sin conexion solo se pinta la tarjeta de estado.
+    const tarjetas = wrapper.findAll('[data-slot="card"]');
+    expect(tarjetas).toHaveLength(1);
+    expect(tarjetas[0].find('[data-slot="card-header"]').text()).toContain(
+      "Estado de TIA Portal",
+    );
+    // Las tarjetas se separan por `gap`, no por un Separador.
+    expect(wrapper.find('[data-slot="separator"]').exists()).toBe(false);
+  });
+
+  it("la vista no anade scroll interno", () => {
+    const tia = useTiaStore();
+    tia.aplicar({ conectado: true });
+    const plc = usePlcStore();
+    plc.plcs = [{ nombre: "ZC_PLC_STD", designacion: "CPU 1516-3" }];
+    plc.seleccionado = "ZC_PLC_STD";
+    plc.bloques = [{ nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" }];
+
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    // La unica barra de scroll vertical es la del `main` de App.vue: la tabla
+    // crece con la tarjeta y la vista no scrollea sola. Se miran las clases,
+    // no el estilo calculado: en el test no hay CSS compilado y
+    // `getComputedStyle` daria siempre `visible`. `overflow-hidden` no cuenta
+    // (recorta, no scrollea) y lo pone el propio primitivo `Card`.
+    const conScroll = wrapper
+      .findAll('[data-testid="vista-plc"] *')
+      .filter((el) =>
+        el
+          .classes()
+          .some(
+            (clase) =>
+              /^(overflow-y-|max-h-)/.test(clase) ||
+              (/^overflow-/.test(clase) && !clase.startsWith("overflow-hidden")),
+          ),
+      );
+    expect(conScroll.map((el) => el.classes().join(" "))).toEqual([]);
+  });
+
+  it("los botones de conexion van en el CardAction de la cabecera", () => {
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    const accion = wrapper.find('[data-slot="card-action"]');
+    expect(accion.exists()).toBe(true);
+    // Los tres botones cuelgan de la celda de accion: no hay una fila aparte.
+    expect(accion.find('[data-testid="plc-conectar"]').exists()).toBe(true);
+    expect(accion.find('[data-testid="plc-desconectar"]').exists()).toBe(true);
+    expect(accion.find('[data-testid="plc-actualizar"]').exists()).toBe(true);
+  });
+
+  it("con conexion y con PLCs son tres tarjetas", () => {
+    const tia = useTiaStore();
+    tia.aplicar({ conectado: true });
+    const plc = usePlcStore();
+    plc.plcs = [{ nombre: "ZC_PLC_STD", designacion: "CPU 1516-3" }];
+
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    const tarjetas = wrapper.findAll('[data-slot="card"]');
+    // Estado, PLCs y la del contenido sin escaneo: el estado vacio de la
+    // tercera tarjeta sustituye a la de contenido.
+    expect(tarjetas).toHaveLength(3);
+    expect(tarjetas[1].find('[data-slot="card-header"]').text()).toContain(
+      "PLC del proyecto",
+    );
+    // El contador de equipos va en el CardAction de su cabecera.
+    expect(tarjetas[1].find('[data-slot="card-action"]').text()).toContain("1 equipo");
+    // La lista de PLCs vive en el CardContent.
+    expect(
+      tarjetas[1]
+        .find('[data-slot="card-content"]')
+        .find('[data-testid="plc-card-ZC_PLC_STD"]').exists(),
+    ).toBe(true);
+    // La tercera tarjeta, sin escaneo, lleva el estado vacio.
+    expect(tarjetas[2].find('[data-testid="plc-vacio"]').exists()).toBe(true);
+  });
+
+  it("el escaneo pinta la tercera tarjeta con su insignia en el CardAction", () => {
+    const tia = useTiaStore();
+    tia.aplicar({ conectado: true });
+    const plc = usePlcStore();
+    plc.plcs = [{ nombre: "ZC_PLC_STD", designacion: "CPU 1516-3" }];
+    plc.seleccionado = "ZC_PLC_STD";
+    plc.bloques = [{ nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" }];
+
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    const tarjetas = wrapper.findAll('[data-slot="card"]');
+    expect(tarjetas).toHaveLength(3);
+    expect(tarjetas[2].find('[data-slot="card-header"]').text()).toContain(
+      "Contenido del PLC",
+    );
+    expect(tarjetas[2].find('[data-slot="card-action"]').text()).toContain("ZC_PLC_STD");
+    // Las pestanas del contenido van en el CardContent.
+    expect(tarjetas[2].find('[data-slot="card-content"]').findAll('[role="tabpanel"]')).toHaveLength(
+      3,
+    );
+  });
+
+  it("sin conexion no hay franja de aviso ni las otras dos tarjetas", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
     // Sin error de conexion no hay aviso: el estado se ve en el punto de TIA.
     expect(wrapper.find('[data-testid="plc-error"]').exists()).toBe(false);
-    // Sin conexion no se pintan ni la banda de PLCs ni la de contenido.
+    // Sin conexion no se pintan ni la tarjeta de PLCs ni la de contenido.
     expect(wrapper.find('[data-testid="plc-lista-vacia"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="plc-vacio"]').exists()).toBe(false);
     // Conectar activo; Desconectar y Actualizar apagados.
@@ -187,7 +289,7 @@ describe("VistaPlc", () => {
     );
   });
 
-  it("el escaneo enseña la banda de contenido con las tres pestanas", () => {
+  it("el escaneo enseña la tarjeta de contenido con las tres pestanas", () => {
     const tia = useTiaStore();
     tia.aplicar({ conectado: true });
     const plc = usePlcStore();

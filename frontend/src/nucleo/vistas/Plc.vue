@@ -3,10 +3,13 @@
  * Vista PLC: el estado de TIA Portal, los PLCs del proyecto abierto y el
  * contenido del PLC seleccionado (bloques, variables y tipos de usuario).
  *
- * Una sola superficie con tres bandas: estado de TIA, PLCs del proyecto y
- * contenido del PLC. La conexion se hace aqui, no en la barra superior.
- * Todas las operaciones contra TIA son trabajos: el backend responde 202 y
- * el resultado llega por el stream de eventos.
+ * Tres tarjetas independientes, separadas por `gap`: estado de TIA, PLCs del
+ * proyecto y contenido del PLC. La conexion se hace aqui, no en la barra
+ * superior. Todas las operaciones contra TIA son trabajos: el backend
+ * responde 202 y el resultado llega por el stream de eventos.
+ *
+ * La tabla crece con la tarjeta y no scrollea sola: la unica barra de scroll
+ * vertical es la del `main` de `App.vue`.
  */
 import { computed, onMounted, ref } from "vue";
 import { cn } from "cn";
@@ -28,6 +31,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -43,7 +54,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TablaDatos from "../componentes/TablaDatos.vue";
@@ -91,13 +101,13 @@ const bloquesNormalizados = computed(() =>
 );
 
 /**
- * El aviso de la banda de estado: la conexion (``tia``) y las operaciones
+ * El aviso de la tarjeta de estado: la conexion (``tia``) y las operaciones
  * sobre el PLC (busqueda, seleccion, escaneo) son fallos de TIA y se avisan
  * aqui todos.
  */
 const avisoTia = computed(() => plc.error || tia.ultimo_error || tia.aviso || "");
 
-/** El numero de equipos de la banda 2, con singular y plural. */
+/** El numero de equipos de la tarjeta de PLCs, con singular y plural. */
 const textoEquipos = computed(
   () => `${plc.plcs.length} ${plc.plcs.length === 1 ? "equipo" : "equipos"}`,
 );
@@ -120,60 +130,50 @@ onMounted(() => {
       </p>
     </div>
 
-    <!-- La superficie: una sola, tres bandas -->
-    <div class="rounded-xl border border-border bg-card">
-      <!-- Banda 1: estado de TIA Portal -->
-      <section class="px-6 py-5">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="flex min-w-0 items-start gap-3">
-            <div
-              aria-hidden="true"
-              class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-            >
-              <PlugIcon class="size-4" />
-            </div>
-            <div class="min-w-0">
-              <h2 class="text-sm font-medium">Estado de TIA Portal</h2>
-              <p class="mt-0.5 text-xs text-muted-foreground">
-                Worker del backend y sesión con TIA Portal.
-              </p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <Button
-              type="button"
-              data-testid="plc-conectar"
-              :disabled="tia.conectado || !!tia.trabajo_actual"
-              @click="tia.conectar()"
-            >
-              <PlugZapIcon data-icon="inline-start" />
-              Conectar
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="plc-desconectar"
-              :disabled="!tia.conectado || !!tia.trabajo_actual"
-              @click="tia.desconectar()"
-            >
-              <PowerIcon data-icon="inline-start" />
-              Desconectar
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="plc-actualizar"
-              :disabled="!plc.seleccionado || plc.ocupado"
-              @click="plc.escanear()"
-            >
-              <Spinner v-if="plc.ocupado" data-icon="inline-start" />
-              <RefreshCwIcon v-else data-icon="inline-start" />
-              Actualizar
-            </Button>
-          </div>
-        </div>
+    <!-- Tarjeta 1: estado de TIA Portal -->
+    <Card>
+      <CardHeader>
+        <CardTitle class="flex items-center gap-2">
+          <PlugIcon class="size-4" />
+          Estado de TIA Portal
+        </CardTitle>
+        <CardDescription>Worker del backend y sesión con TIA Portal.</CardDescription>
+        <CardAction class="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            data-testid="plc-conectar"
+            :disabled="tia.conectado || !!tia.trabajo_actual"
+            @click="tia.conectar()"
+          >
+            <PlugZapIcon data-icon="inline-start" />
+            Conectar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="plc-desconectar"
+            :disabled="!tia.conectado || !!tia.trabajo_actual"
+            @click="tia.desconectar()"
+          >
+            <PowerIcon data-icon="inline-start" />
+            Desconectar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="plc-actualizar"
+            :disabled="!plc.seleccionado || plc.ocupado"
+            @click="plc.escanear()"
+          >
+            <Spinner v-if="plc.ocupado" data-icon="inline-start" />
+            <RefreshCwIcon v-else data-icon="inline-start" />
+            Actualizar
+          </Button>
+        </CardAction>
+      </CardHeader>
 
-        <dl class="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-6">
+      <CardContent>
+        <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-6">
           <div class="lg:col-span-1">
             <dt
               class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
@@ -236,24 +236,23 @@ onMounted(() => {
           <AlertTitle>Error en TIA Portal</AlertTitle>
           <AlertDescription>{{ avisoTia }}</AlertDescription>
         </Alert>
-      </section>
+      </CardContent>
+    </Card>
 
-      <!-- Las bandas de la superficie se delimitan con Separadores: la
-         segunda solo aparece cuando hay banda de PLCs (si no, el estado
-         vacio la sustituye y no lleva linea). -->
-      <Separator />
-
-      <!-- Banda 2: PLCs del proyecto -->
-      <section v-if="plc.plcs.length > 0" class="px-6 py-5">
-        <div class="mb-2.5 flex items-center justify-between gap-3">
-          <h2
-            class="text-xs font-semibold uppercase tracking-widest text-muted-foreground"
-          >
-            PLC del proyecto
-          </h2>
+    <!-- Tarjeta 2: PLCs del proyecto. Sin PLCs, la tarjeta se sustituye por
+         la del estado vacio. -->
+    <Card v-if="plc.plcs.length > 0">
+      <CardHeader>
+        <CardTitle>PLC del proyecto</CardTitle>
+        <CardDescription>
+          Equipos del proyecto abierto en TIA Portal.
+        </CardDescription>
+        <CardAction>
           <span class="text-xs text-muted-foreground">{{ textoEquipos }}</span>
-        </div>
+        </CardAction>
+      </CardHeader>
 
+      <CardContent>
         <ItemGroup class="gap-0!">
           <Item
             v-for="(disponible, indice) in plc.plcs"
@@ -290,8 +289,11 @@ onMounted(() => {
             </ItemActions>
           </Item>
         </ItemGroup>
-      </section>
-      <section v-else-if="tia.conectado" class="px-6 py-10">
+      </CardContent>
+    </Card>
+
+    <Card v-else-if="tia.conectado">
+      <CardContent>
         <Empty data-testid="plc-lista-vacia">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -303,22 +305,24 @@ onMounted(() => {
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
-      </section>
-      <Separator v-if="plc.plcs.length > 0" />
+      </CardContent>
+    </Card>
 
-      <!-- Banda 3: contenido del PLC -->
-      <section v-if="plc.escaneado" class="px-6 py-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h2 class="text-sm font-medium">Contenido del PLC</h2>
-            <p class="mt-0.5 text-xs text-muted-foreground">
-              Bloques, tablas de variables y tipos de datos de usuario del PLC
-              escaneado.
-            </p>
-          </div>
+    <!-- Tarjeta 3: contenido del PLC. Sin escaneo, la tarjeta se sustituye
+         por la del estado vacio. -->
+    <Card v-if="plc.escaneado">
+      <CardHeader>
+        <CardTitle>Contenido del PLC</CardTitle>
+        <CardDescription>
+          Bloques, tablas de variables y tipos de datos de usuario del PLC
+          escaneado.
+        </CardDescription>
+        <CardAction>
           <Badge variant="secondary" class="font-mono">{{ plc.seleccionado }}</Badge>
-        </div>
+        </CardAction>
+      </CardHeader>
 
+      <CardContent>
         <Tabs v-model="pestana">
           <TabsList aria-label="Contenido del PLC">
             <TabsTrigger value="bloques">
@@ -345,7 +349,11 @@ onMounted(() => {
                cambiar de pestana (filtro, orden, paginacion, columnas). Con
                force-mount reka-ui pinta los tres paneles a la vez, asi que el
                inactivo se oculta desde aqui con la clase hidden. -->
-          <TabsContent value="bloques" force-mount :class="{ hidden: pestana !== 'bloques' }">
+          <TabsContent
+            value="bloques"
+            force-mount
+            :class="{ hidden: pestana !== 'bloques' }"
+          >
             <TablaDatos
               :columnas="columnasBloques"
               :filas="bloquesNormalizados"
@@ -358,7 +366,11 @@ onMounted(() => {
             </p>
           </TabsContent>
 
-          <TabsContent value="variables" force-mount :class="{ hidden: pestana !== 'variables' }">
+          <TabsContent
+            value="variables"
+            force-mount
+            :class="{ hidden: pestana !== 'variables' }"
+          >
             <TablaDatos
               :columnas="columnasVariables"
               :filas="plc.tablas"
@@ -366,7 +378,11 @@ onMounted(() => {
             />
           </TabsContent>
 
-          <TabsContent value="udt" force-mount :class="{ hidden: pestana !== 'udt' }">
+          <TabsContent
+            value="udt"
+            force-mount
+            :class="{ hidden: pestana !== 'udt' }"
+          >
             <TablaDatos
               :columnas="columnasTipos"
               :filas="plc.tipos"
@@ -374,8 +390,11 @@ onMounted(() => {
             />
           </TabsContent>
         </Tabs>
-      </section>
-      <section v-else-if="tia.conectado" class="px-6 py-10">
+      </CardContent>
+    </Card>
+
+    <Card v-else-if="tia.conectado">
+      <CardContent>
         <Empty data-testid="plc-vacio">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -394,7 +413,7 @@ onMounted(() => {
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
-      </section>
-    </div>
+      </CardContent>
+    </Card>
   </div>
 </template>

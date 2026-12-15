@@ -355,10 +355,13 @@ primitivos aplican `size-4` al svg salvo que ya lleve clase de tamano
 salvo que se quiera otro tamano, y ese debe ser de la escala, no
 arbitrario (ver "Los dos guards").
 
-Quedan tres iconos con clase de tamano, y los tres son correctos: viven
+Quedan dos iconos con clase de tamano, y los dos son correctos: viven
 en un `div`, `p` o `span` propios, no dentro de un primitivo
-(`PlugIcon` en `Plc.vue`, `LockIcon` en `Plc.vue` y `CpuIcon` en
-`ShellTopbar.vue`).
+(`LockIcon` en `Plc.vue` y `CpuIcon` en `ShellTopbar.vue`).
+
+Excepcion: `CardTitle` no auto-dimensiona el svg (su `cva` no lleva
+`[svg:not([class*=size-])]`), asi que el icono de su titulo necesita
+`size-4` explicito (`PlugIcon` en `Plc.vue`).
 
 En `Button` el icono lleva `data-icon="inline-start"` o
 `data-icon="inline-end"`: el registro los usa para reservar el hueco del

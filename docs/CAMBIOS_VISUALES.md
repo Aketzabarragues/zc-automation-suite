@@ -67,6 +67,15 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
 
 ## Comportamiento respecto a `main`
 
+- `Plc.vue` ya no es una superficie con tres bandas separadas por
+  `Separator`: son tres tarjetas (`Card`) independientes, separadas por
+  `gap`: estado de TIA Portal, PLCs del proyecto y contenido del PLC. Los
+  botones de conexion van a la `CardAction` de la primera cabecera, el
+  contador de equipos a la de la segunda y la insignia del PLC a la de la
+  tercera; los estados vacios son tarjetas propias con el primitivo
+  `Empty`. Los `data-testid` no cambian y la vista no anade scroll interno:
+  la tabla crece con la tarjeta y la unica barra vertical es la del `main` de
+  `App.vue`.
 - `DialogoConfirmacion` mantiene sus props, emits y los 5 testids, pero el
   panel se teletransporta al `body` (el primitivo lo hace) y el clic en el
   fondo sigue cancelando a traves de un `div` oculto dentro del
@@ -201,13 +210,12 @@ rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}'
 
 ### `frontend/src/nucleo/vistas/Plc.vue`
 
-- L37 `text-green-600`: TIA conectado.
-- L113 / L115 `text-green-600`: worker activo (punto y texto).
-- L190 `border-green-500` / `bg-green-50` / `ring-green-500`: PLC
-  seleccionado (tarjeta).
-- L200 `bg-green-500`: icono del PLC seleccionado.
-- L210 `text-green-800`: nombre del PLC seleccionado.
-- L224 `border-green-300` / `text-green-700`: chip del PLC seleccionado.
+- L184 `bg-green-500`: punto del worker, activo.
+- L199 `bg-green-500`: punto del estado de TIA, conectado (y
+  `bg-muted-foreground/50` cuando no).
+
+Es el token del proyecto en `style.css` (ver la excepcion (d) de
+`docs/componentes-ui.md`); el resto de la vista va con colores semanticos.
 
 ### `frontend/src/nucleo/componentes/FaceplateProgreso.vue`
 
