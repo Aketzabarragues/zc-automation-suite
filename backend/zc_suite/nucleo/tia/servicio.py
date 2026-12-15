@@ -284,6 +284,12 @@ class ServicioTIA:
                 with self._lock:
                     pendiente = self._pendiente
                     self._pendiente = None
+                    if pendiente is not None:
+                        # El trabajo pasa a "actual" aqui mismo, bajo el
+                        # mismo lock: cancelar no puede perderse en la
+                        # ventana entre sacar el pendiente de la cola y
+                        # asignarlo en _ejecutar.
+                        self._job_actual = pendiente[1]
                 if pendiente is None:
                     self._verificar_conexion()
                     continue
@@ -526,8 +532,9 @@ class ServicioTIA:
         """Ejecuta el trabajo entero dentro del hilo de TIA."""
         self._trabajo_actual = job.id
         self._ultimo_error = None
-        with self._lock:
-            self._job_actual = job
+        # ``_job_actual`` lo asigna ``_bucle`` al sacar el pendiente de la
+        # cola (bajo el mismo lock): asi cancelar no encuentra una ventana
+        # donde el trabajo no esta en ninguna de las dos variables.
         self._publicar_conexion()
         estado = OK
         resultado: Any = None

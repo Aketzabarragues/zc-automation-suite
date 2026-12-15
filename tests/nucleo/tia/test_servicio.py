@@ -447,6 +447,33 @@ def test_cancelar_un_trabajo_inexistente_devuelve_false(entorno: Any) -> None:
     assert servicio.cancelar("no-existe") is False
 
 
+def test_cancelar_en_la_ventana_encolado_a_ejecucion_no_se_pierde(
+    entorno: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Cancelar justo en la transicion encolado->ejecucion funciona.
+
+    ``_bucle`` retira el pendiente de la cola y ``_ejecutar`` ejecuta el
+    trabajo: antes, ``_job_actual`` se asignaba dentro de ``_ejecutar``, y
+    cancelar en la ventana entre las dos asignaciones devolvia False en
+    silencio (la peticion se perdia y el trabajo se ejecutaba entero).
+    """
+    servicio, _ts, _eventos = entorno
+    entrada = threading.Event()
+    salir = threading.Event()
+
+    def ejecutar_falso(funcion: Any, job: Any, params: dict[str, Any]) -> None:
+        entrada.set()
+        salir.wait(5.0)
+
+    monkeypatch.setattr(servicio, "_ejecutar", ejecutar_falso)
+    job_id = servicio.lanzar(lambda job: {})
+    assert entrada.wait(5.0)
+
+    assert servicio.cancelar(job_id) is True
+    salir.set()
+
+
 def test_el_portal_caido_se_detecta_en_reposo(
     esperar_job: Callable[..., Any],
     ts_falso: type,
