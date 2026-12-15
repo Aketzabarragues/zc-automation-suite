@@ -325,6 +325,51 @@ def test_la_edicion_escribe_los_comentarios_del_db(tmp_path: Path) -> None:
     assert resultado["comentarios"] == 1
 
 
+def test_los_comentarios_se_editan_con_otro_layout_de_export(tmp_path: Path) -> None:
+    """El par SimaticSD se busca igual que en la lectura, no solo por la ruta exacta.
+
+    Si el layout del export no coincide con la carpeta de TIA, la prevision
+    cuenta los cambios de comentario y el sync los omitia en silencio.
+    """
+    variables_export, variables_modified, bloques_export, bloques_modified = _preparar_export(
+        tmp_path
+    )
+    # El par del DB esta en la raiz de la export, no en la carpeta de TIA.
+    bloque = bloques_export / CARPETA_TIA / "DB6_ENT.s7dcl"
+    bloque.rename(bloques_export / "DB6_ENT.s7dcl")
+    (bloques_export / CARPETA_TIA / "DB6_ENT.s7res").rename(
+        bloques_export / "DB6_ENT.s7res"
+    )
+    operaciones = ent_calcular_operaciones_comentarios(
+        [
+            {
+                "numero": 1,
+                "plc_name": "ZC_PLC_STD",
+                "plc_tag": "ENT_001",
+                "plc_comentario": "NUEVO UNO",
+            }
+        ]
+    )
+
+    resultado = ent_copiar_y_editar(
+        variables_export,
+        variables_modified,
+        bloques_export,
+        bloques_modified,
+        "0_Config_Generales",
+        "6_Entidades",
+        CARPETA_TIA,
+        "DB6_ENT",
+        "ENT",
+        [],
+        operaciones,
+    )
+
+    res = (bloques_modified / "DB6_ENT.s7res").read_text(encoding="utf-8-sig")
+    assert "NUEVO UNO" in res
+    assert resultado["comentarios"] == 1
+
+
 def test_sin_cambios_no_se_toca_nada(tmp_path: Path) -> None:
     """Sin operaciones, la copia se hace pero no se edita nada."""
     variables_export, variables_modified, bloques_export, bloques_modified = _preparar_export(

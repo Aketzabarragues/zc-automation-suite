@@ -130,6 +130,23 @@ def test_arrays_para_apply_con_todos_los_db() -> None:
     assert resultados["DB53100_CPR_ALM"] == {"ALM": {0: "NO USAR", 1: "A1"}}
 
 
+def test_los_arrays_para_apply_siguen_a_los_arrays_del_proceso() -> None:
+    """El mapa de apply se deriva de ``ARRAYS_PROCESO``, no de una lista a mano.
+
+    Si alguien anade un array (o un satelite) a ``ARRAYS_PROCESO``, su
+    mapa de apply tiene que existir: si no, sus comentarios se
+    silenciarian sin error ni aviso.
+    """
+    resultados = proc_arrays_para_apply(
+        _mapa_de_prueba(), "DB53100_CPR_PARAM", "DB53100_CPR_ALM", []
+    )
+
+    esperados = {
+        nombre for nombre, _tipo, pertenece in ARRAYS_PROCESO if pertenece != "ALM"
+    }
+    assert set(resultados["DB53100_CPR_PARAM"]) == esperados
+
+
 def test_arrays_para_apply_falta_db_param() -> None:
     resultados = proc_arrays_para_apply(
         _mapa_de_prueba(), "DB53100_CPR_PARAM", "DB53100_CPR_ALM", ["DB53100_CPR_PARAM"]

@@ -30,6 +30,7 @@ from zc_suite.areas.alimentacion.entidades.diferencias import TIPO_ARRAY, DiffEn
 from zc_suite.areas.alimentacion.sincronizacion_comun import EXTENSION_XML, localizar_xml
 from zc_suite.simatic.ml import ModificadorConstantesUsuario
 from zc_suite.simatic.sd import confirmar_comentarios_array
+from zc_suite.simatic.sd.cabecera import SUFIJO_RES, SUFIJO_SD
 
 logger = logging.getLogger(__name__)
 
@@ -342,10 +343,13 @@ def _editar_comentarios_db(
     mapa = ent_mapa_de_comentarios(operaciones_comentarios)
     if not mapa:
         return 0
-    base = bloques_modified / carpeta_tia if carpeta_tia else bloques_modified
-    dcl = base / f"{db}.s7dcl"
-    res = base / f"{db}.s7res"
-    if not dcl.is_file() or not res.is_file():
+    # La busqueda del par es la misma tolerante que usa la lectura: si el
+    # layout del export no coincide con la carpeta de TIA, la preview
+    # cuenta los cambios de comentario y el sync los omitia en silencio.
+    # Se busca en toda la copia, no solo en la carpeta de TIA.
+    dcl = _localizar_par(bloques_modified, db, SUFIJO_SD)
+    res = _localizar_par(bloques_modified, db, SUFIJO_RES)
+    if dcl is None or res is None:
         aviso = (
             f"No se encontro el bloque '{db}' en la exportacion: "
             "sus comentarios se omiten."
@@ -362,6 +366,22 @@ def _editar_comentarios_db(
         escribir_en_original=True,
     )
     return 1 if resultado.injected or resultado.updated or resultado.removed else 0
+
+
+def _localizar_par(base: Path, db: str, sufijo: str) -> Path | None:
+    """El fichero del par SimaticSD del bloque, si esta en la exportacion.
+
+    Tolera los dos layouts: en la carpeta de TIA o en la raiz, y tambien
+    la jerarquia de carpetas del PLC. La busqueda es la misma que usa la
+    lectura del diff: si aqui se buscara solo la ruta exacta, la prevision
+    contaria cambios de comentario que el sync luego omitiria en silencio.
+    """
+    directo = base / f"{db}{sufijo}"
+    if directo.is_file():
+        return directo
+    for encontrado in sorted(base.rglob(f"{db}{sufijo}")):
+        return encontrado
+    return None
 
 
 def _ignorar_tabla_de_n_max(tabla_config: str) -> Callable[[str, list[str]], set[str]]:

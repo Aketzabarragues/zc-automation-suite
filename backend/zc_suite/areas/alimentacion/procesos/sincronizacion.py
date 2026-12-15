@@ -157,14 +157,7 @@ def proc_arrays_para_apply(
     avisos = list(db_missing)
     resultados: dict[str, dict[str, dict[int, str]]] = {}
     if db_param not in db_missing:
-        resultados[db_param] = {
-            "PReal": dict(mapa["preal"]),
-            "PReal_Vis": dict(mapa["preal"]),
-            "Aux.PReal_ValorAnterior": dict(mapa["preal"]),
-            "PInt": dict(mapa["pint"]),
-            "PInt_Vis": dict(mapa["pint"]),
-            "Aux.PInt_ValorAnterior": dict(mapa["pint"]),
-        }
+        resultados[db_param] = _arrays_del_db_param(mapa)
     if db_alm not in db_missing:
         resultados[db_alm] = {"ALM": dict(mapa["alm"])}
     if avisos:
@@ -176,6 +169,23 @@ def proc_arrays_para_apply(
 
 
 # ── la edicion offline ──────────────────────────────────────────────────────
+
+
+def _arrays_del_db_param(mapa: dict[str, dict[int, str]]) -> dict[str, dict[int, str]]:
+    """Los mapas de apply del DB_PARAM: un array y sus satelites.
+
+    Se recorre ``ARRAYS_PROCESO`` en vez de escribir la lista a mano: si
+    alguien anade un array (o un satelite), el mapa de apply lo lleva sin
+    que haya que acordarse de anadirlo tambien aqui (si no, sus
+    comentarios se silenciarian sin error ni aviso).
+    """
+    arrays: dict[str, dict[int, str]] = {}
+    for nombre, _tipo, pertenece in ARRAYS_PROCESO:
+        if pertenece not in ("PReal", "PInt"):
+            # El ALM va en su propio DB.
+            continue
+        arrays[nombre] = dict(mapa[pertenece.lower()])
+    return arrays
 
 
 def proc_confirmar_db(
