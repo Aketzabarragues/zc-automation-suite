@@ -41,6 +41,10 @@ import {
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui/toggle-group";
 import TablaDatos from "../componentes/TablaDatos.vue";
 import { usePlcStore } from "../stores/plc.js";
 import { useTiaStore } from "../stores/tia.js";
@@ -220,20 +224,20 @@ onMounted(() => {
       </CardHeader>
 
       <CardContent>
-        <div class="grid gap-2.5">
-          <Button
+        <ToggleGroup
+          type="single"
+          orientation="vertical"
+          :model-value="plc.seleccionado || undefined"
+          :spacing="2.5"
+          class="w-full"
+          @update:model-value="plc.seleccionar"
+        >
+          <ToggleGroupItem
             v-for="disponible in plc.plcs"
             :key="disponible.nombre"
-            type="button"
-            class="h-auto w-full cursor-pointer justify-start gap-3 rounded-lg px-3.5 py-3 text-left whitespace-normal"
-            :class="
-              disponible.nombre === plc.seleccionado
-                ? 'border-primary bg-primary/10'
-                : 'border-transparent bg-muted/45 hover:bg-muted/70'
-            "
-            :aria-pressed="disponible.nombre === plc.seleccionado"
+            :value="disponible.nombre"
+            class="h-auto w-full justify-start gap-3 rounded-lg border border-transparent bg-muted/45 px-3.5 py-3 text-left whitespace-normal hover:bg-muted/70 data-[state=on]:border-primary data-[state=on]:bg-primary/10"
             :data-testid="'plc-card-' + disponible.nombre"
-            @click="plc.seleccionar(disponible.nombre)"
           >
             <span
               class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background"
@@ -255,8 +259,8 @@ onMounted(() => {
             >
               Seleccionado
             </Badge>
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </CardContent>
     </Card>
 
