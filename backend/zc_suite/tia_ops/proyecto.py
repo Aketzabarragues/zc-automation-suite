@@ -30,13 +30,19 @@ def abrir_proyecto(portal: Any, ruta: str) -> dict[str, Any]:
         ``{"abierto": True, "ruta": ruta}``.
 
     Raises:
-        OperacionError: si la ruta esta vacia o el fichero no existe.
+        OperacionError: si la ruta esta vacia, el fichero no existe o TIA
+            rechaza la apertura.
     """
     if not ruta:
         raise OperacionError("Se requiere la ruta del proyecto.")
     if not os.path.isfile(ruta):
         raise OperacionError(f"El archivo de proyecto no existe: '{ruta}'.")
-    portal.open_project(project_file_path=ruta)
+    try:
+        portal.open_project(project_file_path=ruta)
+    except Exception as exc:
+        # Un fallo .NET (version incompatible, proyecto ya abierto) sale
+        # crudo; aqui se tipa como OperacionError, como el resto del paquete.
+        raise OperacionError(f"No se pudo abrir el proyecto '{ruta}': {exc}") from exc
     return {"abierto": True, "ruta": ruta}
 
 

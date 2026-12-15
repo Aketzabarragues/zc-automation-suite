@@ -81,6 +81,24 @@ def test_abrir_proyecto_falla_sin_ruta() -> None:
         ops.abrir_proyecto(portal, "")
 
 
+def test_abrir_proyecto_tipa_el_fallo_de_tia(tmp_path: Path) -> None:
+    """Un fallo .NET al abrir el proyecto sale tipado, no crudo.
+
+    El SDK lanza excepciones propias (version incompatible, proyecto ya
+    abierto): sin envolver, el fallo se escapa del modulo sin tipar.
+    """
+
+    class PortalQueFalla(PortalFalso):
+        def open_project(self, project_file_path: str) -> None:
+            raise RuntimeError("el proyecto ya esta abierto")
+
+    proyecto = tmp_path / "PRUEBA.ap18"
+    proyecto.write_text("x", encoding="utf-8")
+
+    with pytest.raises(OperacionError, match="No se pudo abrir el proyecto"):
+        ops.abrir_proyecto(PortalQueFalla(), str(proyecto))
+
+
 def test_lo_publico_devuelve_solo_primitivos(tmp_path: Path) -> None:
     """Ningun objeto .NET sale del modulo."""
     proyecto = tmp_path / "PRUEBA.ap18"
