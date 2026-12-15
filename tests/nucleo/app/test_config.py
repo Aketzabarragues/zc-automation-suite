@@ -171,6 +171,26 @@ def test_un_config_que_no_es_json_falla(tmp_path: Path) -> None:
         cargar_config(ruta)
 
 
+def test_un_config_bloqueado_falla_tipado(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un OSError al leer sale tipado como ConfigError.
+
+    ``cargar_config`` reimplementaba la lectura y solo capturaba
+    JSONDecodeError: un fichero bloqueado por otro proceso (PermissionError,
+    subclase de OSError) escapaba sin tipar y la ruta HTTP respondia 500
+    generico.
+    """
+    ruta = tmp_path / "config.json"
+    ruta.write_text("{}", encoding="utf-8")
+
+    def bloqueado(self: Path, *args: Any, **kwargs: Any) -> str:
+        raise PermissionError("fichero bloqueado por otro proceso")
+
+    monkeypatch.setattr(Path, "read_text", bloqueado)
+
+    with pytest.raises(ConfigError, match="No se pudo leer"):
+        cargar_config(ruta)
+
+
 def test_un_config_inexistente_falla(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="No se encontro"):
         cargar_config(tmp_path / "no-existe.json")
