@@ -13,6 +13,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from zc_suite.errores import OperacionError
 from zc_suite.simatic.ml.rutas_xml import (
     NAME_TAG,
     USER_CONSTANT_TAG,
@@ -47,15 +48,18 @@ class ParserConstantesUsuario:
             descartan).
 
         Raises:
-            FileNotFoundError: si el archivo no existe.
-            ET.ParseError: si el XML no es valido.
+            OperacionError: si el archivo no existe o el XML no es valido
+                (fallo esperado: warning sin traceback).
         """
         ruta = Path(ruta_xml)
         if not ruta.is_file():
-            raise FileNotFoundError(
-                f"No se encontro el archivo XML: '{ruta}'"
-            )
-        tree = ET.parse(str(ruta))
+            raise OperacionError(f"No se encontro el archivo XML: '{ruta}'")
+        # Un export truncado o ilegible es fallo esperado (warning sin
+        # traceback), no un error interno con traceback crudo.
+        try:
+            tree = ET.parse(str(ruta))
+        except (OSError, ET.ParseError) as exc:
+            raise OperacionError(f"XML ilegible '{ruta.name}': {exc}") from exc
         raiz = tree.getroot()
         return ParserConstantesUsuario._extraer_constantes(raiz)
 
