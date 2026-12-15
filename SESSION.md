@@ -8,10 +8,11 @@ informe esta en `docs/AUDITORIA_BACKEND.md`: 118 hallazgos (11 Alta, 30 Media,
 77 Baja) con fichero y linea, regla incumplida, correccion propuesta y un plan
 de accion por bloques (P1-P4).
 
-**Los bloques P1 (12 puntos), P2 (8 puntos) y P3 (15 puntos) estan
+**Los bloques P1 (12 puntos), P2 (8 puntos), P3 (15 puntos) y el sub-lote
+P4-A (robustez, concurrencia y capas: 19 puntos + L5-3 por efecto) estan
 resueltos**, cada correccion con su test, verificados y commiteados en
-`feature/ui-shadcn-puro`, sin push. Queda P4 (limpieza: DRY, capas, codigo
-muerto, robustez).
+`feature/ui-shadcn-puro`, sin push. Queda P4-B (limpieza: DRY y codigo
+muerto).
 
 ## Cambios realizados
 
@@ -68,11 +69,43 @@ posteriores a la transaccion confirmada llevan `resumen_transacciones`
 - `areas/alimentacion/config.py`: `min_length=1` en los ocho campos de nombre
   del modelo (L11-9).
 
+### Sub-lote P4-A — robustez, concurrencia y capas (19 fixes)
+
+- **Concurrencia** (`d65754d`, `b3fae03`, `313d041`, `ffd9f74`): el servidor
+  senaliza el paro con un `Event` en vez de una bandera (L1-5); `_job_actual`
+  se asigna dentro del lock de `_bucle` y la ventana de cancelacion se cierra
+  (L3-3); `Sesion` estrena `seleccionar_plc` y `estado_hidratacion` bajo un
+  solo lock (L6-4, L6-6) y las rutas de PLC y sesion los usan.
+- **simatic/ml** (`c62464b`, `4509d2e`, `f128448`): `guardar` registra los
+  namespaces y escribe con temp + `os.replace` (L9-4, L9-5); los XPath se
+  cualifican con las constantes de `rutas_xml.py` (L9-2), con test de
+  regresion de reuso de namespace.
+- **simatic/sd** (`296bcb8`, `e3111e4`): `comentarios_array` tipa sus fallos
+  (`OperacionError`), fija `width=10**6` en el YAML, conserva los idiomas no
+  tocados al reconstruir el `.s7res` y escribe atomico el par (L10-3, L10-4,
+  L10-8, L10-9); `propiedades` aplica `re.escape` al identificador y escribe
+  atomico el par `.s7dcl`/`.s7res` con `.s7res` primero (L10-5, L10-6).
+- **Cabecera** (`aca4e95`): `UnicodeDecodeError` capturada en las dos lecturas
+  y la ventana de busqueda pasa a offset de prefijo sobre `datos` (L10-10,
+  L10-11).
+- **Almacen** (`897799b`): lock alrededor de las asignaciones y del snapshot
+  de `estado()`, con el parseo fuera del lock; `configuracion` y `entidades`
+  salen como `dict()` (L12-5, L12-6).
+- **Mapa** (`111699d`): las filas con `num_db <= 0` se descartan del filtro y
+  si no queda ninguna aplica el fallback a `uid` con su aviso — ya no se
+  produce `DB0_CPR_PARAM` (L14-2).
+- **Capas** (`c755cb3`): `proyecto_activo` se mueve a `tia_ops/_resolver.py`
+  (lanza `OperacionError`); `transaccion` lo importa de alli y lo traduce a
+  `SinProyectoError` en su borde; `tests/test_fronteras.py` prohibe ahora
+  `tia_ops -> nucleo` (L7-1).
+- **L5-3**: resuelto por efecto del fix de L4-1 (bloque P1): `_borrar` ya
+  propaga el fallo del `rmtree` como `OperacionError`.
+
 ### Verificacion
 
-`python3 -m pytest tests/ -q`: **1296 passed** (baseline pre-P2: 1201).
-`ruff check .`: limpio. `npm test` en `frontend/`: 297 passed (P3 no toca
-frontend; verificado igualmente).
+`python3 -m pytest tests/ -q`: **1324 passed** (baseline pre-P2: 1201;
+pre-P4-A: 1296). `ruff check .`: limpio. `npm test` en `frontend/`: 297
+passed (P4-A no toca frontend; verificado igualmente).
 
 ## Decisiones tecnicas
 
@@ -97,20 +130,27 @@ frontend; verificado igualmente).
   diseno).
 - **L11-2** (compilacion post-commit con `{"ok": False}`): decision
   documentada — se mantiene la desviacion.
-- **L7-1** (`tia_ops` importa `nucleo`): preparado para P4 (mover
-  `proyecto_activo` a `tia_ops/_resolver.py` + comprobacion de frontera en
-  `tests/test_fronteras.py`).
+- **L7-1** (`tia_ops` importa `nucleo`): resuelto en P4-A. `proyecto_activo`
+  se movio a `tia_ops/_resolver.py` y lanza `OperacionError` (ese modulo ya lo
+  importaba); `transaccion` lo traduce a `SinProyectoError` en su borde para no
+  cambiar el contrato del nucleo. `SinProyectoError` se queda en el nucleo:
+  moverlo a `zc_suite.errores` lo descolgaria de `TIAError`.
+- **L10-8** (merge de idiomas): `_fusionar_multilingual_texts` conserva las
+  entradas originales del `MultiLingualTexts` y muta solo el `es-ES` de las
+  entradas tocadas; las no tocadas no se fabrican desde el fallback.
+- **L10-6/L10-9** (orden del par): temp + `os.replace` con `.s7res` primero —
+  una muerte a mitad deja entradas MLC huerfanas (inocuas), no una referencia
+  `.s7dcl` colgante.
+- **L10-11**: la ventana de busqueda es un offset de prefijo sobre `datos`
+  (59 saltos de linea), sin recomponer con `splitlines()`.
 
 ## Pendientes / siguiente paso inmediato
 
-1. **Bloque P4** — limpieza: DRY (L16-3, L16-6, L17-7, L11-8/L13-8/L13-10,
-   L7-3, L10-12, L9-8, L13-4, L13-7, L15-5), capas (L7-1: mover
-   `proyecto_activo` y `SinProyectoError` y anadir la frontera `tia_ops ->
-   nucleo` a `tests/test_fronteras.py`), codigo muerto (L1-4, L2-4, L2-5,
-   L3-5, L5-5, L9-10, L10-7, L12-8, L12-10, L12-11, L13-5, L13-6, L14-4,
-   L16-4, L16-5, L17-3, L17-5) y robustez (escrituras atomicas, namespaces,
-   segmentos XML, locks, race del servidor). Tambien quedan sin cobertura
-   L14-2 y L17-7.
+1. **P4-B** — limpieza pendiente: DRY (L16-3, L16-6, L17-7, L11-8/L13-8/L13-10,
+   L7-3, L10-12, L9-8, L13-4, L13-7, L15-5) y codigo muerto (L1-4, L2-4,
+   L2-5, L3-5, L5-5, L9-10, L10-7, L12-8, L12-10, L12-11, L13-5, L13-6,
+   L14-4, L16-4, L16-5, L17-3, L17-5). L14-2 ya tiene cobertura (P4-A);
+   L17-7 sigue sin ella.
 2. Boton de cancelar en la SPA (la ruta `POST
    /api/v1/trabajos/<job_id>/cancelar` ya existe; falta enlazarla desde
    `frontend/`).
