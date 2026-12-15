@@ -8,11 +8,12 @@ informe esta en `docs/AUDITORIA_BACKEND.md`: 118 hallazgos (11 Alta, 30 Media,
 77 Baja) con fichero y linea, regla incumplida, correccion propuesta y un plan
 de accion por bloques (P1-P4).
 
-**Los bloques P1 (12 puntos), P2 (8 puntos), P3 (15 puntos) y el sub-lote
-P4-A (robustez, concurrencia y capas: 19 puntos + L5-3 por efecto) estan
-resueltos**, cada correccion con su test, verificados y commiteados en
-`feature/ui-shadcn-puro`, sin push. Queda P4-B (limpieza: DRY y codigo
-muerto).
+**Los bloques P1 (12 puntos), P2 (8 puntos), P3 (15 puntos) y el bloque P4
+completo (P4-A: 20, P4-B: 54) estan resueltos**, cada correccion con su test,
+verificados y commiteados en `feature/ui-shadcn-puro`, sin push. Quedan dos
+puntos **por decision del operario**: **L7-5** (`abrir_proyecto` sin llamador
+en produccion; el fallo de TIA ya sale tipado) y **L2-7** (dos instancias
+compartiendo el `zc.log`: pide un mutex de instancia o un log por PID).
 
 ## Cambios realizados
 
@@ -101,11 +102,81 @@ posteriores a la transaccion confirmada llevan `resumen_transacciones`
 - **L5-3**: resuelto por efecto del fix de L4-1 (bloque P1): `_borrar` ya
   propaga el fallo del `rmtree` como `OperacionError`.
 
+### Sub-lote P4-B — deduplicacion DRY y codigo muerto (41 fixes)
+
+- **Helpers comunes del area** (`2c54f12`, `95792ef`): `_recalcular_prevision`
+  (copiado en los tres dominios) y `_paso` (byte a byte identico en los tres
+  FBs de prevision) viven en `funciones/_recalcular.py` y `funciones/_pasos.py`,
+  junto a `_transaccion.py`. El nombre del helper es el del fichero: lo exige
+  `tests/test_fronteras_dominio.py::test_cada_fb_vive_en_su_propio_fichero`.
+- **Localizador de XML y constantes** (`1eed0cd`, `4c1570f`): las tres
+  variantes (`localizar_xml` comun, `disp_localizar_xml` y `_localizar_xml`)
+  se unifican en `sincronizacion_comun.localizar_xml`, que devuelve `Path |
+  None` (None = la tabla no esta en el export). `EXTENSION_XML` y
+  `COMENTARIO_SLOT_CERO` quedan en un solo sitio; `TIPO_ARRAY` en
+  `entidades/diferencias.py`; `ENCODING_SD` desaparece (el area usa
+  `SD_ENCODING` de `simatic.sd`).
+- **`tia_ops` y `simatic`** (`a0d2330`, `9f82991`, `4fd17f9`, `4eb334f`):
+  `_propiedad` y `_ruta_corta` pasan a `propiedad_de` y `ruta_de` en
+  `_resolver.py`; el recorrido de constantes de SimaticML vive en
+  `simatic/ml/_constantes.py`; la codificacion de SimaticSD en
+  `simatic/sd/_constantes.py`, y `textos_mlc` delega en `mlc.mapa_mlc`.
+- **Codigo muerto del nucleo** (`adec81d`, `8ce2126`): `perder_tia` delega en
+  `vaciar()`, la sesion de la app vive en `web/app.py` (junto a `servicio()` y
+  `bus()`), y se borran `ruta_config_usuario()`, `ConfigRutas`,
+  `Config.paths` y `eventos_de()`. `main.py` usa `CLAVE_CATALOGO`.
+- **Codigo muerto del area** (`3d4467f`, `14e3679`): el bloque redundante del
+  N_MAX de entidades en el parser, la clave `"archivo"` del volcado, el campo
+  `Dominio.catalogo` (17 asignaciones), `DiffEntidades.vacio`,
+  `DiffComentarios.total_cambios` y el parametro `tabla` de `_aplicar_n_max`.
+- **Procesos** (`cca0f7d`): `proc_datos_manifest` y `proc_copiar_carpeta` en
+  `procesos/plantillas.py`; `HINT_SIN_ESCANEO` en `generar_prevision.py`.
+- **Menores de `tia_ops`, `simatic` y nucleo** (`fe8531e`, `8cb1ae8`,
+  `3e43130`, `addf99a`): el SDK deja de tragarse sus fallos (L8-1, L8-2,
+  L8-5, L8-7, L8-3, L8-4, L7-2, L7-4, L9-7), el arranque no muere por el log
+  (L2-6), `conectar` usa `pid_del_portal` (L3-4) y `abrir_proyecto` tipa el
+  fallo de TIA (parte de L7-5).
+
+Ocho hallazgos de P4-B no eran solo limpieza, y por eso llevan test propio:
+
+- **L14-4**: `current_count` contaba los slots del mapa de comentarios (que
+  trae una entrada por cada slot del Excel **y** de TIA). Con el Excel
+  pidiendo mas slots, el conteo daba igual que el deseado y tapaba los que
+  faltaban. Ahora cuenta los indices del `.s7dcl`.
+- **L16-4**: los diffs se indexaban por tabla, asi que dos tipos con la misma
+  `tabla_tags` se pisaban. Se indexan por `(tipo, tabla)` y el tipo lo da el
+  config (no el nombre de la tabla).
+- **L16-5**: los slots que anade el Excel no estan en `slots_tia`, asi que no
+  se pintaban y el resumen no cuadraba con la vista.
+- **L17-5**: sin escaneo fresco, los FB de procesos declaraban 5 y 8 pasos y
+  no ejecutaban ninguno (trabajo "ok" con todo en "pending"). Ahora se
+  comprueba el escaneo antes de `job.empezar` y se declaran solo los pasos que
+  se ejecutan.
+- **L5-5**: un cambio con las props vacias terminaba "ok" sin aplicar nada.
+- **L8-1/L8-2/L8-5/L8-7**: un `Name` indescodificable tumbaba el sync; una
+  lectura del resultado de compilar fallida se leia como "compilacion limpia";
+  un filtro de exportacion vacio y una carpeta de importacion vacia eran
+  no-ops silenciosos.
+- **L2-6**: un `OSError` al crear la carpeta de reserva de los logs tumbaba
+  `main()` antes de instalar el handler: en el `.exe` es una muerte
+  silenciosa.
+
+Ademas del bloque, se cerraron los menores que quedaban: L2-3 (el config
+tiene que ser un objeto JSON), L5-6 (el detalle de la exportacion cuenta
+los exportados y avisa de los omitidos), L11-6 (el temporal del Excel no
+se queda huerfano si el trabajo no se encola), L11-10 (docstring
+caducado), L12-7 (columnas duplicadas: aviso), L12-9 (tabla presente pero
+vacia: aviso), L13-3 (el diff y el mapa de comentarios admiten los mismos
+dispositivos), L13-9 (el par SimaticSD se busca con la misma busqueda
+tolerante que la lectura), L14-3 (un proceso sin codigo ni nombre se
+rechaza), L15-3 (el mapa de apply se deriva de `ARRAYS_PROCESO`) y L15-4
+(un Excel corrupto sale tipado).
+
 ### Verificacion
 
-`python3 -m pytest tests/ -q`: **1324 passed** (baseline pre-P2: 1201;
+`python3 -m pytest tests/ -q`: **1376 passed** (baseline pre-P2: 1201;
 pre-P4-A: 1296). `ruff check .`: limpio. `npm test` en `frontend/`: 297
-passed (P4-A no toca frontend; verificado igualmente).
+passed (P4 no toca frontend; verificado igualmente).
 
 ## Decisiones tecnicas
 
@@ -143,17 +214,47 @@ passed (P4-A no toca frontend; verificado igualmente).
   `.s7dcl` colgante.
 - **L10-11**: la ventana de busqueda es un offset de prefijo sobre `datos`
   (59 saltos de linea), sin recomponer con `splitlines()`.
+- **L16-3/L16-6** (nombres de los helpers): el helper se llama como el
+  fichero que lo contiene (`_recalcular.py` -> `_recalcular()`), porque
+  `tests/test_fronteras_dominio.py` lo exige para todo modulo de
+  `funciones/`. El nombre publico que proponia la auditoria
+  (`recalcular_prevision`) habria pedido relajar ese test.
+- **L11-8/L13-8/L13-10** (contrato de `localizar_xml`): se unifica con el mas
+  seguro de los tres (`Path | None`, None = la tabla no esta en el export). Los
+  FB que necesitan una ruta aunque el XML falte (el diff, que reporta
+  `xml_ausente`) construyen la ruta plana.
+- **L16-4** (clave de los diffs): `(tipo, tabla)` en vez de solo `tabla`. El
+  tipo lo da el config (la fuente de verdad), no el nombre de la tabla; con el
+  config actual ambos coinciden, asi que el shape de la SPA no cambia.
+- **L17-5** (pasos declarados): se comprueba el escaneo antes de
+  `job.empezar` y se declara una lista reducida. Se eligio esto y no "marcar
+  los pasos como ejecutados a mano" porque el faceplate debe reflejar lo que
+  de verdad se hizo.
+- **L2-4** (`ruta_config_usuario`): se borro en vez de reutilizarla.
+  `resolver_config` parameteriza subcarpeta y nombre (los tests los fuerzan);
+  la funcion hardcodeaba las constantes del modulo, asi que llamarla desde
+  `resolver_config` ignoraria esos parametros.
+- **L8-2** (resultado de compilar ilegible): el resultado lleva un campo
+  `legible`; si TIA lanzo al leerlo, `compilar_plc` falla en vez de reportar
+  una compilacion limpia que no ha podido comprobar. `compilar_bloques` no
+  cambia: su respaldo es `is_consistent()`.
 
 ## Pendientes / siguiente paso inmediato
 
-1. **P4-B** — limpieza pendiente: DRY (L16-3, L16-6, L17-7, L11-8/L13-8/L13-10,
-   L7-3, L10-12, L9-8, L13-4, L13-7, L15-5) y codigo muerto (L1-4, L2-4,
-   L2-5, L3-5, L5-5, L9-10, L10-7, L12-8, L12-10, L12-11, L13-5, L13-6,
-   L14-4, L16-4, L16-5, L17-3, L17-5). L14-2 ya tiene cobertura (P4-A);
-   L17-7 sigue sin ella.
-2. Boton de cancelar en la SPA (la ruta `POST
+1. **L7-5** (`abrir_proyecto` en `tia_ops/proyecto.py`): sin llamador en
+   produccion, solo tests. Es una operacion del SDK, no codigo muerto por
+   descuido: cablear una ruta o borrarla es decision del operario. Si se
+   queda, el fallo de TIA ya sale tipado (`OperacionError`); el contrato
+   mejoraria con `TIAError` (cuelga de `ZCError`, asi que el cambio es
+   compatible con quien la llama).
+2. **L2-7** (dos instancias comparten el `zc.log`): en Windows la rotacion
+   falla con `PermissionError` mientras el otro proceso lo tiene abierto y
+   las lineas se pierden en silencio. El fix es un mutex de instancia
+   unica o un log por PID, y cambia como arranca la app en la maquina del
+   operario: decision suya.
+3. Boton de cancelar en la SPA (la ruta `POST
    /api/v1/trabajos/<job_id>/cancelar` ya existe; falta enlazarla desde
    `frontend/`).
-3. Smoke en vivo contra TIA de PRUEBA antes de mergear (lo corre el
+4. Smoke en vivo contra TIA de PRUEBA antes de mergear (lo corre el
    operario): los cambios tocan los tres syncs, el apply de bloques, las
    rutas del PLC y el parser del Excel.
