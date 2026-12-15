@@ -501,6 +501,40 @@ def test_cambiar_propiedad_cambia_el_numero() -> None:
     assert bloque.get_property(name="Number") == "25"
 
 
+@pytest.mark.parametrize(
+    "valor",
+    [None, "", "  ", 25, True, False, 12.5, [], {}],
+)
+def test_cambiar_propiedad_rechaza_un_nombre_invalido_sin_tocar_el_sdk(
+    valor: Any,
+) -> None:
+    """Un nombre invalido jamas llega a set_property.
+
+    ``str(None)`` es ``"None"`` y la verificacion de ``cambiar_propiedad``
+    lo daria por aplicado (``"None" == "None"`` pasa): TIA se quedaria con
+    el bloque renombrado a ``"None"`` y la transaccion lo confirmaria.
+    """
+    bloque = BloqueFalso("OB1_MAIN")
+    portal, _plc = _portal([bloque])
+
+    with pytest.raises(OperacionError, match="no es valido"):
+        ops.cambiar_propiedad(portal, "ZC_PLC_STD", "OB1_MAIN", "Name", valor)
+
+    assert bloque.llamadas == []
+    assert bloque.get_name() == "OB1_MAIN"
+
+
+def test_cambiar_propiedad_acepta_un_nombre_valido() -> None:
+    """Un nombre no vacio llega a set_property."""
+    bloque = BloqueFalso("OB1_MAIN")
+    portal, _plc = _portal([bloque])
+
+    resultado = ops.cambiar_propiedad(portal, "ZC_PLC_STD", "OB1_MAIN", "Name", "NUEVO")
+
+    assert resultado["valor"] == "NUEVO"
+    assert bloque.get_name() == "NUEVO"
+
+
 def test_cambiar_propiedad_rechaza_una_propiedad_no_editable() -> None:
     portal, _plc = _portal([BloqueFalso("OB1_MAIN")])
 

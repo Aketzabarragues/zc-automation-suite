@@ -81,6 +81,33 @@ def test_editar_rechaza_un_numero_invalido_sin_tocar_el_portal(
     assert bloques[0].propiedades["Number"] == "10"
 
 
+@pytest.mark.parametrize("valor", [None, "", "  ", 25, True, []])
+def test_editar_rechaza_un_nombre_invalido_sin_tocar_el_portal(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    valor: Any,
+) -> None:
+    """El nombre invalido se rechaza en el paso 'validar'.
+
+    No se abre transaccion ni se llama a set_property: ``str(None)`` es
+    ``"None"`` y TIA se quedaria con el bloque renombrado a ``"None"``.
+    """
+    servicio, ts, bloques, eventos = entorno
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"OB1_MAIN": {"Name": valor}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "nombre" in evento["error"].lower()
+    assert ts.portal.proyecto.transacciones == []
+    assert bloques[0].llamadas == []
+
+
 @pytest.mark.parametrize(
     ("valor", "esperado"),
     [(0, "0"), ("123", "123"), (25, "25")],
