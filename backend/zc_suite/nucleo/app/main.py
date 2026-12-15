@@ -54,6 +54,7 @@ from zc_suite.nucleo.web.rutas import conexion as rutas_conexion
 from zc_suite.nucleo.web.rutas import config as rutas_config
 from zc_suite.nucleo.web.rutas import plc as rutas_plc
 from zc_suite.nucleo.web.rutas import sesion as rutas_sesion
+from zc_suite.nucleo.web.rutas import trabajos as rutas_trabajos
 from zc_suite.nucleo.web.rutas.config import CLAVE_ESTADO_CONFIG
 
 logger = logging.getLogger(__name__)
@@ -157,6 +158,7 @@ def montar_app(
     rutas_catalogo.registrar(app)
     rutas_config.registrar(app)
     rutas_sesion.registrar(app)
+    rutas_trabajos.registrar(app)
     log_de_arranque(config_en_uso, ids_areas)
     return app
 
