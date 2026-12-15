@@ -241,6 +241,12 @@ de estar activo o cuando el operario lo cierra a mano.
 - L44 `text-green-500` / `text-amber-500` y L49 `text-green-500`, L50
   `text-amber-500`: niveles `success` y `warning` de la consola (tokens del
   proyecto en `style.css`, ditto).
+- El boton de "ver detalle" conserva `h-auto px-0` sobre el `Button` de
+  variante `link`: sin ellos, el boton mide 28px (el `h-6` de `size="xs"` no
+  es el alto que le da el contenido) y sobresale 5px por encima y por debajo
+  de la linea de texto, con lo que las lineas con detalle serian un 36% mas
+  altas y el texto ganaria 16px de separacion horizontal. Es la unica
+  altura forzada que queda en el repo, y es aqui donde hace falta.
 
 ## Anomalias conocidas que quedan sin resolver
 

@@ -14,27 +14,35 @@ la correccion propuesta mas pequena.
 
 51 hallazgos en los 37 ficheros auditados: **4 Alta, 17 Media, 30 Baja**.
 
-**Estado: 38 resueltos (Bloques P1, P2, P3 y P4-A).** Quedan 13: 0 Alta,
-2 Media, 11 Baja. Los cuatro Alta estan resueltos (el timeout de `esperar()`
-en el store de trabajos, la validacion del numero de bloque, el vaciado del
-arbol del PLC tras un fallo, y los cuatro errores que nadie ve). El Alto del
-Lote 8 (los cinco stores del area) queda cubierto por el timeout de
-`esperar()` del store de trabajos, que es quien resuelve la promesa.
+**Estado: 51/51 hallazgos resueltos (Bloques P1, P2, P3, P4-A y P4-B).**
+Quedan **0**: 4 Alta, 17 Media y 30 Baja, todos con la marca `[RESUELTO]`
+en su titulo.
 
-P4-A (codigo muerto, estado y contratos) esta resuelto: los getters sin
-lector (`esperando`, `streamCaido`, `plcActual`, `hayColisiones`,
-`puedeCrear`), los estados sin lector (`estadoStream`, `hidratada`,
-`cargando`, `cargada`, `ruta`, `origen`, `historial`, `cargadoEn`), las
-acciones `limpiar()` de entidades y procesos, los exports `RUTA_*`/`ID_AREA`
-sin importador, el temporizador del demo que crecia sin cota, y el contrato
-de `guardarRutaPlantillas`, que devolvia `true` aunque el recargo fallara.
+Los cuatro Alta: el timeout de `esperar()` en el store de trabajos (que
+cubre tambien a los cinco stores del area), la validacion del numero de
+bloque antes de guardarlo, el vaciado del arbol del PLC tras un fallo de
+seleccion, y los cuatro errores que nadie ve (`plc.error`, `tia.aviso`,
+`sesion.error` y el fallo inicial de `estado()`).
 
-Lo que queda es la segunda mitad de P4: los dos Media (la mutacion del
-estado del store desde `eventos.js` y el `Boolean` del contrato de
-`puedeCrearPara`, ya corregidos de paso) y las Bajas. Los hallazgos
-resueltos llevan la marca `[RESUELTO]` en su titulo.
+P4-A (codigo muerto, estado y contratos) y P4-B (logica duplicada y
+composicion) estan resueltos: los getters sin lector (`esperando`,
+`streamCaido`, `plcActual`, `hayColisiones`, `puedeCrear`), los estados sin
+lector (`estadoStream`, `hidratada`, `cargando`, `cargada`, `ruta`,
+`origen`, `historial`, `cargadoEn`), las acciones `limpiar()` de entidades
+y procesos, los exports `RUTA_*`/`ID_AREA` sin importador, el temporizador
+del demo que crecia sin cota, el contrato de `guardarRutaPlantillas`, la
+duplicacion de `claseDeTransaccion` (que vive ahora en
+`areas/alimentacion/transacciones.js`) y del patron prevision + aplicar
+(que vive ahora en `areas/alimentacion/stores/_prevision.js`), y los once
+ajustes de composicion con shadcn-vue.
+
+Los 51 hallazgos conservan su texto original (regla incumplida y correccion
+propuesta); lo que se resolvio se anade bajo el texto del hallazgo.
 
 ### Recuento por categoria
+
+El recuento es de los 51 hallazgos de la auditoria, con independencia de que
+esten ya resueltos: todos lo estan.
 
 | Categoria | Alta | Media | Baja | Total |
 |---|---|---|---|---|
@@ -139,8 +147,8 @@ duplicada**.
     `crear_proceso.js` y las dos funciones la llaman.
 
 **P4 - Quitar el ruido (12 codigo muerto + 3 duplicados + el resto)**
-**P4-A RESUELTO** (codigo muerto, estado y contratos). **P4-B pendiente**
-(logica duplicada y las Bajas de composicion).
+**RESUELTO** (P4-A: codigo muerto, estado y contratos. P4-B: logica
+duplicada y ajustes de composicion).
 
 11. [x] Borrar el estado muerto. Hecho: `esperando` (`eventos.js:113`),
     `streamCaido` y `estadoStream` (`tia.js:34,23`), `historial`
@@ -152,24 +160,37 @@ duplicada**.
     e `ID_AREA` sin importador. Ademas: la accion `fijarDemo()` sustituye a
     la mutacion `tia.demo = demo`, y `vaciar()` del store de PLC libera
     `ocupado`.
-    `trabajo_actual` (`tia.js:21`) ya no esta muerto: lo lee el `:disabled`
-    de los botones de conexion (punto 5 de P2).
-12. [ ] Extraer `claseDeTransaccion`, copiada identica en **cuatro** vistas
-    (`CrearProceso.vue:148`, `ComentariosProceso.vue:286`,
-    `Dispositivos.vue:126`, `Entidades.vue:112`), y el patron
-    "prevision + aplicar" copiado en tres stores
-    (`dispositivos.js`, `entidades.js`, `procesos.js`).
-13. [ ] Lo demas de severidad Baja: `data-icon` en los iconos de `Button`,
-    `cn()` en vez de ternarios, `size-10` en `Inicio.vue`, `Separator` en
-    `ConsolaLogs.vue:57`, `TableEmpty` en `Entidades.vue`, `required` en los
-    props de `DialogoConfirmacion.vue`, `sm:max-w-md!` en
-    `DialogoConfirmacion.vue:83`, y el `mutacion directa` de `eventos.js`
-    que queda.
+12. [x] Extraer `claseDeTransaccion`, que estaba copiada identica en
+    **cuatro** vistas, y el patron "prevision + aplicar" de los tres
+    stores. Hecho: la clase vive en
+    `frontend/src/areas/alimentacion/transacciones.js` y la importan las
+    cuatro vistas (`CrearProceso.vue`, `ComentariosProceso.vue`,
+    `Dispositivos.vue`, `Entidades.vue`). El patron vive en
+    `frontend/src/areas/alimentacion/stores/_prevision.js`
+    (`previsionVigente`, `hidratarPrevision`, `generarPrevision` y
+    `aplicarPrevision`), que usan los tres stores. Las diferencias de
+    procesos (el `proc_uid`, la validacion del proceso elegido, el
+    `aplicadoEn`) entran por el parametro `porProceso`. Los nombres de
+    estado, getters, acciones y mensajes de error no cambian: los specs
+    siguen en verde sin tocarlos.
+13. [x] Lo demas de severidad Baja. Hecho: `data-icon` en los iconos de
+    `Button` (`FaceplateProgreso.vue`, `TablaDatos.vue`), `cn()` en vez de
+    ternarios (`TablaDatos.vue`, `EditorBloques.vue`, `Plc.vue`), `size-10`
+    en `Inicio.vue`, `Separator` en `ConsolaLogs.vue:57`, `TableEmpty` en
+    `Entidades.vue`, `required` y `sm:max-w-md!` en
+    `DialogoConfirmacion.vue`, y las clases redundantes que duplicaban la
+    base de los primitivos (`Card` y `Badge` de `FaceplateProgreso.vue`).
 
 Ademas, en P4-A se corrigio el contrato de `guardarRutaPlantillas`
 (`crear_proceso.js:270`): devolvia `true` aunque el recargo del listado
 fallara, incumpliendo su propio contrato. Ahora devuelve el resultado de
 `cargarPlantillas()`.
+
+Excepcion que queda documentada: el boton de detalle de `ConsolaLogs.vue:99`
+conserva `h-auto px-0`, que pisa la altura del primitivo. Medido en
+navegador: sin él, el boton mide 28px y sobresale 5px por encima y por
+debajo de la linea de texto (las lineas con detalle serian un 36% mas
+altas). Se registra en `docs/CAMBIOS_VISUALES.md`.
 
 
 ### Nota sobre `docs/PENDIENTE_FRONTEND_AUDITORIA.md`
@@ -261,7 +282,7 @@ considera excepcion documentada, se descarta).
 Ficheros: `ConsolaLogs.vue`, `DialogoConfirmacion.vue`, `FaceplateProgreso.vue`,
 `faceplate.js`. Sin hallazgos de severidad Alta ni Media.
 
-### Baja - `frontend/src/nucleo/componentes/DialogoConfirmacion.vue:83`
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/DialogoConfirmacion.vue:83`
 
 `class="sm:max-w-md"` es clase muerta: el primitivo `AlertDialogContent` ya
 trae `data-[size=default]:sm:max-w-sm`, cuya especificidad (0,2,0) gana a la
@@ -270,7 +291,9 @@ del consumidor (0,1,0). El dialogo se pinta a 24rem, no a 28rem.
 **Correccion:** `class="sm:max-w-md!"` (el sufijo `!` ya es idiom del repo,
 p. ej. `[&>svg]:size-3!` en `badgeVariants`).
 
-### Baja - `frontend/src/nucleo/componentes/FaceplateProgreso.vue:131`
+**Resuelto** en P4-B: el dialogo se pinta a 28rem.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/FaceplateProgreso.vue:131`
 
 `<XIcon />` dentro de `Button` sin `data-icon`, contra
 `docs/componentes-ui.md` ("en `Button`, el icono lleva `data-icon`"). Es el
@@ -279,7 +302,9 @@ unico icono en un `Button` del codigo de aplicacion sin ese atributo.
 **Correccion:** `<XIcon data-icon="inline-start" />` (sin cambio visual: la
 variante `icon-xs` no tiene ajustes `has-data-*`).
 
-### Baja - `frontend/src/nucleo/componentes/ConsolaLogs.vue:99`
+**Resuelto** en P4-B.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/ConsolaLogs.vue:99`
 
 `h-auto px-0` sobre `Button` pisa el tamano del primitivo (`xs` = `h-6`),
 contra `docs/CAMBIOS_VISUALES.md` ("nada de alturas forzadas ... sobre
@@ -289,7 +314,12 @@ controles").
 decoration-dotted"`; si el ajuste inline de la linea lo impide, documentar la
 excepcion en `docs/CAMBIOS_VISUALES.md`.
 
-### Baja - `frontend/src/nucleo/componentes/ConsolaLogs.vue:57`
+**Resuelto en P4-B con la excepcion**: el boton conserva `h-auto px-0`.
+Medido en navegador: sin el, el boton mide 28px y sobresale 5px por encima y
+por debajo de la linea de texto (las lineas con detalle serian un 36% mas
+altas). Se documenta en `docs/CAMBIOS_VISUALES.md`.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/ConsolaLogs.vue:57`
 
 `border-t border-border` en el `<footer>` crudo: linea separadora hecha a mano,
 contra `docs/componentes-ui.md` ("Separadores -> `Separator`, nunca `<hr>` ni
@@ -299,7 +329,9 @@ interna.
 **Correccion:** `<Separator />` como primer hijo del footer (flex-col sin gap
 -> se pinta en el borde superior).
 
-### Baja - `frontend/src/nucleo/componentes/FaceplateProgreso.vue:109,116`
+**Resuelto** en P4-B.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/FaceplateProgreso.vue:109,116`
 
 Clases redundantes que duplican la base del primitivo: `Card` ya trae
 `bg-card text-card-foreground` (`Card.vue:20`) y `badgeVariants` ya trae
@@ -309,7 +341,9 @@ Clases redundantes que duplican la base del primitivo: `Card` ya trae
 `class="shrink-0"` del `Badge` (`w-96` y `shadow-lg` estan documentados en
 `docs/CAMBIOS_VISUALES.md`, se quedan).
 
-### Baja - `frontend/src/nucleo/componentes/DialogoConfirmacion.vue:34-41`
+**Resuelto** en P4-B.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/DialogoConfirmacion.vue:34-41`
 
 `abierto` / `texto` / `prefijo` sin `required`: los 4 callers (Entidades,
 Dispositivos, CrearProceso, ComentariosProceso) los pasan siempre, y sin
@@ -317,6 +351,8 @@ Dispositivos, CrearProceso, ComentariosProceso) los pasan siempre, y sin
 
 **Correccion:** `abierto: { type: Boolean, required: true }`, idem `texto` y
 `prefijo`.
+
+**Resuelto** en P4-B: los cuatro callers los pasan todos.
 
 ## Lote 4 - Tabla y vistas nucleo
 
@@ -386,7 +422,7 @@ valor es una expresion: verificado con node, no hay match.
 `:style="{ paddingLeft: \`calc(var(--spacing) * ${nodo.profundidad * 4 + 1})\` }"`,
 o excepcion al guard con marcador estable si se decide dejar los px.
 
-### Baja - `frontend/src/nucleo/componentes/TablaDatos.vue:247`; `frontend/src/nucleo/vistas/EditorBloques.vue:543,630`; `frontend/src/nucleo/vistas/Plc.vue:254-259`
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/TablaDatos.vue:247`; `frontend/src/nucleo/vistas/EditorBloques.vue:543,630`; `frontend/src/nucleo/vistas/Plc.vue:254-259`
 
 Ternarios dentro de `:class` en vez de `cn()`, contra
 `docs/componentes-ui.md:180` ("Clases condicionales con `cn()`, no ternarios
@@ -395,7 +431,9 @@ dentro del `class`"). Ninguno de los tres ficheros importa `cn` hoy.
 **Correccion:** `:class="cn({ 'text-right': columna.alineacion === 'derecha' })"`
 y equivalentes con objeto/arrays en los otros sitios.
 
-### Baja - `frontend/src/nucleo/componentes/TablaDatos.vue:253-262`
+**Resuelto** en P4-B: los tres ficheros importan `cn` del paquete `cn`.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/TablaDatos.vue:253-262`
 
 `ArrowUpIcon` / `ArrowDownIcon` / `ChevronsUpDownIcon` dentro del `Button` de
 cabecera sin `data-icon`, contra `docs/componentes-ui.md:330-331` ("en
@@ -403,6 +441,8 @@ cabecera sin `data-icon`, contra `docs/componentes-ui.md:330-331` ("en
 tres van tras el texto.
 
 **Correccion:** anadir `data-icon="inline-end"` a los tres iconos.
+
+**Resuelto** en P4-B.
 
 ## Lote 5 - Infraestructura nucleo
 
@@ -642,7 +682,7 @@ reconectar.
 con estado `error` y el aviso "El trabajo no termina: el backend no
 responde.", y los flags `generando`/`aplicando`/`subiendo` se liberan.
 
-### Media - `frontend/src/areas/alimentacion/stores/dispositivos.js:185-257`; `entidades.js:255-327`; `procesos.js:229-313`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/stores/dispositivos.js:185-257`; `entidades.js:255-327`; `procesos.js:229-313`
 
 El patron "prevision + aplicar" esta copiado casi literal en los tres stores
 (validar plc -> POST -> `esperar` -> `estado === "ok"` -> asignar
@@ -654,6 +694,13 @@ el getter `vigente` identico (`dispositivos.js:65-70`, `entidades.js:67-72`,
 **Correccion:** un modulo comun en `stores/` (p. ej. `_prevision.js`) con
 `esperarTrabajo(ruta, cuerpo)` y `vigenteDe(prevision, previsionPlc)` que los
 tres stores reutilicen.
+
+**Resuelto** en P4-B: `frontend/src/areas/alimentacion/stores/_prevision.js`
+con `previsionVigente`, `hidratarPrevision`, `generarPrevision` y
+`aplicarPrevision`. Las diferencias de procesos (el `proc_uid`, la
+validacion del proceso elegido y el `aplicadoEn`) entran por el parametro
+`porProceso`. Los nombres de estado, getters, acciones y mensajes de error no
+cambian.
 
 ### [RESUELTO] Baja - `frontend/src/areas/alimentacion/stores/entidades.js:330-335`; `procesos.js:316-322`
 
@@ -731,7 +778,7 @@ en `abrirPanelRuta` y `cerrarPanelRuta`, en vez de via accion.
 **Correccion:** anadir al store `crear_proceso.js` la accion
 `limpiarErrorRuta(){ this.errorRuta = null; }` y llamarla desde la vista.
 
-### Baja - `frontend/src/areas/alimentacion/vistas/Inicio.vue:54,73`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/vistas/Inicio.vue:54,73`
 
 `w-10 h-10` en vez de `size-10`, incumple "`size-*` cuando ancho y alto son
 iguales: `size-10`, no `w-10 h-10`". Es el **unico** sitio de `frontend/src/`
@@ -740,7 +787,9 @@ que usa `w-N h-N` (verificado con grep); el resto usa `size-*`.
 **Correccion:** `size-10 rounded-xl ...` (`:54`) y `size-10 rounded-lg ...`
 (`:73`).
 
-### Baja - `frontend/src/areas/alimentacion/vistas/CrearProceso.vue:148-152`; `ComentariosProceso.vue:286-290`; `Dispositivos.vue:126`; `Entidades.vue:112`
+**Resuelto** en P4-B.
+
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/vistas/CrearProceso.vue:148-152`; `ComentariosProceso.vue:286-290`; `Dispositivos.vue:126`; `Entidades.vue:112`
 
 `claseDeTransaccion` esta copiada **identica en cuatro vistas** (verificado con
 grep): `CrearProceso.vue:148`, `ComentariosProceso.vue:286`,
@@ -748,6 +797,10 @@ grep): `CrearProceso.vue:148`, `ComentariosProceso.vue:286`,
 
 **Correccion:** extraer a un helper comun (p. ej. junto a `PROC_STATUS` en
 `stores/procesos.js`) e importarlo desde las cuatro vistas.
+
+**Resuelto** en P4-B: la clase vive en
+`frontend/src/areas/alimentacion/transacciones.js` y la importan las cuatro
+vistas.
 
 ## Lote 10 - Vistas alimentacion 2/2
 
@@ -771,7 +824,7 @@ Idem anterior: estado vacio con `div` propio (emoji 🗂️) en vez de `Empty`.
 
 **Correccion:** la misma.
 
-### Media - `frontend/src/areas/alimentacion/vistas/Dispositivos.vue:126-130`; `Entidades.vue:112-116`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/vistas/Dispositivos.vue:126-130`; `Entidades.vue:112-116`
 
 `claseDeTransaccion` es copia byte a byte de la de `CrearProceso.vue:148` y
 `ComentariosProceso.vue:286`: 4 copias identicas, y no hay ninguna otra en
@@ -782,7 +835,7 @@ modulo, se extrae a un helper comun").
 `frontend/src/areas/alimentacion/transacciones.js`) e importarla desde las
 cuatro vistas.
 
-### Baja - `frontend/src/areas/alimentacion/vistas/Entidades.vue:219-262`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/vistas/Entidades.vue:219-262`
 
 La tabla no lleva `TableEmpty`: `entidades.filas` (`stores/entidades.js:155-156`)
 devuelve `[]` tambien con `hayPrevision` true y `ops` vacias (dominio del Excel
@@ -793,3 +846,6 @@ mensaje. Las otras cinco vistas si lo cubren (`TablaDatos.vue:289`,
 
 **Correccion:** anadir `<TableEmpty v-if="entidades.filas.length === 0" :colspan="6">`
 dentro del `TableBody`.
+
+**Resuelto** en P4-B: la tabla tiene 6 columnas y el texto es "Sin
+operaciones.".

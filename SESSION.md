@@ -2,20 +2,87 @@
 
 ## Objetivo actual
 
-Alinear el frontend por completo con el registro actual de shadcn-vue
-`reka-nova` y con las reglas de composicion de la skill global
-`shadcn-vue`. Bloque cerrado: los primitivos que faltaban (`pagination`,
-`spinner`, `sonner`) estan instalados, las vistas y los componentes
-siguen las reglas de composicion, y la paginacion de las tablas, los
-separadores, los avisos, las tarjetas y los indicadores de carga usan los
-primitivos en vez de markup propio. Trabajo terminado y verificado y
-commiteado (sin push).
+Auditoria del frontend y cierre de sus hallazgos. Los 37 ficheros de
+`frontend/src/` (excluidos `components/ui/` y `__tests__/`) se auditaron
+contra las reglas de composicion de shadcn-vue (`reka-nova`), los tokens de
+marca y las medidas, y la calidad de Vue 3 y Pinia. El informe esta en
+`docs/AUDITORIA_FRONTEND.md`: 51 hallazgos (4 Alta, 17 Media, 30 Baja) con
+fichero y linea, regla incumplida y correccion propuesta.
 
-Ultimo bloque: el faceplate de progreso sale del pie de la barra lateral y
-flota sobre el contenido, en la esquina inferior derecha, como toast global
-de `vue-sonner`. Ver "Cambios realizados".
+**Los 51 hallazgos estan resueltos** (bloques P1, P2, P3, P4-A y P4-B).
+Trabajo terminado, verificado y commiteado en `feature/ui-shadcn-puro`, sin
+push.
+
+Ultimo bloque: P4-B, la deduplicacion (DRY) y los ajustes finales de
+composicion. Ver "Cambios realizados".
 
 ## Cambios realizados
+
+- **P1 - Que el operario no se quede sin ver (4 Alta + 4 Media).**
+  - `esperar()` (`stores/trabajos.js`) tiene timeout: `TIMEOUT_ESPERA` de
+    5 minutos, al expirar borra su entrada de `ESPERAS` y resuelve con
+    estado `error` y el aviso "El trabajo no termina: el backend no
+    responde." El resolver normal cancela su temporizador. Antes la
+    promesa quedaba pendiente para siempre si el backend moria, con los
+    flags `ocupado`, `generando` y `aplicando` en `true`.
+  - El numero de bloque se valida antes de guardarse: vacio o no entero no
+    se guarda (el `""` renumeraba a 0 y el `NaN` llegaba al backend como
+    `null`). La validacion es `Number.isInteger`, el mismo contrato que
+    `validar_numero` del backend. El aviso se pinta en el `error` que la
+    vista ya tenia.
+  - `seleccionar` (`stores/plc.js`) vacia `bloques`, `tablas` y `tipos` en
+    las dos ramas de fallo: el arbol del PLC anterior no puede quedarse
+    bajo la cabecera del nuevo.
+  - Los errores que no se veian ahora se ven: `Plc.vue` combina
+    `plc.error`, `tia.ultimo_error` y `tia.aviso`; la hidratacion avisa con
+    un toast; y el fallo inicial de `estado()` queda en la consola con nivel
+    de aviso.
+
+- **P2 - Controles en vuelo, mutaciones y medidas.**
+  - Conectar y Desconectar se deshabilitan con `tia.trabajo_actual`.
+  - El editor de bloques pasa por `plc.aplicarEscaneo()` en vez de mutar
+    `plc.bloques`, y la sangria del arbol usa el token de espaciado en vez
+    de pixeles en un `style` inline.
+  - El guard de medidas detecta ahora la clave CSS con o sin comillas y el
+    valor como cadena o como expresion que acaba en `'px'` (el caso que se
+    escapaba). La deteccion va en una funcion aparte, testeable.
+
+- **P3 - Composicion con shadcn-vue.** Los cinco estados vacios sin
+  `Empty` (la vista pendiente del shell, "No hay areas configuradas" y los
+  tres "Sin prevision generada") usan ahora el primitivo; los dos chips con
+  `span` propio usan `Badge`; y el error de la ruta de plantillas se limpia
+  con una accion del store (`limpiarErrorRuta()`).
+
+- **P4-A - Codigo muerto, estado y contratos.** Se van los getters sin
+  lector (`esperando`, `streamCaido`, `plcActual`, `hayColisiones`,
+  `puedeCrear`), los estados sin lector (`estadoStream`, `hidratada`,
+  `cargando`, `cargada`, `ruta`, `origen`, `historial`, `cargadoEn`), las
+  acciones `limpiar()` de entidades y procesos, y los exports `RUTA_*` e
+  `ID_AREA` sin importador. `tia.demo` se escribe con la accion
+  `fijarDemo()`, `vaciar()` del store de PLC libera `ocupado`, y los
+  temporizadores del demo se retiran al dispararse (el arreglo crecia sin
+  cota). Ademas se corrigen dos contratos: `guardarRutaPlantillas` ya no
+  devuelve `true` si el recargo del listado falla, y `puedeCrearPara`
+  devuelve `false` y no `null` sin prevision.
+
+- **P4-B - Deduplicacion y composicion final.**
+  - `claseDeTransaccion` estaba copiada byte a byte en cuatro vistas
+    (`CrearProceso.vue`, `comentariosProceso.vue`, `Dispositivos.vue`,
+    `Entidades.vue`): vive ahora en
+    `frontend/src/areas/alimentacion/transacciones.js`.
+  - El patron "prevision + aplicar" estaba copiado en tres stores
+    (`dispositivos.js`, `entidades.js`, `procesos.js`): vive ahora en
+    `frontend/src/areas/alimentacion/stores/_prevision.js`
+    (`previsionVigente`, `hidratarPrevision`, `generarPrevision` y
+    `aplicarPrevision`). Las diferencias de procesos (el `proc_uid`, la
+    validacion del proceso elegido y el `aplicadoEn`) entran por el
+    parametro `porProceso`. Los nombres de estado, getters, acciones y
+    mensajes de error no cambian: ningun spec hubo que tocarlo.
+  - Los once ajustes de composicion: `sm:max-w-md!` y `required` en el
+    dialogo de confirmacion, `data-icon` en los iconos de `Button`, `cn()`
+    en vez de ternarios en `:class`, `size-10` en vez de `w-10 h-10`,
+    `Separator` en el pie de la consola, `TableEmpty` en la tabla de
+    entidades, y las clases que duplicaban la base de los primitivos.
 
 - El faceplate de progreso (`frontend/src/nucleo/componentes/`) deja de
   montarse en `ShellSidebar.vue` y pasa a flotar sobre el contenido: lo
@@ -117,7 +184,7 @@ de `vue-sonner`. Ver "Cambios realizados".
 ## Verificacion
 
 - Backend: `pytest tests/` 1167 OK; `ruff check .` limpio.
-- Frontend: `npm test` 24 ficheros / 280 tests (los tres guards en verde);
+- Frontend: `npm test` 24 ficheros / 297 tests (los tres guards en verde);
   `npm run build` OK.
 - Comparacion visual con `agent-browser` en modo demo, vista por vista
   contra el baseline previo: sin regresiones de layout ni de scroll. Se
@@ -125,6 +192,10 @@ de `vue-sonner`. Ver "Cambios realizados".
   de las tarjetas del inicio del area (el primitivo pone `text-base` y
   `text-sm`; la tira horizontal densa mantiene `text-sm` y `text-xs`) y
   el color del banner de configuracion.
+- Del bloque P4-B, lo unico medido en navegador fue el boton inline de
+  detalle de la consola: con `h-auto px-0` la linea mide 22px; sin el, el
+  boton mide 28px y sobresale 5px por encima y por debajo del texto. Se
+  conserva la excepcion y se documenta en `docs/CAMBIOS_VISUALES.md`.
 
 ## Pendientes / siguiente paso inmediato
 
@@ -133,4 +204,6 @@ de `vue-sonner`. Ver "Cambios realizados".
   de `docs/CAMBIOS_VISUALES.md`.
 - `Avatar`, `field`/`form`, `popover`, `toggle-group` y `resizable` no
   estan instalados: se anaden con el CLI cuando hagan falta.
+- Smoke en vivo contra TIA: solo el operario, y no aplica (todo el
+  trabajo de la auditoria es de frontend).
 - Todo commiteado en la rama de trabajo, sin push.

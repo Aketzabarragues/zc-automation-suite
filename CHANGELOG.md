@@ -4,9 +4,37 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ## [No publicado]
 
+### Fixed
+
+- 2026-12-15 — Los errores que el frontend guardaba y no mostraba ahora se ven: la vista de PLC pinta `plc.error`, `tia.ultimo_error` y `tia.aviso` en su banda de estado (el título pasa a "Error en TIA Portal", porque ya no es solo de conexión), la hidratación de la sesión avisa con un toast, y el fallo de la primera llamada al estado del backend queda en la consola con nivel de aviso y su detalle. Los fallos de búsqueda, selección y escaneo de PLC, y los de conexión, dejan de ser silenciosos.
+
+- 2026-12-15 — La espera de un trabajo tiene timeout: `esperar()` del store de trabajos resuelve a los cinco minutos con estado `error` y el aviso "El trabajo no termina: el backend no responde.", en vez de quedar pendiente para siempre cuando el backend muere a mitad de un trabajo (los flags `ocupado`, `generando` y `aplicando` se quedaban en `true` y la UI bloqueada sin salida). Al expirar borra su entrada de esperas, y el resolver normal cancela su temporizador.
+
+- 2026-12-15 — El número de bloque del editor se valida antes de guardarse: un valor vacío o que no es un entero no se guarda y avisa en la vista. Antes, un campo vacío renumeraba el bloque a 0 sin que el operario lo hubiera pedido, y un valor no numérico llegaba al backend como `null`. La validación exige entero, el mismo contrato que `validar_numero` del backend.
+
+- 2026-12-15 — Un fallo al seleccionar un PLC ya no deja el árbol del PLC anterior bajo la cabecera del nuevo: las dos ramas de fallo vacían bloques, tablas y tipos, y el error de red libera además el estado de ocupado.
+
+- 2026-12-15 — Conectar y Desconectar se deshabilitan mientras hay un trabajo en curso en el hilo de TIA. Antes solo miraban si TIA estaba conectado, así que un doble clic encolaba un segundo trabajo que el backend rechazaba con 409 sin explicar por qué.
+
+- 2026-12-15 — El editor de bloques no muta el estado del store: al aplicar los cambios pasa por la acción `aplicarEscaneo()` en vez de escribir `plc.bloques` directamente. La sangría del árbol pasa a usar el token de espaciado en vez de píxeles en un estilo inline.
+
+- 2026-12-15 — `guardarRutaPlantillas` devuelve `false` cuando el recargo del listado de plantillas falla, en vez de `true` incondicional que incumplía su propio contrato. El panel con la ruta ya no se cierra como si todo estuviera en orden cuando el listado se quedó sin recargar.
+
 ### Changed
 
 - 2026-12-15 — El faceplate de progreso sale del pie de la barra lateral y flota sobre el contenido, en la esquina inferior derecha: pasa a ser un toast global de `vue-sonner` (`toast.custom` con id fijo `progreso-tarea` y `duration: Infinity`), montado y actualizado por `faceplate.js` con los eventos del store de trabajos. Es una tarjeta (`Card`) de `w-96` con sombra y sin tokens de sidebar; los estados de los pasos usan iconos lucide en vez de caracteres. Al terminar el trabajo el faceplate se cierra y el aviso de fin queda solo en el toast terminal del store, sin duplicar notificaciones. Los `data-testid` y el `:data-mode` no cambian. El `Separator` del pie del sidebar pasa a delimitar el contenido del footer.
+
+- 2026-12-15 — Los cinco estados vacíos que se armaban a mano (la vista pendiente del shell, "No hay áreas configuradas" y los tres "Sin previsión generada" del área) usan el primitivo `Empty` con `EmptyHeader`, `EmptyMedia`, `EmptyTitle` y `EmptyDescription`. Los textos, los iconos y los `data-testid` no cambian; los títulos pasan a `text-sm`, el del primitivo.
+
+- 2026-12-15 — Los dos chips que eran `span` con clases propias usan el primitivo `Badge`: la pastilla del PLC del topbar (con `variant="outline"` y el icono en `data-icon="inline-start"`) y el contador de cambios de las pestañas de comentarios. Los dos cambian de aspecto: el `Badge` es `h-5 rounded-4xl`.
+
+- 2026-12-15 — `claseDeTransaccion` estaba copiada byte a byte en cuatro vistas (`CrearProceso.vue`, `comentariosProceso.vue`, `Dispositivos.vue` y `Entidades.vue`): vive ahora en `frontend/src/areas/alimentacion/transacciones.js`.
+
+- 2026-12-15 — El patrón "previsión + aplicar" estaba copiado en los tres stores del área (`dispositivos.js`, `entidades.js` y `procesos.js`): vive ahora en `frontend/src/areas/alimentacion/stores/_prevision.js`, con las diferencias de procesos (el `proc_uid`, la validación del proceso elegido y el `aplicadoEn`) como parámetro. Los nombres de estado, getters, acciones y mensajes de error no cambian.
+
+- 2026-12-15 — Se va el estado muerto del frontend: los getters `esperando`, `streamCaido`, `plcActual`, `hayColisiones` y `puedeCrear`; los estados `estadoStream`, `hidratada`, `cargando`, `cargada`, `ruta`, `origen`, `historial` y `cargadoEn`; las acciones `limpiar()` de entidades y procesos; y los exports `RUTA_*` e `ID_AREA` que no importaba nadie. El modo demo se escribe con la acción `fijarDemo()`, `vaciar()` del store de PLC libera el estado de ocupado, y los temporizadores del demo se retiran al dispararse (el arreglo crecía sin cota).
+
+- 2026-12-15 — Once ajustes de composición con shadcn-vue: el diálogo de confirmación gana `sm:max-w-md!` (el primitivo traía `data-[size=default]:sm:max-w-sm`, que vencía por especificidad y lo pintaba a 24rem) y sus tres props pasan a `required`; los iconos dentro de `Button` llevan `data-icon`; los ternarios dentro de `:class` pasan a `cn()`; `w-10 h-10` pasa a `size-10`; el pie de la consola delimita con `Separator` en vez de `border-t`; la tabla de entidades lleva `TableEmpty`; y se van las clases que duplicaban la base de los primitivos (`Card` y `Badge` del faceplate).
 
 - 2026-12-14 — Los testids del sidebar se separan y el menu del area cuelga del primitivo: el grupo de vistas lleva `sidebar-grupo-vistas` y el de area `sidebar-grupo-area` (antes el primero llevaba `sidebar-plc`, el mismo que el boton de la vista `plc`, y el menu vivia en un `div` sin estilos). El boton de cada vista conserva `sidebar-<clave>`. `sidebar.spec.js` comprueba ademas que no haya dos elementos con el mismo `data-testid` en el sidebar.
 - 2026-12-14 — La tabla de datos pagina con el primitivo `Pagination`: el pie deja de llevar los botones de pagina hechos a mano y los numeros de pagina son navegables. Se conservan el contador de filas, el selector de tamano de pagina, el texto de pagina actual y los cuatro `data-testid` de navegacion.
@@ -28,6 +56,10 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 - 2026-12-04 — El guard de medidas se amplía a cualquier valor arbitrario con unidad: clases con `[..]` y unidad (`px`, `rem`, `em`, `vh`, `vw`, `ch`, `%`) y `style` inline con valores en `px`. La unica excepcion es el chip de tipo de bloque de `EditorBloques.vue` (color de dominio en pixeles, pendiente de tokens), con excepcion documentada en el guard. Los `min-h-[14rem]` de `CrearProceso.vue` y `ComentariosProceso.vue` pasan a `min-h-56` (la escala de Tailwind, 14rem).
 
 ### Added
+
+- 2026-12-15 — `docs/AUDITORIA_FRONTEND.md`: auditoría de los 37 ficheros de `frontend/src/` (excluidos `components/ui/` y `__tests__/`) contra las reglas de composición de shadcn-vue, los tokens de marca y las medidas, y la calidad de Vue 3 y Pinia. 51 hallazgos con severidad, fichero y línea, regla incumplida y corrección propuesta, más un resumen ejecutivo por categoría y un plan de acción por prioridad. Los 51 están resueltos y marcados como tales.
+
+- 2026-12-15 — `frontend/src/areas/alimentacion/transacciones.js` y `frontend/src/areas/alimentacion/stores/_prevision.js`: la clase del estado de una transacción y la logística común del patrón previsión + aplicar, compartidas por las vistas y los stores del área.
 
 - 2026-12-14 — Primitivos del registro `reka-nova` que faltaban: `pagination/` (`Pagination`, `PaginationContent`, `PaginationItem`, `PaginationEllipsis`, `PaginationFirst`, `PaginationPrevious`, `PaginationNext`, `PaginationLast`), `spinner/` y `sonner/`. `vue-sonner` entra como dependencia y su CSS se vendoriza en `frontend/src/assets/vue-sonner.css` (el guard de imports prohibe importar CSS de paquetes: en Windows rompia el arranque). El `<Toaster />` se monta una sola vez en la raiz del shell y el resultado terminal de un trabajo se anuncia con `toast()`: en rojo si falla, con su mensaje, y en verde si termina bien. El avance paso a paso sigue siendo del faceplate y de la consola.
 - 2026-12-14 — La definicion de programacion muestra un `Skeleton` mientras sube el Excel maestro, en vez del estado vacio de la cache.
