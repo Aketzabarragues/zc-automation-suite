@@ -102,9 +102,10 @@ logs: la consola fija del pie pasa a ser una vista a página completa.
 
 - La vista del editor queda alineada con la vista PLC, que es el diseño
   guía: cabecera de vista, raíz con `max-w-6xl`, estados vacíos dentro de
-  una `Card`, `Card` de contexto con el PLC que se edita, filas del árbol
-  con `Item` y marca de selección por `data-state`, carpetas plegadas con
-  el primitivo `collapsible` y tabla de edición compacta con marco único.
+  una `Card`, filas del árbol con `Item` y marca de selección por
+  `data-state`, carpetas plegadas con el primitivo `collapsible` y tabla
+  de edición compacta con marco único. La tarjeta de contexto con el PLC
+  se probó y se quitó: repetía la topbar y el badge de la edición.
 - El tope de altura va en la escala de Tailwind (`max-h-72`), nunca en
   porcentaje: el `%` se resuelve contra la `Card`, que crece con el
   contenido. Con el árbol desplegado la vista iba a 1904px; con el tope
