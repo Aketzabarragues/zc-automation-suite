@@ -4,6 +4,10 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ## [No publicado]
 
+### Added
+
+- 2026-12-15 — El editor de bloques separa la selección de la edición en dos vistas secuenciales: el árbol del proyecto ocupa el ancho completo y la tabla de propiedades se abre con «Editar», se descarta con «Cancelar» o se cierra tras «Aplicar». La tabla es compacta y se filtra por texto y por tipo de bloque (ToggleGroup), para editar muchas propiedades de muchos bloques en una sola pasada; el comentario pasa de textarea a input. Commit `068787ab`.
+
 ### Fixed
 
 - 2026-12-15 — El Excel maestro avisa de lo que se pierde y de lo que no está (cierre de P4-B): una tabla presente pero sin filas salía vacía sin aviso; dos columnas con el mismo nombre se quedaban con la última y la otra se perdía en silencio; un `.xlsx` que no es un zip reventaba con la excepción cruda de openpyxl; una subida que no se encolaba (por ejemplo con un trabajo en curso) dejaba su carpeta temporal en disco; y un proceso sin código ni nombre solo podía derivar nombres malformados ("DB53100__PARAM"), ahora se rechaza con un mensaje que dice qué falta.
