@@ -69,6 +69,7 @@ from typing import Any
 import yaml
 
 from zc_suite.errores import OperacionError
+from zc_suite.simatic.sd._constantes import SD_ENCODING, SD_NEWLINE
 from zc_suite.simatic.sd.mlc import (
     ids_mlc_existentes,
     mapa_mlc,
@@ -76,17 +77,6 @@ from zc_suite.simatic.sd.mlc import (
 )
 
 _logger = logging.getLogger(__name__)
-
-
-# ── Encoding (TIA V21) ───────────────────────────────────────────────
-
-# TIA V21 exporta los archivos en UTF-8 con BOM. Leemos con
-# ``utf-8-sig`` para que el BOM no contamine los strings.
-SD_ENCODING = "utf-8-sig"
-
-# TIA exporta con saltos CRLF. Se escriben siempre con CRLF, en cualquier
-# sistema operativo, para que el resultado no dependa de la maquina.
-SD_NEWLINE = "\r\n"
 
 
 def _patron_de_indice(
@@ -688,7 +678,6 @@ def confirmar_comentarios_array(
 
 
 __all__ = [
-    "SD_ENCODING",
     "ResultadoArray",
     "confirmar_comentarios_array",
 ]

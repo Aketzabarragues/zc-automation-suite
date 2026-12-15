@@ -9,8 +9,8 @@ Este paquete es **offline**: no importa ``siemens_tia_scripting``.
 """
 from __future__ import annotations
 
+from zc_suite.simatic.sd._constantes import SD_ENCODING
 from zc_suite.simatic.sd.comentarios_array import (
-    SD_ENCODING,
     ResultadoArray,
     comentarios_actuales,
     confirmar_comentarios_array,

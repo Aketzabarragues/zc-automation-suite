@@ -34,6 +34,7 @@ import re
 from pathlib import Path
 
 from zc_suite.errores import OperacionError
+from zc_suite.simatic.sd._constantes import SD_ENCODING, SD_NEWLINE
 from zc_suite.simatic.sd.mlc import (
     ids_mlc_existentes,
     mapa_mlc,
@@ -43,11 +44,6 @@ from zc_suite.simatic.sd.mlc import (
 logger = logging.getLogger(__name__)
 
 PROPIEDADES_OFFLINE: tuple[str, ...] = ("Title", "Comment", "Author", "Version")
-
-# TIA exporta el par en UTF-8 con BOM y saltos CRLF; se escribe siempre asi,
-# en cualquier sistema operativo.
-CODIGO = "utf-8-sig"
-SALTO = "\r\n"
 
 #: Caracteres que no pueden ir dentro de un valor de cabecera: partiran la
 #: linea del ``.s7dcl`` o estropearan el YAML del ``.s7res``.
@@ -330,8 +326,8 @@ def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]
 
     ruta_dcl, ruta_res = _par_de_bloque(carpeta, nombre)
 
-    texto_dcl = ruta_dcl.read_text(encoding=CODIGO)
-    texto_res = ruta_res.read_text(encoding=CODIGO)
+    texto_dcl = ruta_dcl.read_text(encoding=SD_ENCODING)
+    texto_res = ruta_res.read_text(encoding=SD_ENCODING)
 
     cabecera = _cabeceras(texto_dcl)
     ids_usados = ids_mlc_existentes(texto_res)
@@ -374,8 +370,8 @@ def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]
     try:
         temporal_dcl = ruta_dcl.with_name(ruta_dcl.name + ".tmp")
         temporal_res = ruta_res.with_name(ruta_res.name + ".tmp")
-        temporal_dcl.write_text(texto_dcl, encoding=CODIGO, newline=SALTO)
-        temporal_res.write_text(texto_res, encoding=CODIGO, newline=SALTO)
+        temporal_dcl.write_text(texto_dcl, encoding=SD_ENCODING, newline=SD_NEWLINE)
+        temporal_res.write_text(texto_res, encoding=SD_ENCODING, newline=SD_NEWLINE)
         # El .s7res primero: si el par se corta a mitad, el .s7dcl viejo
         # sigue apuntando a MLCs que existen en el .s7res (entradas
         # huerfanas), no una referencia colgante del .s7dcl.
@@ -417,10 +413,10 @@ def leer_propiedades(carpeta: str | Path, nombre: str) -> dict[str, str]:
             ``.s7res``.
     """
     ruta_dcl, ruta_res = _par_de_bloque(carpeta, nombre)
-    texto_dcl = ruta_dcl.read_text(encoding=CODIGO)
-    # ``mapa_mlc`` sobre el texto ya leido: ``cabecera.textos_mlc`` lee con
-    # ``utf-8`` y el BOM del fichero romperia la primera clave del YAML.
-    mlc = mapa_mlc(ruta_res.read_text(encoding=CODIGO))
+    texto_dcl = ruta_dcl.read_text(encoding=SD_ENCODING)
+    # ``mapa_mlc`` sobre el texto ya leido: se reusa la lectura y no se
+    # vuelve a abrir el fichero.
+    mlc = mapa_mlc(ruta_res.read_text(encoding=SD_ENCODING))
     cabecera = _cabeceras(texto_dcl)
     salida: dict[str, str] = {}
     for propiedad, clave in _CLAVES_CABECERA.items():

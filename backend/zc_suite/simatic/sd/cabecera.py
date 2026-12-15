@@ -17,6 +17,9 @@ import logging
 import re
 from pathlib import Path
 
+from zc_suite.simatic.sd._constantes import SD_ENCODING
+from zc_suite.simatic.sd.mlc import mapa_mlc
+
 logger = logging.getLogger(__name__)
 
 #: La exportacion en SimaticSD solo existe desde TIA Portal V21.
@@ -58,7 +61,7 @@ def leer_cabecera(ruta: str | Path) -> dict[str, str]:
     if not fichero.is_file():
         return {}
     try:
-        datos = fichero.read_text(encoding="utf-8").lstrip("\ufeff")
+        datos = fichero.read_text(encoding=SD_ENCODING)
     except (OSError, UnicodeDecodeError) as exc:
         logger.debug("No se pudo leer la cabecera de %s: %s", fichero, exc)
         return {}
@@ -85,28 +88,18 @@ def textos_mlc(ruta: str | Path) -> dict[str, str]:
     El ``.s7res`` es un YAML con un bloque ``MultiLingualTexts`` de entradas
     ``- id: MLC_xxx`` con un campo por idioma. Se toma el texto en espanol y,
     si no esta, el primero que haya.
-    """
-    import yaml
 
+    El parseo del YAML vive en ``mlc.mapa_mlc``: aqui solo se lee el fichero.
+    """
     fichero = Path(ruta)
     if not fichero.is_file():
         return {}
     try:
-        datos = yaml.safe_load(fichero.read_text(encoding="utf-8")) or {}
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        texto = fichero.read_text(encoding=SD_ENCODING)
+    except (OSError, UnicodeDecodeError) as exc:
         logger.debug("No se pudo leer el %s: %s", fichero, exc)
         return {}
-    entradas = datos.get("MultiLingualTexts", []) or []
-    salida: dict[str, str] = {}
-    for entrada in entradas:
-        if not isinstance(entrada, dict):
-            continue
-        identificador = entrada.get("id", "")
-        if not identificador or not str(identificador).startswith("MLC_"):
-            continue
-        texto = entrada.get("es-ES") or entrada.get("en-US") or entrada.get("de-DE") or ""
-        salida[str(identificador)] = str(texto)
-    return salida
+    return mapa_mlc(texto)
 
 
 def titulo_y_comentario(carpeta: str | Path, nombre: str) -> dict[str, str]:
