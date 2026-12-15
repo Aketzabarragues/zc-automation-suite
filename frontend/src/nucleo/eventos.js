@@ -161,7 +161,15 @@ export function arrancarEventos({ demo = false } = {}) {
   if (!demo) {
     estado()
       .then((datos) => tia.aplicar(datos))
-      .catch(() => {});
+      .catch((error) => {
+        // Sin rastro, un fallo inicial pasaria desapercibido: la consola lo
+        // guarda con nivel de aviso.
+        logs.aplicar({
+          nivel: "warning",
+          mensaje: "El backend no responde: no se pudo leer el estado de la conexion.",
+          detalle: error.message,
+        });
+      });
   }
 
   return cliente;

@@ -1,8 +1,15 @@
 import { createPinia, setActivePinia } from "pinia";
+import { toast } from "vue-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlcStore } from "../stores/plc.js";
 import { useSesionStore } from "../stores/sesion.js";
 import { useTiaStore } from "../stores/tia.js";
+
+// El aviso al operario es parte del contrato de hidratacion: se mockea para
+// poder comprobarlo sin montar el Toaster.
+vi.mock("vue-sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
 /** El estado de la sesion, como lo sirve el backend. */
 const ESTADO = {
@@ -73,6 +80,17 @@ describe("store de la sesion", () => {
     expect(sesion.error).toContain("sin backend");
     expect(sesion.estado).toBe(null);
     expect(usePlcStore().seleccionado).toBe("");
+  });
+
+  it("un fallo de hidratacion avisa al operario con un toast", async () => {
+    global.fetch = vi.fn(() => Promise.reject(new Error("el backend no responde")));
+    const sesion = useSesionStore();
+
+    await sesion.hidratar();
+
+    // El fallo de hidratacion no tiene otra superficie visible: sin toast,
+    // el operario no se enteraria de que la sesion no ha cargado.
+    expect(toast.error).toHaveBeenCalledWith("el backend no responde");
   });
 
   it("no guarda nada en el navegador", async () => {

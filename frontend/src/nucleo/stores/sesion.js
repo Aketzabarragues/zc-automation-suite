@@ -6,6 +6,7 @@
  * propio que se pierda con un F5.
  */
 import { defineStore } from "pinia";
+import { toast } from "vue-sonner";
 import { estadoSesion } from "../api.js";
 import { usePlcStore } from "./plc.js";
 import { useTiaStore } from "./tia.js";
@@ -59,6 +60,9 @@ export const useSesionStore = defineStore("sesion", {
         usePlcStore().aplicarSesion(datos);
       } catch (error) {
         this.error = error.message;
+        // Sin toast, el fallo de hidratacion no tiene otra superficie: el
+        // operario no se enteraria de que la sesion no ha cargado.
+        toast.error(error.message);
       } finally {
         this.cargando = false;
       }

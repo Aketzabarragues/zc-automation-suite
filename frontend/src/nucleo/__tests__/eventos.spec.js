@@ -1,5 +1,8 @@
+import { flushPromises } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crearClienteEventos } from "../eventos.js";
+import { arrancarEventos, crearClienteEventos } from "../eventos.js";
+import { useLogsStore } from "../stores/logs.js";
 
 /** Fuente de eventos falsa, con la misma interfaz que un EventSource. */
 function fuenteFalsa() {
@@ -142,5 +145,20 @@ describe("cliente de eventos", () => {
     cliente.cerrar();
     vi.advanceTimersByTime(10000);
     expect(fuentes).toHaveLength(1);
+  });
+
+  it("si el estado inicial falla, la consola guarda un aviso", async () => {
+    setActivePinia(createPinia());
+    global.fetch = vi.fn(() => Promise.reject(new Error("backend caido")));
+
+    const cliente = arrancarEventos();
+    await flushPromises();
+    cliente.cerrar();
+
+    // Sin esto, un fallo inicial de `estado()` pasaria desapercibido.
+    const avisos = useLogsStore().mensajes.filter((mensaje) => mensaje.nivel === "warning");
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].mensaje).toContain("El backend no responde");
+    expect(avisos[0].detalle).toContain("backend caido");
   });
 });

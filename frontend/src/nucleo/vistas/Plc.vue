@@ -89,8 +89,12 @@ const bloquesNormalizados = computed(() =>
   })),
 );
 
-/** El aviso de la banda de estado: solo el ultimo error real de conexion. */
-const avisoTia = computed(() => tia.ultimo_error || "");
+/**
+ * El aviso de la banda de estado: la conexion (``tia``) y las operaciones
+ * sobre el PLC (busqueda, seleccion, escaneo) son fallos de TIA y se avisan
+ * aqui todos.
+ */
+const avisoTia = computed(() => plc.error || tia.ultimo_error || tia.aviso || "");
 
 /** El numero de equipos de la banda 2, con singular y plural. */
 const textoEquipos = computed(
@@ -223,7 +227,7 @@ onMounted(() => {
           data-testid="plc-error"
         >
           <CircleAlertIcon />
-          <AlertTitle>Error de conexión con TIA Portal</AlertTitle>
+          <AlertTitle>Error en TIA Portal</AlertTitle>
           <AlertDescription>{{ avisoTia }}</AlertDescription>
         </Alert>
       </section>
