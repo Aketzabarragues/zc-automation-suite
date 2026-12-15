@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import VistaPlc from "../vistas/Plc.vue";
 import { usePlcStore } from "../stores/plc.js";
 import { useTiaStore } from "../stores/tia.js";
+import { useTrabajosStore } from "../stores/trabajos.js";
 
 describe("VistaPlc", () => {
   let pinia;
@@ -48,10 +49,11 @@ describe("VistaPlc", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
     const aviso = wrapper.find('[data-testid="plc-error"]');
-    // El aviso es el primitivo Alert, con su titulo y su descripcion.
+    // El aviso es el primitivo Alert, con su titulo y su descripcion. El
+    // titulo cubre los tres origenes: conexion, busqueda y escaneo.
     expect(aviso.attributes("data-slot")).toBe("alert");
     expect(aviso.find('[data-slot="alert-title"]').text()).toContain(
-      "Error de conexión con TIA Portal",
+      "Error en TIA Portal",
     );
     expect(aviso.text()).toContain("TIA Portal no responde.");
   });
@@ -231,5 +233,60 @@ describe("VistaPlc", () => {
 
     expect(wrapper.text()).toContain("ZC_Controles/1_Documentado");
     expect(wrapper.text()).toContain("MiTipo");
+  });
+
+  it("un fallo del escaneo al seleccionar vacia el contenido del PLC anterior", async () => {
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes("/plcs/seleccionar")) {
+        // Sin escaneo fresco: el servidor encola el escaneo y responde con job.
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ job_id: "j1", plc: "PLC_NUEVO", escaneo: null }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({ job_id: "j1" }) });
+    });
+    const plc = usePlcStore();
+    plc.seleccionado = "PLC_VIEJO";
+    plc.bloques = [{ nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" }];
+    plc.tablas = [{ nombre: "2000_Disp_ED" }];
+    plc.tipos = [{ nombre: "MiTipo" }];
+
+    const seleccion = plc.seleccionar("PLC_NUEVO");
+    await flushPromises();
+    useTrabajosStore().aplicar({
+      type: "job",
+      job: "j1",
+      estado: "error",
+      resultado: null,
+      error: "No se pudo escanear",
+    });
+    await seleccion;
+
+    // El contenido del PLC viejo no puede quedar bajo la cabecera del nuevo.
+    expect(plc.bloques).toEqual([]);
+    expect(plc.tablas).toEqual([]);
+    expect(plc.tipos).toEqual([]);
+    expect(plc.error).toContain("No se pudo escanear");
+    expect(plc.ocupado).toBe(false);
+  });
+
+  it("un fallo de red al seleccionar vacia el contenido y libera el store", async () => {
+    global.fetch = vi.fn(() => Promise.reject(new Error("backend caido")));
+    const plc = usePlcStore();
+    plc.seleccionado = "PLC_VIEJO";
+    plc.bloques = [{ nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" }];
+    plc.tablas = [{ nombre: "2000_Disp_ED" }];
+    plc.tipos = [{ nombre: "MiTipo" }];
+    // Ocupado colgado de una operacion anterior: el catch debe liberarlo.
+    plc.ocupado = true;
+
+    await plc.seleccionar("PLC_NUEVO");
+
+    expect(plc.bloques).toEqual([]);
+    expect(plc.tablas).toEqual([]);
+    expect(plc.tipos).toEqual([]);
+    expect(plc.ocupado).toBe(false);
+    expect(plc.error).toContain("backend caido");
   });
 });

@@ -136,11 +136,16 @@ export const usePlcStore = defineStore("plc", {
         const job = await useTrabajosStore().esperar(job_id);
         this.ocupado = false;
         if (job.estado !== "ok") {
+          // El escaneo anterior no vale bajo la cabecera del PLC nuevo: se
+          // vacia para no mostrarlo como si fuera del nuevo.
+          this.aplicarEscaneo(null);
           this.error = job.error || "No se pudo seleccionar el PLC.";
           return;
         }
         this.aplicarEscaneo(job.resultado || {});
       } catch (error) {
+        this.ocupado = false;
+        this.aplicarEscaneo(null);
         this.error = error.message;
       }
     },
