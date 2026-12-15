@@ -22,7 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from zc_suite.errores import OperacionError
 
@@ -51,10 +51,10 @@ class ConfigExcel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: La hoja del libro maestro.
-    hoja: str
+    hoja: str = Field(min_length=1)
 
     #: El nombre de la tabla nombrada dentro de la hoja.
-    tabla: str
+    tabla: str = Field(min_length=1)
 
 
 class ConfigNMax(BaseModel):
@@ -63,10 +63,10 @@ class ConfigNMax(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: El nombre de la constante de usuario en TIA.
-    constante: str
+    constante: str = Field(min_length=1)
 
     #: La columna del Excel que la alimenta.
-    columna_excel: str
+    columna_excel: str = Field(min_length=1)
 
     #: El comentario que lleva la constante en TIA.
     comentario: str = ""
@@ -78,16 +78,16 @@ class ConfigDispositivo(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: Lo que se ensena en la pestaña del tipo.
-    etiqueta: str
+    etiqueta: str = Field(min_length=1)
 
     #: El DB del tipo en TIA.
-    db: str
+    db: str = Field(min_length=1)
 
     #: El nombre del array dentro del DB.
-    array: str
+    array: str = Field(min_length=1)
 
     #: La tabla de tags del tipo en TIA.
-    tabla_tags: str
+    tabla_tags: str = Field(min_length=1)
 
     #: Donde vive el tipo en el Excel maestro.
     excel: ConfigExcel
@@ -123,13 +123,13 @@ class ConfigEntidades(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: El DB de las entidades en TIA.
-    db: str
+    db: str = Field(min_length=1)
 
     #: El nombre del array dentro del DB.
-    array: str
+    array: str = Field(min_length=1)
 
     #: La tabla de tags de las entidades en TIA.
-    tabla_tags: str
+    tabla_tags: str = Field(min_length=1)
 
     #: La tabla donde vive la constante del N_MAX de las entidades.
     tabla_config: str

@@ -25,6 +25,16 @@ def _sin_clave(seccion: dict[str, Any], camino: list[str]) -> dict[str, Any]:
     return copia
 
 
+def _con_valor(seccion: dict[str, Any], camino: list[str], valor: Any) -> dict[str, Any]:
+    """La seccion con la clave del camino puesta a ``valor``."""
+    copia = copy.deepcopy(seccion)
+    destino = copia
+    for parte in camino[:-1]:
+        destino = destino[parte]
+    destino[camino[-1]] = valor
+    return copia
+
+
 def test_el_config_del_repo_cumple_el_formato(seccion: dict[str, Any]) -> None:
     """La plantilla del repo vale."""
     modelo = config_area.cargar(seccion)
@@ -49,6 +59,40 @@ def test_un_tipo_incompleto_no_cumple_el_formato(
     """Un tipo al que le falta una clave no vale: el error dice cual."""
     with pytest.raises(ConfigInvalidoError) as error:
         config_area.cargar(_sin_clave(seccion, camino))
+
+    mensaje = str(error.value)
+    assert "no cumple el formato" in mensaje
+    assert ".".join(camino) in mensaje
+
+
+@pytest.mark.parametrize(
+    "camino",
+    [
+        ["dispositivos", "ed", "etiqueta"],
+        ["dispositivos", "ed", "db"],
+        ["dispositivos", "ed", "array"],
+        ["dispositivos", "ed", "tabla_tags"],
+        ["dispositivos", "ed", "excel", "hoja"],
+        ["dispositivos", "ed", "excel", "tabla"],
+        ["dispositivos", "ed", "nmax", "constante"],
+        ["dispositivos", "ed", "nmax", "columna_excel"],
+        ["entidades", "db"],
+        ["entidades", "array"],
+        ["entidades", "tabla_tags"],
+    ],
+)
+def test_un_nombre_de_config_vacio_no_cumple_el_formato(
+    seccion: dict[str, Any],
+    camino: list[str],
+) -> None:
+    """Un campo de nombre vacio no es un nombre: se rechaza con mensaje claro.
+
+    Caso real: ``columna_excel`` vacia dejaba pintar la tarjeta de N_MAX
+    pero el parser silenciaba su entrada: tarjeta visible cuya columna
+    Excel nunca se lee, sin aviso.
+    """
+    with pytest.raises(ConfigInvalidoError) as error:
+        config_area.cargar(_con_valor(seccion, camino, ""))
 
     mensaje = str(error.value)
     assert "no cumple el formato" in mensaje
