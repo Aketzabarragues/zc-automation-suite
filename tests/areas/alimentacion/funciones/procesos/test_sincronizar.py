@@ -363,6 +363,33 @@ def test_el_fallo_de_la_tx_de_comentarios_dice_lo_que_quedo_confirmado(
     assert n_max[f"{PROC_UID}_N_MAX_PREAL"] == "2"
 
 
+def test_un_fallo_tras_el_n_max_confirmando_lleva_el_resumen(
+    entorno_sync: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Un fallo **fuera** de transaccion tras el N_MAX tambien lleva el resumen.
+
+    Sin el resumen, el error es el texto crudo del fallo y el operario no
+    sabe que el N_MAX ya quedo confirmado en TIA.
+    """
+    import zc_suite.areas.alimentacion.funciones.procesos.sincronizar as mod
+
+    def _falla(*_args: Any, **_kwargs: Any) -> None:
+        raise RuntimeError("TIA no deja re-exportar")
+
+    monkeypatch.setattr(mod, "_paso_reexportar", _falla)
+
+    evento = entorno_sync.sincronizar(PROC_UID)
+
+    assert evento["estado"] == "error"
+    error = evento["error"]
+    assert "TIA no deja re-exportar" in error
+    assert "N_MAX: confirmada" in error
+    assert "Comentarios: no ejecutada" in error
+    # El N_MAX confirmado se queda confirmado.
+    assert _n_max(entorno_sync)[f"{PROC_UID}_N_MAX_PREAL"] == "2"
+
+
 def test_el_fallo_de_la_tx_de_n_max_revuelve_solo_a_si_misma(
     entorno_sync: Any,
     monkeypatch: pytest.MonkeyPatch,

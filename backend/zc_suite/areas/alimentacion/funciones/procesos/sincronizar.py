@@ -86,9 +86,11 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
     estado_no_ejecutada,
     estados_iniciales,
     localizar_xml,
+    resumen_transacciones,
 )
 from zc_suite.errores import OperacionError
 from zc_suite.nucleo.sesion import Sesion
+from zc_suite.nucleo.tia.errores import CanceladoError
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.workdir import workdir
 from zc_suite.simatic.sd.cabecera import soporta_simaticsd
@@ -191,28 +193,39 @@ def sincronizar(
             job, plc, mapa, bool(ops_n_max), sin_comentarios
         )
         paso["detail"] = detalle_compilacion
-    # 7. Re-exportar tabla y DBs (solo si hubo N_MAX). Los textos SD se leen
-    # de la re-export cuando hay DBs que releer: el N_MAX pudo redimensionar
-    # los arrays y los comentarios actuales son los que van a la edicion.
-    with job.paso("reexportar") as paso:
-        arrays, textos_sd = _paso_reexportar(
-            job, plc, mapa, carpeta, db_a_exportar,
-            bool(ops_n_max), sin_comentarios, arrays, paso,
-        )
-    # 8. Copiar los DBs a modified.
-    with job.paso("copiar") as paso:
-        _copiar_bloques_paso(sin_comentarios, carpeta, rutas_db, paso)
-    # 9. Editar los comentarios offline.
-    with job.paso("editar") as paso:
-        con_cambios = _paso_editar(
-            sin_comentarios, transacciones, mapa, textos_sd,
-            carpeta, arrays_por_db, paso,
-        )
-    # 10. Tx B: los comentarios (offline, solo V21+).
-    with job.paso("tx_comentarios") as paso:
-        _paso_tx_comentarios(
-            job, plc, carpeta, transacciones, con_cambios, paso
-        )
+    # 7-10. Re-exportar, copiar, editar e importar los comentarios. Van
+    # dentro de un try: si algo falla **despues** de que la transaccion de
+    # N_MAX quedara confirmada, el error tiene que decir que el N_MAX se
+    # confirmo (si no, el operario cree que no se cambio nada en TIA).
+    try:
+        # 7. Re-exportar tabla y DBs (solo si hubo N_MAX). Los textos SD se leen
+        # de la re-export cuando hay DBs que releer: el N_MAX pudo redimensionar
+        # los arrays y los comentarios actuales son los que van a la edicion.
+        with job.paso("reexportar") as paso:
+            arrays, textos_sd = _paso_reexportar(
+                job, plc, mapa, carpeta, db_a_exportar,
+                bool(ops_n_max), sin_comentarios, arrays, paso,
+            )
+        # 8. Copiar los DBs a modified.
+        with job.paso("copiar") as paso:
+            _copiar_bloques_paso(sin_comentarios, carpeta, rutas_db, paso)
+        # 9. Editar los comentarios offline.
+        with job.paso("editar") as paso:
+            con_cambios = _paso_editar(
+                sin_comentarios, transacciones, mapa, textos_sd,
+                carpeta, arrays_por_db, paso,
+            )
+        # 10. Tx B: los comentarios (offline, solo V21+).
+        with job.paso("tx_comentarios") as paso:
+            _paso_tx_comentarios(
+                job, plc, carpeta, transacciones, con_cambios, paso
+            )
+    except CanceladoError:
+        raise
+    except Exception as exc:
+        raise OperacionError(
+            f"{exc}. {resumen_transacciones(transacciones)}"
+        ) from exc
     # 11. Recalcular la prevision.
     with job.paso("prevision") as paso:
         prevision = _paso_prevision(
@@ -516,6 +529,11 @@ def _preparar_operaciones(
         raise OperacionError(
             f"La tabla '{mapa.table_name}' no existe en TIA (o no se pudo "
             "exportarla): lanza la prevision antes de sincronizar."
+        )
+    if diff_n_max.xml_corrupto:
+        raise OperacionError(
+            f"El XML de la tabla '{mapa.table_name}' esta corrupto: no se "
+            "puede comparar el N_MAX. Vuelve a exportar la tabla en TIA."
         )
     ops_n_max = calcular_operaciones_n_max(mapa.table_name, diff_n_max)
 
