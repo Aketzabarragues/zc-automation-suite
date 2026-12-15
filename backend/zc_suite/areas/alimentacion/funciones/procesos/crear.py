@@ -41,7 +41,6 @@ from __future__ import annotations
 
 import json
 import logging
-import shutil
 import time
 from pathlib import Path
 from typing import Any
@@ -65,6 +64,8 @@ from zc_suite.areas.alimentacion.procesos.clonacion import (
     proc_construir_diccionarios,
 )
 from zc_suite.areas.alimentacion.procesos.plantillas import (
+    proc_copiar_carpeta,
+    proc_datos_manifest,
     proc_detectar_colisiones,
     proc_leer_manifest,
     proc_minimos_de_proceso,
@@ -295,17 +296,14 @@ def _leer_manifest(
     with job.paso("manifest") as paso:
         dir_plantilla = proc_resolver_plantilla(carpeta, dir_plantilla_nombre)
         manifest = proc_leer_manifest(dir_plantilla)
-        base_vieja = int(manifest["base"])
-        codigo_viejo = str(manifest["codigo"]).strip()
-        nombre_viejo = str(manifest.get("nombre", "") or "")
-        dependencias = [str(d).strip() for d in manifest["dependencias"]]
-        paso["detail"] = f"base={base_vieja} codigo={codigo_viejo}"
+        datos = proc_datos_manifest(manifest)
+        paso["detail"] = f"base={datos['base']} codigo={datos['codigo']}"
     return (
         manifest,
-        base_vieja,
-        codigo_viejo,
-        nombre_viejo,
-        dependencias,
+        datos["base"],
+        datos["codigo"],
+        datos["nombre"],
+        datos["dependencias"],
         dir_plantilla,
     )
 
@@ -329,9 +327,7 @@ def _copiar_plantilla(job: Job, dir_plantilla: Path) -> Path:
     dir_copia = workdir.carpeta(CARPETA_PLANTILLA)
     with job.paso("copiar") as paso:
         # Cada apply parte limpio: se borra la copia anterior de la plantilla.
-        if dir_copia.exists():
-            shutil.rmtree(dir_copia)
-        shutil.copytree(dir_plantilla, dir_copia)
+        proc_copiar_carpeta(dir_plantilla, dir_copia)
         paso["detail"] = f"plantilla copiada a {dir_copia}"
     return dir_copia
 
@@ -412,9 +408,7 @@ def _generar_proceso(
         # ``Nuevo`` (sin el ``manifest.json``) y renombrando con los
         # diccionarios. Si ya hay un ``Nuevo`` de un apply anterior, se
         # borra para partir limpio.
-        if dir_nuevo.exists():
-            shutil.rmtree(dir_nuevo)
-        shutil.copytree(dir_plantilla_copia, dir_nuevo)
+        proc_copiar_carpeta(dir_plantilla_copia, dir_nuevo)
         # El manifest.json de la plantilla no viaja al proceso nuevo: el del
         # nuevo se escribe en el paso siguiente con los datos del proceso
         # nuevo.

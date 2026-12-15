@@ -27,7 +27,6 @@ carpetas propias: ``Plantilla`` (la copia de la plantilla que se renombra) y
 from __future__ import annotations
 
 import logging
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +40,8 @@ from zc_suite.areas.alimentacion.procesos.clonacion import (
     proc_construir_diccionarios,
 )
 from zc_suite.areas.alimentacion.procesos.plantillas import (
+    proc_copiar_carpeta,
+    proc_datos_manifest,
     proc_detectar_colisiones,
     proc_generar_previstos,
     proc_leer_manifest,
@@ -65,13 +66,6 @@ CARPETA_PLANTILLA = "Plantilla"
 
 #: La carpeta del proceso generado, dentro del workdir (la usa el apply).
 CARPETA_NUEVO = "Nuevo"
-
-#: El hint de la SPA cuando no hay escaneo fresco del PLC.
-HINT_SIN_ESCANEO = (
-    "Cache de bloques del PLC no disponible. "
-    "Selecciona el PLC en el sidebar y espera al "
-    "escaneo de bloques (1-3 min en PLCs grandes)."
-)
 
 
 def workdir_crear() -> Any:
@@ -169,7 +163,7 @@ def _respuesta_sin_escaneo() -> dict[str, Any]:
         "plantilla_copia_dir": "",
         "success": False,
         "precondiciones_ok": False,
-        "missing_blocks": [HINT_SIN_ESCANEO],
+        "missing_blocks": [modulo_prevision.HINT_SIN_ESCANEO],
         "warnings": [],
     }
 
@@ -228,19 +222,14 @@ def _leer_manifest(job: Job, dir_plantilla: Path) -> dict[str, Any]:
     """El paso ``manifest``: el manifiesto de la plantilla y sus datos."""
     with job.paso("manifest") as paso:
         manifest_plantilla = proc_leer_manifest(dir_plantilla)
-        base_vieja = int(manifest_plantilla["base"])
-        codigo_viejo = str(manifest_plantilla["codigo"]).strip()
-        nombre_viejo = str(manifest_plantilla.get("nombre", "") or "")
-        dependencias = [
-            str(d).strip() for d in manifest_plantilla["dependencias"]
-        ]
-        paso["detail"] = f"base={base_vieja} codigo={codigo_viejo}"
+        datos = proc_datos_manifest(manifest_plantilla)
+        paso["detail"] = f"base={datos['base']} codigo={datos['codigo']}"
     return {
         "manifest": manifest_plantilla,
-        "base_vieja": base_vieja,
-        "codigo_viejo": codigo_viejo,
-        "nombre_viejo": nombre_viejo,
-        "dependencias": dependencias,
+        "base_vieja": datos["base"],
+        "codigo_viejo": datos["codigo"],
+        "nombre_viejo": datos["nombre"],
+        "dependencias": datos["dependencias"],
     }
 
 
@@ -277,9 +266,7 @@ def _copiar_y_componer(
 
     with job.paso("copiar") as paso:
         # Regla de retencion de main: cada preview parte limpio.
-        if dir_plantilla_copia.exists():
-            shutil.rmtree(dir_plantilla_copia)
-        shutil.copytree(dir_plantilla, dir_plantilla_copia)
+        proc_copiar_carpeta(dir_plantilla, dir_plantilla_copia)
         paso["detail"] = f"plantilla copiada a {dir_plantilla_copia}"
 
     with job.paso("diccionarios") as paso:

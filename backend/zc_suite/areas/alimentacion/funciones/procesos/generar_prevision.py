@@ -9,8 +9,9 @@ importa nada en TIA: solo exporta la tabla de variables del proceso y sus dos
 DBs, y los compara con el Excel.
 
 Las ayudas de este modulo que usan mas de un FB del area son publicas
-(``filas_de``, ``fila_de_proceso``, ``escaneo_de``, ``leer_par_sd`` y
-``localizar_fichero``): el sync las importa de aqui, no se las copia.
+(``filas_de``, ``fila_de_proceso``, ``escaneo_de``, ``leer_par_sd``,
+``localizar_fichero`` y ``HINT_SIN_ESCANEO``): el sync y la prevision de
+crear las importa de aqui, no se las copia.
 """
 from __future__ import annotations
 
@@ -46,6 +47,15 @@ logger = logging.getLogger(__name__)
 #: El area y el contexto del workdir de los procesos.
 AREA = "alimentacion"
 CONTEXTO = "procesos"
+
+#: El hint de la SPA cuando no hay escaneo fresco del PLC. Lo comparte la
+#: prevision de crear un proceso (``generar_prevision_crear``): el texto lo
+#: ve el operario y lo fijan los tests.
+HINT_SIN_ESCANEO = (
+    "Cache de bloques del PLC no disponible. "
+    "Selecciona el PLC en el sidebar y espera al "
+    "escaneo de bloques (1-3 min en PLCs grandes)."
+)
 
 
 def workdir_procesos() -> Any:
@@ -408,11 +418,7 @@ def componer_respuesta_sin_escaneo(
         "proc_uid": proc_uid,
         "proc_codigo": str(proceso.get("codigo", "") or ""),
         "precondiciones_ok": False,
-        "missing_blocks": [
-            "Cache de bloques del PLC no disponible. "
-            "Selecciona el PLC en el sidebar y espera al "
-            "escaneo de bloques (1-3 min en PLCs grandes)."
-        ],
+        "missing_blocks": [HINT_SIN_ESCANEO],
         "arrays": {},
         "summary": _resumen_vacio(),
         "nmax": _bloque_n_max_vacio(),

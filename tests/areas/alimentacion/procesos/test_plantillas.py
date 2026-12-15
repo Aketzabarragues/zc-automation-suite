@@ -16,6 +16,8 @@ import pytest
 from zc_suite.areas.alimentacion.procesos.plantillas import (
     ManifestInvalidoError,
     PlantillaMinimosNoCumplidosError,
+    proc_copiar_carpeta,
+    proc_datos_manifest,
     proc_detectar_colisiones,
     proc_generar_previstos,
     proc_leer_manifest,
@@ -145,6 +147,70 @@ def test_leer_manifest_minimos_con_forma_mala(tmp_path: Path, minimos: object) -
     dir_plantilla = _escribir_manifest(tmp_path, manifest)
     with pytest.raises(ManifestInvalidoError, match="'minimos'"):
         proc_leer_manifest(dir_plantilla)
+
+
+# ── proc_datos_manifest ─────────────────────────────────────────────────────
+
+
+def test_datos_manifest_normaliza_los_campos_de_la_clonacion() -> None:
+    """base, codigo, nombre y dependencias, con su forma canonica.
+
+    ``nombre`` no se toca: asi lo extraian los dos FB antes de unificar.
+    """
+    manifest = dict(
+        MANIFEST_VALIDO,
+        codigo="  CIP1  ",
+        dependencias=[" DB1_SYS ", "FC15151_ZC_MARCHA_PARO_SEC"],
+    )
+
+    datos = proc_datos_manifest(manifest)
+
+    assert datos == {
+        "base": 50500,
+        "codigo": "CIP1",
+        "nombre": "Principal",
+        "dependencias": ["DB1_SYS", "FC15151_ZC_MARCHA_PARO_SEC"],
+    }
+
+
+def test_datos_manifest_sin_nombre_da_cadena_vacia() -> None:
+    """'nombre' es opcional en el manifest: vale '' si no esta."""
+    sin_nombre = {
+        campo: valor for campo, valor in MANIFEST_VALIDO.items() if campo != "nombre"
+    }
+
+    datos = proc_datos_manifest(sin_nombre)
+
+    assert datos["nombre"] == ""
+
+
+# ── proc_copiar_carpeta ─────────────────────────────────────────────────────
+
+
+def test_copiar_carpeta_copia_el_contenido(tmp_path: Path) -> None:
+    origen = tmp_path / "plantilla"
+    (origen / "sub").mkdir(parents=True)
+    (origen / "sub" / "bloque.s7dcl").write_bytes(b"END\r\n")
+    destino = tmp_path / "copia"
+
+    devuelto = proc_copiar_carpeta(origen, destino)
+
+    assert devuelto == destino
+    assert (destino / "sub" / "bloque.s7dcl").read_bytes() == b"END\r\n"
+
+
+def test_copiar_carpeta_parte_limpio(tmp_path: Path) -> None:
+    """Un destino de un trabajo anterior se borra antes de copiar."""
+    origen = tmp_path / "plantilla"
+    origen.mkdir()
+    (origen / "nuevo.s7dcl").write_bytes(b"END\r\n")
+    destino = tmp_path / "copia"
+    destino.mkdir()
+    (destino / "viejo.s7dcl").write_bytes(b"Basura\r\n")
+
+    proc_copiar_carpeta(origen, destino)
+
+    assert sorted(p.name for p in destino.iterdir()) == ["nuevo.s7dcl"]
 
 
 # ── proc_validar_minimos ────────────────────────────────────────────────────

@@ -5,6 +5,11 @@ proceso existente) y las validaciones que se hacen con el antes de clonarla:
 
 - ``proc_leer_manifest`` lee y valida el ``manifest.json`` (``base``,
   ``codigo``, ``descripcion`` y ``dependencias`` obligatorios).
+- ``proc_datos_manifest`` extrae del manifest los campos que la clonacion
+  renombra (``base``, ``codigo``, ``nombre`` y ``dependencias``), ya
+  normalizados.
+- ``proc_copiar_carpeta`` copia una carpeta partiendo limpio (borrado +
+  ``copytree``); la usan el preview y el apply de crear.
 - ``proc_validar_minimos`` exige que los N_MAX del operario cubran los
   minimos declarados en el manifest.
 - ``proc_detectar_colisiones`` cruza los nombres post-rename
@@ -34,6 +39,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +55,8 @@ __all__ = [
     "EXTENSIONES_BLOQUE",
     "ManifestInvalidoError",
     "PlantillaMinimosNoCumplidosError",
+    "proc_copiar_carpeta",
+    "proc_datos_manifest",
     "proc_detectar_colisiones",
     "proc_generar_previstos",
     "proc_leer_manifest",
@@ -134,6 +142,26 @@ def proc_leer_manifest(dir_plantilla: Path) -> dict[str, Any]:
         )
 
     return manifest
+
+
+def proc_datos_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Los campos del manifest que la clonacion renombra, normalizados.
+
+    Args:
+        manifest: el dict del manifest (``proc_leer_manifest``).
+
+    Returns:
+        ``{"base": int, "codigo": str, "nombre": str,
+        "dependencias": list[str]}``. ``nombre`` es opcional en el
+        manifest (vale ``""`` si no esta); los demas campos los valida
+        ``proc_leer_manifest``.
+    """
+    return {
+        "base": int(manifest["base"]),
+        "codigo": str(manifest["codigo"]).strip(),
+        "nombre": str(manifest.get("nombre", "") or ""),
+        "dependencias": [str(d).strip() for d in manifest["dependencias"]],
+    }
 
 
 def proc_validar_minimos(
@@ -242,6 +270,25 @@ def proc_resolver_plantilla(
             "Verifica la carpeta de plantillas y el nombre de la subcarpeta."
         )
     return dir_plantilla
+
+
+def proc_copiar_carpeta(origen: Path, destino: Path) -> Path:
+    """Copia ``origen`` a ``destino``, partiendo limpio.
+
+    Cada preview y cada apply parten limpio: si ``destino`` ya existe (de
+    un trabajo anterior), se borra antes de copiar.
+
+    Args:
+        origen: la carpeta que se copia.
+        destino: la carpeta destino (dentro del workdir).
+
+    Returns:
+        La carpeta ``destino``.
+    """
+    if destino.exists():
+        shutil.rmtree(destino)
+    shutil.copytree(origen, destino)
+    return destino
 
 
 def proc_listar_plantillas(

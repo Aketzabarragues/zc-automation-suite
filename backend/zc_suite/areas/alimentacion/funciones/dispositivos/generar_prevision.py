@@ -118,13 +118,16 @@ def generar_prevision(
                 [tabla_n_max],
                 mantener_estructura=False,
             )
-        exportar_tablas(
-            job.tia.portal,
-            plc,
-            destino_disp,
-            [tabla for _tipo, tabla in tablas],
-            mantener_estructura=False,
-        )
+        # Sin tablas no se exporta nada: una lista vacia es fallo de
+        # ``exportar_tablas``, y aqui el catalogo vacio ya es un aviso.
+        if tablas:
+            exportar_tablas(
+                job.tia.portal,
+                plc,
+                destino_disp,
+                [tabla for _tipo, tabla in tablas],
+                mantener_estructura=False,
+            )
         paso["detail"] = f"{len(tablas)} tablas exportadas"
 
     diffs: dict[tuple[str, str], DiffTabla] = {}

@@ -15,7 +15,7 @@ import pytest
 from zc_suite.areas.alimentacion.funciones.procesos import (
     generar_prevision_crear as modulo_crear,
 )
-from zc_suite.areas.alimentacion.funciones.procesos.generar_prevision_crear import (
+from zc_suite.areas.alimentacion.funciones.procesos.generar_prevision import (
     HINT_SIN_ESCANEO,
 )
 from zc_suite.areas.alimentacion.procesos import CLAVE_PREVISION_CREAR
