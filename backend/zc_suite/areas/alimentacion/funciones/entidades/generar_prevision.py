@@ -138,7 +138,15 @@ def generar_prevision(
         if diff_n_max.xml_ausente:
             aviso = (
                 f"La tabla '{tabla_config}' no existe en TIA (o no se pudo exportar): "
-                "el N_MAX de las entidades sale como actualizar."
+                "no se puede comparar, no se propone ningun cambio de N_MAX."
+            )
+            logger.warning(aviso)
+            avisos.append(aviso)
+            job.log(aviso, nivel="warning")
+        elif diff_n_max.xml_corrupto:
+            aviso = (
+                f"La tabla '{tabla_config}' no se pudo leer (XML corrupto): "
+                "no se puede comparar, no se propone ningun cambio de N_MAX."
             )
             logger.warning(aviso)
             avisos.append(aviso)

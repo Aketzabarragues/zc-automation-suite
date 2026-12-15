@@ -303,7 +303,16 @@ def generar_prevision(
             if diff_n_max.xml_ausente:
                 aviso = (
                     f"La tabla '{mapa.table_name}' no existe en TIA (o no se pudo "
-                    "exportar): los N_MAX del proceso salen como actualizar."
+                    "exportar): no se puede comparar, no se propone ningun cambio "
+                    "de N_MAX."
+                )
+                logger.warning(aviso)
+                avisos.append(aviso)
+                job.log(aviso, nivel="warning")
+            elif diff_n_max.xml_corrupto:
+                aviso = (
+                    f"La tabla '{mapa.table_name}' no se pudo leer (XML corrupto): "
+                    "no se puede comparar, no se propone ningun cambio de N_MAX."
                 )
                 logger.warning(aviso)
                 avisos.append(aviso)
@@ -317,7 +326,12 @@ def generar_prevision(
                     f"XML de N_MAX no encontrado en TIA export: "
                     f"{destino_disp / f'{mapa.table_name}.xml'}"
                     if diff_n_max.xml_ausente
-                    else None
+                    else (
+                        f"XML de N_MAX corrupto en TIA export: "
+                        f"{destino_disp / f'{mapa.table_name}.xml'}"
+                        if diff_n_max.xml_corrupto
+                        else None
+                    )
                 ),
             }
         paso["detail"] = (
