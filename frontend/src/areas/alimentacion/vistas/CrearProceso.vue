@@ -190,7 +190,7 @@ const botonConfigurarRuta = ref(null);
 async function abrirPanelRuta() {
   rutaEdicion.value = crear.plantillasPath || "";
   panelRuta.value = true;
-  crear.errorRuta = null;
+  crear.limpiarErrorRuta();
   await nextTick();
   inputRuta.value?.$el?.focus();
 }
@@ -198,7 +198,7 @@ async function abrirPanelRuta() {
 /** Cierra el panel sin guardar nada. */
 function cerrarPanelRuta() {
   panelRuta.value = false;
-  crear.errorRuta = null;
+  crear.limpiarErrorRuta();
   botonConfigurarRuta.value?.$el?.focus();
 }
 

@@ -277,6 +277,11 @@ export const useCrearProcesoStore = defineStore("crearProceso", {
       }
     },
 
+    /** Limpia el error de la ruta de plantillas. */
+    limpiarErrorRuta() {
+      this.errorRuta = null;
+    },
+
     /**
      * Elige la plantilla con la que se creara el proceso.
      *
