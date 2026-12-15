@@ -432,6 +432,27 @@ def _esperar_job(
     raise AssertionError(f"El trabajo {job_id} no termino.")
 
 
+def _etapas_finales(entorno: Any, operacion: str) -> list[dict[str, Any]]:
+    """Las etapas del ultimo ``progress`` inactivo de la operacion.
+
+    El evento ``job`` de fin no lleva las etapas: viajan en los eventos
+    ``progress`` (``job.snapshot()``) y el ultimo se publica justo despues
+    del ``job``. El fixture es por test y el test lanza un solo trabajo, asi
+    que el ultimo ``progress`` inactivo de la operacion es el final.
+    """
+    limite = time.monotonic() + 5.0
+    while time.monotonic() < limite:
+        for tipo, carga in reversed(list(entorno.eventos)):
+            if (
+                tipo == "progress"
+                and not carga["active"]
+                and carga["operation"] == operacion
+            ):
+                return carga["stages"]
+        time.sleep(0.005)
+    raise AssertionError(f"No se encontro el progress final de {operacion!r}.")
+
+
 class ConstanteFalsa:
     """Una constante de usuario de TIA, con su nombre y su valor."""
 

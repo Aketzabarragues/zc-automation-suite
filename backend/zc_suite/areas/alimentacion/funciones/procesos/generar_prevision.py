@@ -155,16 +155,24 @@ def generar_prevision(
         ``db_alm_name``, ``table_name``, ``db_present``, ``table_present``,
         ``arrays``, ``summary``, ``nmax`` y ``warnings``.
     """
+    escaneo = escaneo_de(sesion, plc)
     if con_pasos:
+        # Sin escaneo fresco solo se compone la respuesta: se declaran los
+        # pasos que de verdad se ejecutan, para que el faceplate no se
+        # quede en 0% con pasos "pending".
         job.empezar(
             "Prevision de procesos",
-            [
-                ("mapa", "Construir mapa de slots"),
-                ("exportar", "Exportar tabla y DBs"),
-                ("comentarios", "Calcular diferencias de comentarios"),
-                ("n_max", "Calcular diferencias de N_MAX"),
-                ("componer", "Componer respuesta"),
-            ],
+            (
+                [("componer", "Componer respuesta")]
+                if escaneo is None
+                else [
+                    ("mapa", "Construir mapa de slots"),
+                    ("exportar", "Exportar tabla y DBs"),
+                    ("comentarios", "Calcular diferencias de comentarios"),
+                    ("n_max", "Calcular diferencias de N_MAX"),
+                    ("componer", "Componer respuesta"),
+                ]
+            ),
         )
 
     datos = almacen.estado()["procesos"]
@@ -179,11 +187,12 @@ def generar_prevision(
             "'Procesos' no lo tiene."
         )
 
-    escaneo = escaneo_de(sesion, plc)
     if escaneo is None:
         # Como main: sin cache de bloques del PLC no se construye mapa ni se
         # exporta; la SPA muestra el hint y el operario re-escanea.
-        resultado = componer_respuesta_sin_escaneo(proc_uid, proceso)
+        with _pasos(job, "componer", con_pasos) as paso:
+            resultado = componer_respuesta_sin_escaneo(proc_uid, proceso)
+            paso["detail"] = "sin escaneo fresco del PLC"
         if sesion is not None:
             sesion.guardar_dato_area(
                 AREA,

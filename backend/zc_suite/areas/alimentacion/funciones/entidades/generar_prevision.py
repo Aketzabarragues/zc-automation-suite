@@ -317,7 +317,9 @@ def _filas_de_constantes(diff: DiffEntidades) -> list[dict[str, Any]]:
 def _filas_de_slots(diff: DiffComentarios) -> list[dict[str, Any]]:
     """La lista unificada de slots del array, con el estado de cada uno."""
     filas: list[dict[str, Any]] = []
-    for slot in sorted(diff.slots_tia):
+    # Los slots que anade el Excel no estan en ``slots_tia``: sin la union,
+    # sus altas no se pintan y el resumen no cuadra con la vista.
+    for slot in sorted(diff.slots_tia | set(diff.agregados)):
         if slot in diff.agregados:
             estado = "agregar"
         elif slot in diff.actualizados:

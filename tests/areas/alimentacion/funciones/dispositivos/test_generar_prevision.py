@@ -209,3 +209,29 @@ def test_la_prevision_queda_en_la_sesion(entorno_disp: Any) -> None:
     guardada = sesion.datos_area("alimentacion")[CLAVE_PREVISION]
     assert guardada["plc"] == "ZC_PLC_STD"
     assert guardada["resultado"] == resultado
+
+
+def test_dos_tipos_con_la_misma_tabla_conservan_sus_diffs(entorno_disp: Any) -> None:
+    """Dos tipos que comparten ``tabla_tags`` no se pisan: cada diff es de su tipo."""
+    entorno_disp.modelo.dispositivos["ea"].tabla_tags = (
+        entorno_disp.modelo.dispositivos["ed"].tabla_tags
+    )
+
+    resultado = entorno_disp.prevision()
+
+    # El ED conserva su alta (numero 4) y el EA sale con sus bajas: los dos
+    # diffs estan, aunque la tabla sea la misma.
+    assert {fila["type"] for fila in resultado["todos"]} == {"ed", "ea"}
+    altas_ed = [
+        fila
+        for fila in resultado["todos"]
+        if fila["type"] == "ed" and fila["status"] == "agregar"
+    ]
+    assert [fila["numero"] for fila in altas_ed] == [4]
+    bajas_ea = [
+        fila
+        for fila in resultado["todos"]
+        if fila["type"] == "ea" and fila["status"] == "eliminar"
+    ]
+    assert sorted(fila["numero"] for fila in bajas_ea) == [1, 2, 3, 99]
+    assert resultado["summary"]["total"] == 9

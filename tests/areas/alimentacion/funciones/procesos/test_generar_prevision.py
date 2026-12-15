@@ -10,8 +10,16 @@ from pathlib import Path
 from typing import Any
 
 from zc_suite.nucleo.sesion import TTL_ESCANEO, Sesion
+from zc_suite.nucleo.tia.job import HECHO
 
-from .conftest import DB_ALM, DB_PARAM, NOMBRE_PLC, PROC_UID, TABLA_PROCESO
+from .conftest import (
+    DB_ALM,
+    DB_PARAM,
+    NOMBRE_PLC,
+    PROC_UID,
+    TABLA_PROCESO,
+    _etapas_finales,
+)
 
 #: El mensaje de main para la cache de bloques no disponible.
 AVISO_SIN_CACHE = (
@@ -233,6 +241,16 @@ def test_sin_escaneo_no_hay_precondiciones(
     assert resultado["warnings"] == []
     # No se ha exportado nada: el preview no existe.
     assert not (tmp_path / "procesos" / "preview").exists()
+
+
+def test_sin_escaneo_no_quedan_pasos_pendientes(entorno_prevision: Any) -> None:
+    """Sin escaneo fresco, todos los pasos declarados se cierran."""
+    evento = entorno_prevision.prevision(PROC_UID, Sesion())
+
+    assert evento["estado"] == "ok", evento.get("error")
+    etapas = _etapas_finales(entorno_prevision, "generar_prevision")
+    assert etapas, "el trabajo debe declarar al menos un paso"
+    assert all(etapa["status"] == HECHO for etapa in etapas)
 
 
 def test_escaneo_caducado_no_hay_precondiciones(

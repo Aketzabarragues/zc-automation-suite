@@ -95,3 +95,22 @@ def test_la_prevision_se_guarda_en_la_sesion(entorno_sync: Any) -> None:
     guardado = sesion.datos_area("alimentacion").get("prevision_entidades")
     assert guardado is not None
     assert guardado["plc"] == "ZC_PLC_STD"
+
+
+def test_los_slots_nuevos_del_excel_salen_en_la_vista_unificada(
+    entorno_sync: Any,
+) -> None:
+    """Un slot del Excel que no esta en TIA se pinta con estado ``agregar``."""
+    evento = _lanzar(entorno_sync)
+
+    assert evento["estado"] == "ok", evento.get("error")
+    resultado = evento["resultado"]
+    filas = {fila["slot"]: fila for fila in resultado["arrays"]["ENT"]}
+    # El Excel tiene los slots 1, 2, 4 y 99; el DB de TIA solo 0, 1 y 2.
+    assert filas[4]["status"] == "agregar"
+    assert filas[99]["status"] == "agregar"
+    assert filas[0]["status"] == "sin_cambios"
+    # El resumen y la vista cuadran: los agregados tambien se pintan.
+    assert resultado["summary"]["comments_added"] == sum(
+        1 for fila in filas.values() if fila["status"] == "agregar"
+    )

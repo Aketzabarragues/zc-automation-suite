@@ -127,7 +127,7 @@ def generar_prevision(
         )
         paso["detail"] = f"{len(tablas)} tablas exportadas"
 
-    diffs: dict[str, DiffTabla] = {}
+    diffs: dict[tuple[str, str], DiffTabla] = {}
     with _pasos(job, "dispositivos", con_pasos) as paso:
         for tipo, tabla in tablas:
             diff = disp_calcular_diff_tabla(
@@ -142,7 +142,9 @@ def generar_prevision(
                 )
                 logger.warning(aviso)
                 job.log(aviso, nivel="warning")
-            diffs[tabla] = diff
+            # La clave es (tipo, tabla): dos tipos pueden compartir tabla y
+            # cada diff es de su tipo.
+            diffs[(tipo, tabla)] = diff
         agregados = sum(len(d.agregados) for d in diffs.values())
         eliminados = sum(len(d.eliminados) for d in diffs.values())
         renombrados = sum(len(d.renombrados) for d in diffs.values())
@@ -186,7 +188,7 @@ def generar_prevision(
 
 
 def componer_respuesta(
-    diffs: dict[str, DiffTabla],
+    diffs: dict[tuple[str, str], DiffTabla],
     diff_n_max: DiffNMax | None,
     tabla_n_max: str,
     destino_config: Path,
@@ -197,8 +199,7 @@ def componer_respuesta(
     renombrados: list[dict[str, Any]] = []
     todos: list[dict[str, Any]] = []
 
-    for tabla, diff in diffs.items():
-        tipo = _tipo_de_tabla(tabla)
+    for (tipo, tabla), diff in diffs.items():
         for numero in diff.agregados:
             agregados.append(
                 {"uid": numero, "table": tabla, "plc_tag": diff.deseado.get(numero, "")}
@@ -252,11 +253,6 @@ def componer_respuesta(
             "total": len(todos),
         },
     }
-
-
-def _tipo_de_tabla(tabla: str) -> str:
-    """``2000_Disp_ED`` -> ``"ed"``, ``2000_Disp_M_VF`` -> ``"m_vf"``."""
-    return tabla.split("_Disp_", 1)[-1].lower()
 
 
 def _fila_de_diff(

@@ -180,13 +180,14 @@ def _validar_proceso_y_escaneo(
     plc: str,
     dir_plantilla_nombre: str,
     proceso: dict[str, Any] | None,
+    escaneo: Any,
     sesion: Sesion | None,
     carpeta: Path | None,
-) -> tuple[Path, Any] | None:
+) -> Path | None:
     """El paso ``validar``: proceso, carpeta de plantillas y escaneo.
 
-    Devuelve ``(dir_plantilla, escaneo)`` si hay escaneo fresco; ``None`` si
-    no (el resultado ya se guardo en la sesion y el paso queda cerrado).
+    Devuelve el directorio de la plantilla si hay escaneo fresco; ``None``
+    si no (el resultado ya se guardo en la sesion y el paso queda cerrado).
     """
     with job.paso("validar") as paso:
         if proceso is None:
@@ -201,7 +202,6 @@ def _validar_proceso_y_escaneo(
                 "antes de lanzar la prevision."
             )
         dir_plantilla = proc_resolver_plantilla(carpeta, dir_plantilla_nombre)
-        escaneo = modulo_prevision.escaneo_de(sesion, plc)
         if escaneo is None:
             # Como main y como la 4.5: sin escaneo fresco no se copia ni se
             # lee nada de la plantilla. No es un fallo del trabajo: el hint va
@@ -221,7 +221,7 @@ def _validar_proceso_y_escaneo(
             paso["detail"] = "sin escaneo fresco"
             return None
         paso["detail"] = f"proceso {proc_uid} y escaneo de {plc}"
-    return dir_plantilla, escaneo
+    return dir_plantilla
 
 
 def _leer_manifest(job: Job, dir_plantilla: Path) -> dict[str, Any]:
@@ -392,19 +392,27 @@ def generar_prevision_crear(
             plantilla no vale (path traversal) o si falta la carpeta de
             plantillas.
     """
+    escaneo = modulo_prevision.escaneo_de(sesion, plc)
+    # Sin escaneo fresco solo se ejecuta la validacion: se declaran los
+    # pasos que de verdad se ejecutan, para que el faceplate no se quede
+    # en 0% con pasos "pending".
     job.empezar(
         "Crear proceso desde plantilla",
-        [
-            ("validar", "Validar proceso y escaneo"),
-            ("manifest", "Leer el manifiesto"),
-            ("minimos", "Validar los minimos"),
-            ("copiar", "Copiar la plantilla"),
-            ("diccionarios", "Construir los diccionarios"),
-            ("colisiones", "Detectar colisiones"),
-            ("dependencias", "Validar dependencias"),
-            ("previstos", "Generar los previstos"),
-            ("respuesta", "Componer la respuesta"),
-        ],
+        (
+            [("validar", "Validar proceso y escaneo")]
+            if escaneo is None
+            else [
+                ("validar", "Validar proceso y escaneo"),
+                ("manifest", "Leer el manifiesto"),
+                ("minimos", "Validar los minimos"),
+                ("copiar", "Copiar la plantilla"),
+                ("diccionarios", "Construir los diccionarios"),
+                ("colisiones", "Detectar colisiones"),
+                ("dependencias", "Validar dependencias"),
+                ("previstos", "Generar los previstos"),
+                ("respuesta", "Componer la respuesta"),
+            ]
+        ),
     )
 
     datos = almacen.estado()["procesos"]
@@ -416,18 +424,18 @@ def generar_prevision_crear(
 
     # Sin escaneo fresco el helper ya cerro el paso y guardo la respuesta en
     # la sesion: la funcion termina ahi.
-    validado = _validar_proceso_y_escaneo(
+    dir_plantilla = _validar_proceso_y_escaneo(
         job,
         proc_uid,
         plc,
         dir_plantilla_nombre,
         proceso,
+        escaneo,
         sesion,
         carpeta,
     )
-    if validado is None:
+    if dir_plantilla is None:
         return _respuesta_sin_escaneo()
-    dir_plantilla, escaneo = validado
 
     # Manifest invalido o minimos insuficientes: como en ``main``, son fallos
     # del trabajo. ``proc_leer_manifest`` y ``proc_validar_minimos`` lanzan

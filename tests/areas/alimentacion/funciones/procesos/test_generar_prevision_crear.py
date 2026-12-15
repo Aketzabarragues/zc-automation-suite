@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import os
-import time
 from pathlib import Path
 from typing import Any
 
@@ -21,10 +20,10 @@ from zc_suite.areas.alimentacion.funciones.procesos.generar_prevision_crear impo
 )
 from zc_suite.areas.alimentacion.procesos import CLAVE_PREVISION_CREAR
 from zc_suite.nucleo.sesion import Sesion
-from zc_suite.nucleo.tia.job import ERROR
+from zc_suite.nucleo.tia.job import ERROR, HECHO
 from zc_suite.nucleo.tia.workdir import Workdir
 
-from .conftest import NOMBRE_PLC, PROC_UID
+from .conftest import NOMBRE_PLC, PROC_UID, _etapas_finales
 
 #: El nombre de la subcarpeta de la plantilla de prueba.
 PLANTILLA = "50500_CIP1"
@@ -96,26 +95,10 @@ def _crear(
 
 
 def _etapa(entorno: Any, nombre: str) -> dict[str, Any]:
-    """El estado final de un paso del trabajo, desde el ultimo ``progress``.
-
-    El evento ``job`` de fin no lleva las etapas: estas viajan en los
-    eventos ``progress`` (``job.snapshot()``), el ``progress`` final se
-    publica justo despues del ``job`` (de ahi el pequeño wait). El fixture
-    es por test y el test lanza un solo trabajo, asi que el ultimo
-    ``progress`` inactivo de la operacion es el final del trabajo.
-    """
-    limite = time.monotonic() + 5.0
-    while time.monotonic() < limite:
-        for tipo, carga in reversed(list(entorno.eventos)):
-            if (
-                tipo == "progress"
-                and not carga["active"]
-                and carga["operation"] == "generar_prevision_crear"
-            ):
-                for etapa in carga["stages"]:
-                    if etapa["id"] == nombre:
-                        return etapa
-        time.sleep(0.005)
+    """El estado final de un paso del trabajo, desde el ultimo ``progress``."""
+    for etapa in _etapas_finales(entorno, "generar_prevision_crear"):
+        if etapa["id"] == nombre:
+            return etapa
     raise AssertionError(f"No se encontro la etapa {nombre!r}.")
 
 
@@ -408,3 +391,19 @@ def test_copiar_limpia_el_workdir_previo(entorno_crear: Any, tmp_path: Path) -> 
     assert evento["estado"] == "ok", evento.get("error")
     assert not (carpeta / "basura.txt").exists()
     assert (carpeta / "manifest.json").is_file()
+
+
+def test_sin_escaneo_no_quedan_pasos_pendientes(
+    entorno_crear: Any, tmp_path: Path
+) -> None:
+    """Sin escaneo fresco, todos los pasos declarados se cierran."""
+    dir_plantilla = _plantilla(tmp_path)
+    sesion = Sesion()
+
+    evento = _crear(entorno_crear, sesion, dir_plantilla.parent, PLANTILLA)
+
+    assert evento["estado"] == "ok", evento.get("error")
+    etapas = _etapas_finales(entorno_crear, "generar_prevision_crear")
+    assert etapas, "el trabajo debe declarar al menos un paso"
+    assert [etapa["id"] for etapa in etapas] == ["validar"]
+    assert all(etapa["status"] == HECHO for etapa in etapas)
