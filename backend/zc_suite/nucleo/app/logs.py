@@ -14,6 +14,8 @@ Reglas:
   consola.
 - **El log va junto al ejecutable** (``<exe>/logs/zc.log``). En desarrollo,
   en el repo (``<repo>/logs/zc.log``). ``$ZC_LOG_DIR`` lo puede forzar.
+- **El arranque nunca muere por el log**: si ninguna carpeta se puede
+  crear, se avisa y se sigue sin handler de fichero.
 - Las excepciones no controladas se escriben en el log: el hook de
   ``sys`` y el de ``threading``.
 """
@@ -84,7 +86,11 @@ def carpeta_de_logs() -> Path:
        ``AppData``.
 
     Returns:
-        La carpeta, que **siempre existe** tras la llamada.
+        La carpeta de logs. Tras la llamada existe, salvo que ni la
+        principal ni la reserva se puedan crear (perfil bloqueado):
+        entonces se avisa y se devuelve la principal tal cual, para que
+        el arranque no muera por el log. Quien configure el logging
+        decide entonces que hacer.
     """
     override = os.environ.get(ENV_LOG_DIR, "").strip()
     if override:
@@ -98,7 +104,15 @@ def carpeta_de_logs() -> Path:
         return candidata
 
     reserva = Path.home() / "AppData" / "Local" / "zc-automation-suite" / SUBCARPETA_LOGS
-    reserva.mkdir(parents=True, exist_ok=True)
+    if not _intentar_crear(reserva):
+        # Ni la principal ni la reserva: no se tumbe la app al arrancar por
+        # el log. Se avisa y se continua con la carpeta principal.
+        logger.warning(
+            "No se pudo crear la carpeta de reserva de logs; "
+            "se continua con la carpeta principal: %s",
+            candidata,
+        )
+        return candidata
     logger.warning(
         "No se pudo usar la carpeta de logs por defecto; usando la reserva: %s",
         reserva,
@@ -130,6 +144,9 @@ def silenciar_loggers_ruidosos() -> None:
 def configurar_logging() -> Path:
     """Prepara el logging de la app. Idempotente.
 
+    El arranque nunca muere por el log: si la carpeta no se pudo crear, se
+    avisa y la app sigue sin handler de fichero.
+
     Returns:
         La ruta del fichero de log.
     """
@@ -149,16 +166,21 @@ def configurar_logging() -> Path:
 
     formato = logging.Formatter(LOG_FORMAT, datefmt=LOG_DATEFMT)
 
-    fichero_manejador = RotatingFileHandler(
-        fichero,
-        mode="a",
-        maxBytes=MAX_BYTES,
-        backupCount=BACKUP_COUNT,
-        encoding="utf-8",
-    )
-    fichero_manejador.setFormatter(formato)
-    fichero_manejador.setLevel(logging.DEBUG)
-    logging.root.addHandler(fichero_manejador)
+    try:
+        fichero_manejador = RotatingFileHandler(
+            fichero,
+            mode="a",
+            maxBytes=MAX_BYTES,
+            backupCount=BACKUP_COUNT,
+            encoding="utf-8",
+        )
+        fichero_manejador.setFormatter(formato)
+        fichero_manejador.setLevel(logging.DEBUG)
+        logging.root.addHandler(fichero_manejador)
+    except OSError as exc:
+        # La carpeta de logs no existe (ni la principal ni la reserva se
+        # pudieron crear): la app arranca sin log en fichero, con aviso.
+        logger.warning("No se pudo abrir el fichero de log %s: %s", fichero, exc)
 
     # El .exe va sin consola: ahi sys.stdout es None y un StreamHandler
     # no tendria donde escribir.

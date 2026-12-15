@@ -145,3 +145,64 @@ def test_el_log_de_la_app_va_a_logs(carpeta_log: Path) -> None:
 
     assert logs.carpeta_de_logs() == carpeta_log
     assert logs.ruta_log() == carpeta_log / "zc.log"
+
+
+def _bloquear_todas_las_carpetas(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Path:
+    """Deja override, principal y reserva sin poder crearse.
+
+    Las tres rutas caen sobre un fichero (no una carpeta): cualquier
+    ``mkdir`` con ``parents=True`` sobre ellas lanza ``OSError``.
+    """
+    bloqueante = tmp_path / "bloqueante"
+    bloqueante.write_text("no soy una carpeta", encoding="utf-8")
+    monkeypatch.setenv("ZC_LOG_DIR", str(bloqueante / "logs"))
+    monkeypatch.setattr(logs, "RAIZ", bloqueante)
+    monkeypatch.setattr(Path, "home", lambda: bloqueante)
+    return bloqueante
+
+
+def test_si_ninguna_carpeta_se_puede_crear_no_lanza(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Ni override, ni principal ni reserva: se avisa y se sigue con la
+    principal, sin lanzar: el arranque no muere por el log."""
+    bloqueante = _bloquear_todas_las_carpetas(tmp_path, monkeypatch)
+
+    carpeta = logs.carpeta_de_logs()
+
+    assert carpeta == bloqueante / "logs"
+    assert "reserva" in caplog.text
+
+
+def test_sin_carpeta_de_logs_se_arranca_sin_handler_de_fichero(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Si la carpeta no existe, ``configurar_logging`` no revienta."""
+    _bloquear_todas_las_carpetas(tmp_path, monkeypatch)
+    monkeypatch.setattr(logs, "_setup_hecho", False)
+    manejadores = list(logging.root.handlers)
+    nivel = logging.root.level
+    try:
+        logs.configurar_logging()
+
+        assert not [
+            manejador
+            for manejador in logging.root.handlers
+            if isinstance(manejador, logging.handlers.RotatingFileHandler)
+        ]
+    finally:
+        # ``configurar_logging`` deja el root en DEBUG: sin restaurar, los
+        # tests posteriores capturan INFO que no les corresponden.
+        for manejador in list(logging.root.handlers):
+            logging.root.removeHandler(manejador)
+            with contextlib.suppress(Exception):
+                manejador.close()
+        for manejador in manejadores:
+            logging.root.addHandler(manejador)
+        logging.root.setLevel(nivel)

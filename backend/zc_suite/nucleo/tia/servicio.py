@@ -741,11 +741,15 @@ def conectar(job: Job, modo: str = "attach") -> dict[str, Any]:
         paso["detail"] = "SDK de Siemens cargado"
     with job.paso("abrir_portal") as paso:
         portal = job.tia.abrir_portal(modo)
-        paso["detail"] = f"PID {portal.get_process_id()}"
+        # ``pid_del_portal`` aplica la receta de errores .NET pendientes del
+        # SDK y comprueba que el portal devolvio PID: no se llama a
+        # ``get_process_id()`` en crudo.
+        pid = pid_del_portal(portal)
+        paso["detail"] = f"PID {pid}"
     return {
         "conectado": True,
         "modo": modo,
-        "pid": portal.get_process_id(),
+        "pid": pid,
         "version_tia": job.tia.version_tia,
     }
 

@@ -194,6 +194,39 @@ def test_conectar_en_modo_open_abre_una_instancia_nueva(
     assert ts.llamadas == ["open_portal"]
 
 
+def test_conectar_devuelve_el_pid_del_portal(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+) -> None:
+    servicio, _ts, eventos = entorno
+
+    job_id = servicio.lanzar(tia.conectar)
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["resultado"]["pid"] == 4242
+
+
+def test_conectar_falla_si_el_portal_no_devuelve_pid(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``pid_del_portal`` comprueba el None: el fallo es claro, no un PID None.
+
+    Con ``get_process_id()`` en crudo, el resultado llevaba ``pid: None``
+    y el trabajo terminaba en ok.
+    """
+    servicio, ts, eventos = entorno
+    # Cada enganche crea un portal nuevo: se parchea la clase del doble.
+    monkeypatch.setattr(type(ts.portal), "get_process_id", lambda self: None)
+
+    job_id = servicio.lanzar(tia.conectar)
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "no devolvio PID" in evento["error"]
+
+
 def test_desconectar_libera_el_portal(entorno: Any, esperar_job: Callable[..., Any]) -> None:
     servicio, ts, eventos = entorno
 
