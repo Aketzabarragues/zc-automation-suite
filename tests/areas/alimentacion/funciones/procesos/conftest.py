@@ -23,6 +23,8 @@ from tests._dobles import (
     ProyectoFalso,
     ProyectoSyncFalso,
     TsSyncFalso,
+    conectar_puente_logging,
+    desconectar_puente_logging,
 )
 
 from zc_suite.areas.alimentacion.config import ConfigArea
@@ -381,7 +383,11 @@ def _entorno_prevision(
     )
     conectar = servicio.lanzar(tia.conectar)
     _esperar_job(eventos, conectar)
+    # El puente logging -> bus: en produccion lo engancha crear_app; aqui se
+    # engancha a mano para que los logger del area lleguen al recolector.
+    handler = conectar_puente_logging(eventos)
     yield Entorno(servicio, almacen, modelo, eventos)
+    desconectar_puente_logging(handler)
     servicio.parar()
 
 
@@ -727,6 +733,9 @@ def _entorno(
     )
     conectar = servicio.lanzar(tia.conectar)
     _esperar_job(eventos, conectar)
+    # El puente logging -> bus: en produccion lo engancha crear_app; aqui se
+    # engancha a mano para que los logger del area lleguen al recolector.
+    handler = conectar_puente_logging(eventos)
     yield EntornoSync(
         servicio,
         almacen,
@@ -736,6 +745,7 @@ def _entorno(
         _escaneo_de(plc),
         eventos,
     )
+    desconectar_puente_logging(handler)
     servicio.parar()
 
 
@@ -1120,6 +1130,9 @@ def _entorno_crear(
     )
     conectar = servicio.lanzar(tia.conectar)
     _esperar_job(eventos, conectar)
+    # El puente logging -> bus: en produccion lo engancha crear_app; aqui se
+    # engancha a mano para que los logger del area lleguen al recolector.
+    handler = conectar_puente_logging(eventos)
     yield EntornoCrear(
         servicio,
         almacen,
@@ -1131,6 +1144,7 @@ def _entorno_crear(
         orden,
         plantillas,
     )
+    desconectar_puente_logging(handler)
     servicio.parar()
 
 

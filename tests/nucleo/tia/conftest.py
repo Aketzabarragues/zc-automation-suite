@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from tests._dobles import conectar_puente_logging, desconectar_puente_logging
 
 from zc_suite.nucleo.tia import servicio as tia
 from zc_suite.nucleo.tia.servicio import ServicioTIA
@@ -178,7 +179,11 @@ def entorno() -> Any:
         publicador=lambda tipo, carga: eventos.append((tipo, carga)),
         cargador=lambda: ts,
     )
+    # En produccion el puente logging -> bus lo engancha crear_app; aqui se
+    # engancha a mano para que los logger de la app lleguen al recolector.
+    handler = conectar_puente_logging(eventos)
     yield servicio, ts, eventos
+    desconectar_puente_logging(handler)
     servicio.parar()
 
 

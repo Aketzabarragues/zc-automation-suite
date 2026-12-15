@@ -26,7 +26,6 @@ import logging
 import re
 import tempfile
 import threading
-import traceback
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -539,8 +538,6 @@ class ServicioTIA:
         estado = OK
         resultado: Any = None
         error: str | None = None
-        traza: str | None = None
-        nivel_final = logging.ERROR
         try:
             resultado = funcion(job, **params)
         except CanceladoError as exc:
@@ -552,12 +549,10 @@ class ServicioTIA:
             # registra en una linea; el traceback solo para lo inesperado.
             estado = ERROR
             error = texto_error(exc)
-            nivel_final = logging.WARNING
             logger.warning("Trabajo %s fallo: %s", job.id, error)
         except Exception as exc:
             estado = ERROR
             error = texto_error(exc)
-            traza = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
             logger.exception("Trabajo %s fallo.", job.id)
         except BaseException as exc:
             # Fallo que no es Exception (SystemExit, KeyboardInterrupt o un
@@ -566,7 +561,6 @@ class ServicioTIA:
             # perdida del portal. Tragarsela perderia la senal.
             estado = ERROR
             error = texto_error(exc)
-            traza = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
             logger.exception("Trabajo %s fallo con una excepcion inesperada.", job.id)
             raise
         else:
@@ -579,7 +573,7 @@ class ServicioTIA:
                 resultado = None
                 logger.error("Trabajo %s: %s", job.id, error)
         finally:
-            job.finalizar(estado, error, traza, nivel_final)
+            job.finalizar(estado, error)
             if estado == ERROR:
                 self._ultimo_error = error
             self._verificar_conexion()

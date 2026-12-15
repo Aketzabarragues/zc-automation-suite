@@ -78,34 +78,33 @@ def _estado_de_tia(servicio: ServicioTIA) -> str:
     return "desconectado"
 
 
-def log_de_arranque(config_en_uso: ConfigEnUso, ids_areas: list[str]) -> None:
+def log_de_arranque(config_en_uso: ConfigEnUso) -> None:
     """Escribe en el log como esta la app.
 
-    El detalle del catalogo de cada area (tipos, N_MAX y sus avisos) lo
-    emite el propio area en su ``catalogo``: el nucleo no conoce esas claves.
+    Son lineas de DEBUG: van al fichero de log, no a la consola del
+    operario (el puente publica desde INFO). El detalle del catalogo de
+    cada area (tipos, N_MAX y sus avisos) lo emite el propio area en su
+    ``catalogo``: el nucleo no conoce esas claves.
 
     Args:
         config_en_uso: el ``config.json`` que se esta usando y de donde sale.
-        ids_areas: los identificadores de las areas registradas.
     """
-    logger.info("=" * 60)
-    logger.info("ZC Automation Suite %s", VERSION)
-    logger.info(
+    logger.debug("=" * 60)
+    logger.debug("ZC Automation Suite %s", VERSION)
+    logger.debug(
         "Python %s | empaquetado: %s",
         platform.python_version(),
         bool(getattr(sys, "frozen", False)),
     )
-    logger.info("Ejecutable: %s", carpeta_del_executable())
-    logger.info("Datos: %s", carpeta_datos())
-    logger.info("Log: %s", logs.ruta_log())
-    logger.info(
+    logger.debug("Ejecutable: %s", carpeta_del_executable())
+    logger.debug("Datos: %s", carpeta_datos())
+    logger.debug("Log: %s", logs.ruta_log())
+    logger.debug(
         "Config en uso: %s (origen: %s)",
         config_en_uso.ruta,
         config_en_uso.origen,
     )
-    for id_area in ids_areas:
-        logger.info("Area registrada: %s", id_area)
-    logger.info("=" * 60)
+    logger.debug("=" * 60)
 
 
 def montar_app(
@@ -161,7 +160,7 @@ def montar_app(
     rutas_config.registrar(app)
     rutas_sesion.registrar(app)
     rutas_trabajos.registrar(app)
-    log_de_arranque(config_en_uso, ids_areas)
+    log_de_arranque(config_en_uso)
     return app
 
 
@@ -298,10 +297,14 @@ def recargar_config_app(
         app.config[CLAVE_ESTADO_CONFIG] = _estado_completo(
             config_recargado, config_en_uso, secciones, ids_areas
         )
-    except Exception:
+    except Exception as exc:
         # La seccion recargada no valida (el area la rechazaria): se restaura
         # el estado anterior para no dejar la app a medio recargar.
-        logger.exception("No se pudo recargar el config: se restaura el estado.")
+        if isinstance(exc, ConfigError):
+            # Fallo esperado de config: una linea clara, sin traceback.
+            logger.warning("%s", exc)
+        else:
+            logger.exception("No se pudo recargar el config: se restaura el estado.")
         try:
             escribir_config(ruta, datos_anteriores)
         except ConfigError:
@@ -349,6 +352,12 @@ def arrancar(
             el navegador no se abre solo.
         abrir_navegador: si es ``True``, se abre el navegador al arrancar.
     """
+    # El logging se configura aqui y no solo en ``main()``: ``iniciar.py``
+    # llama a ``arrancar()`` sin pasar por ``main()``. Ambas llamadas son
+    # idempotentes.
+    logs.configurar_logging()
+    logs.instalar_hooks_de_excepcion()
+
     bus = BusEventos()
     sesion = Sesion()
     servicio = ServicioTIA(publicador=bus.publicar)
@@ -358,7 +367,6 @@ def arrancar(
     servicio.arrancar()
     app = montar_app(servicio, bus, desarrollo=desarrollo, puerto=puerto, sesion=sesion)
     url = f"http://{host}:{puerto}"
-    logger.info("ZC Automation Suite escuchando en %s", url)
 
     if not bandeja:
         if abrir_navegador:
@@ -415,10 +423,6 @@ def main() -> None:
         host, puerto = _host_y_puerto(argumentos.web)
     except ValueError as exc:
         parser.error(str(exc))
-
-    # El log va primero: todo lo que pase despues queda escrito.
-    logs.configurar_logging()
-    logs.instalar_hooks_de_excepcion()
 
     # Empaquetada, la app se abre con doble click: no hay consola. Por eso
     # arranca con la bandeja, como la app anterior. En desarrollo el

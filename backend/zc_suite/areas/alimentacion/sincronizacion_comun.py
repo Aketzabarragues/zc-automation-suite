@@ -227,9 +227,15 @@ def datos_compilacion(
     try:
         resultado = compilador()
     except Exception as exc:
-        # Es un fallo del compilador, no un aviso: nivel error.
+        # Es un fallo del compilador, no un aviso: nivel error. La traza
+        # queda en el fichero de log; el evento SSE lleva un detalle corto
+        # porque el bridge volcaria el traceback crudo a la consola del
+        # operario.
         logger.error(
-            "La compilacion fallo (los cambios ya estan aplicados): %s", exc
+            "La compilacion fallo (los cambios ya estan aplicados): %s",
+            exc,
+            exc_info=True,
+            extra={"detalle": "el traceback completo queda en el log de la app"},
         )
         return {"ok": False, "error": str(exc), "detalle": "compile=WARN"}
     if resultado["n_compilados_error"] or resultado["n_errores"]:

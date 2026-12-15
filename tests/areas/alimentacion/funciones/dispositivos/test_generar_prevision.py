@@ -144,6 +144,24 @@ def test_avisa_de_las_tablas_que_no_estan_en_tia(entorno_disp: Any) -> None:
     assert any("2000_Disp_EA" in aviso for aviso in avisos)
 
 
+def test_cada_aviso_se_publica_una_sola_vez_en_el_bus(entorno_disp: Any) -> None:
+    """Un aviso, un evento en el bus.
+
+    El FB emite cada aviso una sola vez por ``logging``: antes lo repetia
+    con ``job.log`` al lado del ``logger.warning`` y el operario veia la
+    misma linea dos veces en la consola.
+    """
+    entorno_disp.prevision()
+
+    avisos = [
+        carga["mensaje"]
+        for tipo, carga in entorno_disp.eventos
+        if tipo == "log" and carga.get("nivel") == "warning"
+    ]
+    assert avisos, "la prevision de prueba debe dejar avisos"
+    assert len(avisos) == len(set(avisos)), f"avisos duplicados en el bus: {avisos}"
+
+
 def test_la_prevision_avisa_si_el_xml_de_n_max_esta_corrupto(
     entorno_disp: Any,
     monkeypatch: pytest.MonkeyPatch,

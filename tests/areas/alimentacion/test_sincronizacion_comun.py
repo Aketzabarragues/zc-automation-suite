@@ -273,7 +273,8 @@ def test_compilar_con_aviso_con_errores_da_error_y_la_cola_exacta() -> None:
 def test_compilar_con_aviso_si_lanza_da_error_y_avisa() -> None:
     """El compilador lanza: ``compile=WARN`` y el error lleva la excepcion.
 
-    Es un fallo, no un aviso: nivel error, sin detalle.
+    Es un fallo, no un aviso: nivel error. El evento SSE lleva un detalle
+    corto; la traza completa queda en el fichero de log (``exc_info``).
     """
     logger, registro = _logger_con_registro()
 
@@ -294,7 +295,7 @@ def test_compilar_con_aviso_si_lanza_da_error_y_avisa() -> None:
                 "La compilacion fallo (los cambios ya estan aplicados): "
                 "TIA no deja compilar"
             ),
-            "detalle": None,
+            "detalle": "el traceback completo queda en el log de la app",
         }
     ]
 

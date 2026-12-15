@@ -199,23 +199,74 @@ def test_el_nucleo_se_monta_aunque_haya_areas(app: Flask) -> None:
 
 
 def test_el_log_de_arranque_dice_de_donde_sale_el_config(caplog: pytest.LogCaptureFixture) -> None:
-    """El log dice que config.json se usa y de donde sale."""
+    """El log dice que config.json se usa y de donde sale.
+
+    Son lineas de DEBUG: van al fichero de log, no a la consola del
+    operario.
+    """
     import logging
 
     from zc_suite.nucleo.app.config import ORIGEN_USUARIO, ConfigEnUso
     from zc_suite.nucleo.app.main import log_de_arranque
 
-    with caplog.at_level(logging.INFO):
-        log_de_arranque(
-            ConfigEnUso(Path("C:/app/config/config.json"), ORIGEN_USUARIO),
-            ["alimentacion"],
-        )
+    with caplog.at_level(logging.DEBUG):
+        log_de_arranque(ConfigEnUso(Path("C:/app/config/config.json"), ORIGEN_USUARIO))
 
     mensajes = [registro.getMessage() for registro in caplog.records]
     ruta = str(Path("C:/app/config/config.json"))
     assert any(ruta in m and "usuario" in m for m in mensajes)
-    # El nucleo solo registra que area tiene, no el contenido de su catalogo.
-    assert any("Area registrada: alimentacion" in m for m in mensajes)
+
+
+def test_el_banner_de_arranque_no_se_publica_en_el_bus_sse(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """El banner de arranque es DEBUG: el puente solo publica INFO y
+    arriba, asi que la consola web del operario no lo ve."""
+    import logging
+
+    from tests._dobles import BusRecolector
+
+    from zc_suite.nucleo.app.config import ORIGEN_USUARIO, ConfigEnUso
+    from zc_suite.nucleo.app.main import log_de_arranque
+    from zc_suite.nucleo.tia.eventos import HandlerEventos
+
+    eventos: list[tuple[str, dict[str, Any]]] = []
+    handler = HandlerEventos(BusRecolector(eventos))
+    logger_padre = logging.getLogger("zc_suite")
+    logger_padre.addHandler(handler)
+    try:
+        with caplog.at_level(logging.DEBUG):
+            log_de_arranque(ConfigEnUso(Path("C:/app/config/config.json"), ORIGEN_USUARIO))
+    finally:
+        logger_padre.removeHandler(handler)
+
+    # El banner existe en el log de fichero...
+    assert any("ZC Automation Suite" in r.getMessage() for r in caplog.records)
+    # ... pero no llega al bus de eventos.
+    assert eventos == []
+
+
+def test_el_area_registrada_se_publica_una_sola_vez(caplog: pytest.LogCaptureFixture) -> None:
+    """``Area registrada`` lo emite una sola vez el montaje de areas.
+
+    Antes lo repetia el banner de arranque: el operario veia la misma
+    linea dos veces en la consola.
+    """
+    import logging
+
+    bus_eventos = BusEventos()
+    servicio = ServicioTIA(publicador=bus_eventos.publicar, cargador=lambda: TsFalso())
+
+    with caplog.at_level(logging.INFO):
+        montar_app(servicio, bus_eventos)
+
+    lineas = [
+        registro.getMessage()
+        for registro in caplog.records
+        if "Area registrada" in registro.getMessage()
+    ]
+    assert len(lineas) == len(AREAS)
+    assert any(f"Area registrada: {area.ID}" in linea for area in AREAS for linea in lineas)
 
 
 def test_el_nucleo_no_conoce_las_claves_del_catalogo() -> None:

@@ -314,7 +314,6 @@ def _aviso_xml_ausente(job: Job, que: str) -> None:
         "comparar, no se propone ningun cambio."
     )
     logger.warning(aviso)
-    job.log(aviso, nivel="warning")
 
 
 def _aviso_xml_corrupto(job: Job, que: str) -> None:
@@ -324,7 +323,6 @@ def _aviso_xml_corrupto(job: Job, que: str) -> None:
         "no se propone ningun cambio."
     )
     logger.warning(aviso)
-    job.log(aviso, nivel="warning")
 
 
 def _calcular_diferencias(

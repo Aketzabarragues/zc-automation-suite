@@ -17,6 +17,8 @@ from tests._dobles import (
     PlcSyncFalso,
     ProyectoSyncFalso,
     TsSyncFalso,
+    conectar_puente_logging,
+    desconectar_puente_logging,
 )
 
 from zc_suite.areas.alimentacion.config import ConfigArea
@@ -276,7 +278,11 @@ def _enterno(
     )
     conectar = servicio.lanzar(tia.conectar)
     _esperar_job(eventos, conectar)
+    # El puente logging -> bus: en produccion lo engancha crear_app; aqui se
+    # engancha a mano para que los logger del area lleguen al recolector.
+    handler = conectar_puente_logging(eventos)
     yield EntornoSync(servicio, almacen, modelo, plc, proyecto, eventos)
+    desconectar_puente_logging(handler)
     servicio.parar()
 
 

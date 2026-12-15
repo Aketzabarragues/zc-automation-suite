@@ -212,7 +212,8 @@ def test_el_log_de_importar_cuenta_bloques_no_ficheros(
         )
     portal, _plc = _portal()
 
-    with caplog.at_level(logging.INFO, logger="zc_suite.tia_ops.importar"):
+    # El log de importar es DEBUG: no es informacion del operario.
+    with caplog.at_level(logging.DEBUG, logger="zc_suite.tia_ops.importar"):
         resultado = ops.importar_bloques(portal, "PLC_1", carpeta)
 
     assert resultado["num_ficheros"] == 4

@@ -18,12 +18,23 @@ from typing import TYPE_CHECKING, Any
 
 from zc_suite.errores import ZCError
 from zc_suite.nucleo.tia.errores import CanceladoError, texto_error
-from zc_suite.nucleo.tia.eventos import NIVEL_OK, normalizar_nivel
+from zc_suite.nucleo.tia.eventos import NIVEL_OK
 
 if TYPE_CHECKING:
     from zc_suite.nucleo.tia.servicio import ServicioTIA
 
 logger = logging.getLogger(__name__)
+
+#: Nivel de Python de cada palabra del vocabulario de la consola web.
+#: ``logger.log`` necesita el entero, no la palabra.
+_NIVELES_LOG: dict[str, int] = {
+    "info": logging.INFO,
+    "warning": logging.WARNING,
+    "aviso": logging.WARNING,
+    "error": logging.ERROR,
+    "success": NIVEL_OK,
+    "ok": NIVEL_OK,
+}
 
 #: Un paso del trabajo: su identificador, o su identificador y su etiqueta.
 Paso = str | tuple[str, str]
@@ -220,22 +231,16 @@ class Job:
             etapa._set_interno(status=HECHO, finished_at=_ahora())
             logger.info("  Paso '%s': %s", etapa["label"], etapa["detail"] or "sin detalle")
 
-    def finalizar(
-        self,
-        estado: str,
-        error: str | None,
-        traza: str | None = None,
-        nivel: int = logging.ERROR,
-    ) -> None:
+    def finalizar(self, estado: str, error: str | None) -> None:
         """Cierra el trabajo y publica el estado final.
+
+        El fallo **no** se registra aqui: lo registra una sola vez
+        ``servicio._ejecutar`` (con ``job.id``), en una linea si es esperado
+        y con traceback si es inesperado.
 
         Args:
             estado: ``ok``, ``cancelado`` o ``error``.
             error: el mensaje del fallo, si lo hubo.
-            traza: el traceback del fallo, si lo hubo. Sin traza, el fallo
-                se registra en una linea: es un fallo esperado (TIA
-                cerrado, sin proyecto, sin permiso).
-            nivel: el nivel con el que se registra el fallo.
         """
         self._terminado_at = _ahora()
         self._error = error
@@ -253,16 +258,6 @@ class Job:
                 self._operacion,
                 error or "",
             )
-        else:
-            logger.log(
-                nivel,
-                "Trabajo '%s' (%s) fallo: %s",
-                self._titulo,
-                self._operacion,
-                error or "sin detalle",
-            )
-            if traza:
-                logger.error("Traceback del trabajo '%s':\n%s", self._titulo, traza)
         if estado != OK:
             for etapa in self._etapas:
                 if etapa["status"] == EN_CURSO:
@@ -289,14 +284,14 @@ class Job:
     # ── publicacion ──────────────────────────────────────────────────────
 
     def log(self, mensaje: str, nivel: str = "info") -> None:
-        """Publica una linea de log del trabajo.
+        """Emite una linea de log del trabajo.
 
-        El nivel se normaliza al vocabulario cerrado de la consola web
-        (``NIVELES_LOG``): un "aviso" llega como ``warning`` y se pinta ambar.
+        Pasa por ``logging`` (el logger del modulo): el puente con el bus la
+        publica en la consola web y el handler de fichero la deja en
+        ``zc.log``. Un aviso se emite **una sola vez**: quien llama no hace
+        falta repetir el ``logger.warning``.
         """
-        self.tia.publicar(
-            "log", {"nivel": normalizar_nivel(nivel), "mensaje": mensaje}
-        )
+        logger.log(_NIVELES_LOG.get(nivel, logging.INFO), mensaje)
 
     def _publicar_progreso(self) -> None:
         self.tia.publicar("progress", self.snapshot())

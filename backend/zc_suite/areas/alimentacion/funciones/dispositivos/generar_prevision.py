@@ -109,7 +109,6 @@ def generar_prevision(
                 "esta vacio. Revisa el config.json en uso."
             )
             logger.warning(aviso)
-            job.log(aviso, nivel="warning")
         if tabla_n_max:
             exportar_tablas(
                 job.tia.portal,
@@ -144,7 +143,6 @@ def generar_prevision(
                     "sus dispositivos salen como altas."
                 )
                 logger.warning(aviso)
-                job.log(aviso, nivel="warning")
             # La clave es (tipo, tabla): dos tipos pueden compartir tabla y
             # cada diff es de su tipo.
             diffs[(tipo, tabla)] = diff
@@ -169,14 +167,12 @@ def generar_prevision(
                 "de N_MAX."
             )
             logger.warning(aviso)
-            job.log(aviso, nivel="warning")
         elif diff_n_max.xml_corrupto:
             aviso = (
                 f"La tabla de N_MAX '{tabla_n_max}' no se pudo leer (XML corrupto): "
                 "no se puede comparar, no se propone ningun cambio de N_MAX."
             )
             logger.warning(aviso)
-            job.log(aviso, nivel="warning")
         paso["detail"] = (
             f"{diff_n_max.resumen['actualizar']} a actualizar de {diff_n_max.resumen['total']}"
         )

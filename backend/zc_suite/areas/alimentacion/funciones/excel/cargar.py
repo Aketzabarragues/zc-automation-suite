@@ -84,7 +84,7 @@ def cargar(
     with job.paso("avisos") as paso:
         paso["detail"] = modulo_almacen.detalle_de_avisos(avisos)
         for aviso in avisos:
-            job.log(aviso, nivel="aviso")
+            logger.warning(aviso)
 
     return {
         "archivo": almacen.archivo,

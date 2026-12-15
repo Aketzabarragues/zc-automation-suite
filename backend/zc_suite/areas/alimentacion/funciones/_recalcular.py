@@ -11,6 +11,8 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from zc_suite.errores import ZCError
+from zc_suite.nucleo.tia.errores import TIAError
 from zc_suite.nucleo.tia.job import Job
 
 logger = logging.getLogger(__name__)
@@ -51,8 +53,18 @@ def _recalcular(
             f"No se pudo recalcular la prevision tras el sync: {exc}. "
             "Los cambios ya estan aplicados en TIA."
         )
-        logger.warning(aviso)
-        job.log(aviso, nivel="warning")
+        if isinstance(exc, (ZCError, TIAError)):
+            # Fallo esperado: una linea, sin traceback.
+            logger.warning(aviso)
+        else:
+            # Fallo inesperado: la traza queda en el fichero de log; el
+            # evento SSE lleva un detalle corto porque el bridge volcaria
+            # el traceback crudo a la consola del operario.
+            logger.error(
+                aviso,
+                exc_info=True,
+                extra={"detalle": "el traceback completo queda en el log de la app"},
+            )
         if paso is not None:
             paso["detail"] = "no se pudo recalcular la prevision"
         return None

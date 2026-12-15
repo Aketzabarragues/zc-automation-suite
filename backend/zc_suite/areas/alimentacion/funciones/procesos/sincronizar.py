@@ -476,11 +476,9 @@ def _preparar_mapa(
     )
     for aviso in mapa.warnings:
         logger.warning(aviso)
-        job.log(aviso, nivel="warning")
     for db in mapa.db_missing:
         aviso = proc_falta_db(mapa, db)
         logger.warning(aviso)
-        job.log(aviso, nivel="warning")
     if not proc_precondiciones_ok(mapa):
         # Como main: sin la tabla, o sin los dos DBs, no hay nada que
         # aplicar.

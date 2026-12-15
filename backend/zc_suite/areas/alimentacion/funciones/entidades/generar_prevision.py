@@ -133,7 +133,6 @@ def generar_prevision(
             )
             logger.warning(aviso)
             avisos.append(aviso)
-            job.log(aviso, nivel="warning")
         elif diff_n_max.xml_corrupto:
             aviso = (
                 f"La tabla '{tabla_config}' no se pudo leer (XML corrupto): "
@@ -141,7 +140,6 @@ def generar_prevision(
             )
             logger.warning(aviso)
             avisos.append(aviso)
-            job.log(aviso, nivel="warning")
         paso["detail"] = (
             f"{diff_n_max.resumen['actualizar']} a actualizar de {diff_n_max.resumen['total']}"
         )
@@ -161,7 +159,6 @@ def generar_prevision(
             )
             logger.warning(aviso)
             avisos.append(aviso)
-            job.log(aviso, nivel="warning")
         paso["detail"] = (
             f"{len(diff_constantes.agregados)} agregadas, "
             f"{len(diff_constantes.eliminados)} eliminadas"
@@ -183,7 +180,6 @@ def generar_prevision(
             )
             logger.warning(aviso)
             avisos.append(aviso)
-            job.log(aviso, nivel="warning")
         paso["detail"] = (
             f"{len(diff_comentarios.actualizados)} actualizados, "
             f"{len(diff_comentarios.sin_cambios)} sin cambios"

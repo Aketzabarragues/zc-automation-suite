@@ -350,8 +350,12 @@ def test_una_excepcion_que_no_es_exception_termina_en_error_y_se_relanza(
     assert evento["estado"] == "error"
     assert tipo_fallo.__name__ in str(evento["error"])
     assert evento["resultado"] is None
-    # La traza queda registrada.
-    assert "Traceback del trabajo" in caplog.text
+    # La traza queda registrada: el registro del fallo la lleva adjunta.
+    assert any(
+        registro.exc_info
+        for registro in caplog.records
+        if registro.name.startswith("zc_suite.nucleo.tia")
+    )
 
     # La excepcion sigue subiendo al hilo: portal perdido, hilo vivo.
     limite = time.monotonic() + 5.0

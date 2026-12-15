@@ -42,10 +42,12 @@ type hints, ``Any``.
 """
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from zc_suite.nucleo.tia.eventos import conectar_logging
 from zc_suite.simatic.ml import ModificadorConstantesUsuario
 
 #: La version de TIA del doble: la de los comentarios (SimaticSD) necesita V21.
@@ -274,3 +276,45 @@ class TsSyncFalso:
 
     def set_logging(self, path: str, console: bool) -> None:
         pass
+
+
+class BusRecolector:
+    """Bus minimo de test: guarda los eventos en la lista del recolector.
+
+    El puente logging -> bus solo necesita ``publicar``. Asi los ``logger.*``
+    de la app llegan al recolector de eventos de los tests, igual que en
+    produccion, donde llegan al bus SSE.
+    """
+
+    def __init__(self, eventos: list[tuple[str, dict[str, Any]]]) -> None:
+        self._eventos = eventos
+
+    def publicar(self, tipo: str, carga: dict[str, Any]) -> None:
+        self._eventos.append((tipo, carga))
+
+
+def conectar_puente_logging(eventos: list[tuple[str, dict[str, Any]]]) -> logging.Handler:
+    """Engancha el puente logging -> bus al logger ``zc_suite``.
+
+    En produccion ``crear_app`` engancha el puente al arrancar; los fixtures
+    de test lo enganchan a mano para que los ``logger.*`` de la app lleguen
+    al recolector de eventos. Devuelve el handler instalado: quien engancha
+    lo desenchufa con :func:`desconectar_puente_logging` al terminar (el
+    logging es estado global del proceso).
+    """
+    logger_padre = logging.getLogger("zc_suite")
+    handler = conectar_logging(BusRecolector(eventos), logger_padre)
+    # En produccion el root esta en DEBUG y el handler filtra a INFO y
+    # arriba. pytest deja el root en WARNING: sin subir el nivel del logger
+    # padre, los registros INFO ni llegan al handler.
+    handler._nivel_anterior = logger_padre.level  # type: ignore[attr-defined]
+    logger_padre.setLevel(logging.DEBUG)
+    return handler
+
+
+def desconectar_puente_logging(handler: logging.Handler) -> None:
+    """Desenchufa el puente y restaura el nivel del logger ``zc_suite``."""
+    logger_padre = logging.getLogger("zc_suite")
+    logger_padre.removeHandler(handler)
+    nivel = getattr(handler, "_nivel_anterior", logging.NOTSET)
+    logger_padre.setLevel(nivel)

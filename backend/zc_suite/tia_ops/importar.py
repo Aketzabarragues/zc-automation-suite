@@ -78,7 +78,7 @@ def importar_bloques(
     # SimaticSD exporta dos ficheros por bloque (``.s7dcl`` + ``.s7res``):
     # los bloques son los ``.s7dcl``, no los ficheros.
     bloques = sum(1 for ruta in rutas if ruta.endswith(".s7dcl"))
-    logger.info("Importados %d bloques desde '%s'.", bloques, carpeta)
+    logger.debug("Importados %d bloques desde '%s'.", bloques, carpeta)
     return {
         "importado_de": str(carpeta),
         "carpeta_destino": carpeta_destino,

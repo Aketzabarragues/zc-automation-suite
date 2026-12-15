@@ -22,7 +22,7 @@ import pytest
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
-from tests._dobles import ProyectoFalso
+from tests._dobles import ProyectoFalso, conectar_puente_logging, desconectar_puente_logging
 
 from zc_suite.areas.alimentacion import config as config_area
 from zc_suite.areas.alimentacion.config import ConfigArea
@@ -988,7 +988,11 @@ def entorno_disp(
     )
     conectar = servicio.lanzar(tia.conectar)
     _esperar_job(eventos, conectar)
+    # El puente logging -> bus: en produccion lo engancha crear_app; aqui se
+    # engancha a mano para que los logger del area lleguen al recolector.
+    handler = conectar_puente_logging(eventos)
     yield Entorno(servicio, almacen, modelo, plc, eventos)
+    desconectar_puente_logging(handler)
     servicio.parar()
 
 

@@ -93,28 +93,67 @@ def test_el_recalculo_devuelve_la_prevision_y_anota_el_detalle() -> None:
     assert paso["detail"] == "7 cambios en la vista"
 
 
-def test_el_recalculo_avisa_y_no_tumba_el_trabajo_si_falla() -> None:
+def test_el_recalculo_avisa_y_no_tumba_el_trabajo_si_falla(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """Si la prevision falla, se avisa y se devuelve ``None``.
 
     Lo anterior ya esta confirmado en TIA: tumbar el trabajo perderia la
     informacion de que los cambios si se aplicaron.
+
+    ``RuntimeError`` es un fallo inesperado: se registra con ERROR y con
+    su traza en el fichero de log; el evento SSE lleva un detalle corto.
     """
+    import logging
+
     job = _job()
 
     def prevision(job_: Job, *args: Any, con_pasos: bool) -> dict[str, Any]:
         raise RuntimeError("boom")
 
     paso: dict[str, Any] = {}
-    resultado = _recalcular(job, prevision, paso=paso)
+    with caplog.at_level(logging.WARNING):
+        resultado = _recalcular(job, prevision, paso=paso)
 
     assert resultado is None
     assert paso["detail"] == "no se pudo recalcular la prevision"
     avisos = [
-        carga
-        for tipo, carga in job.tia.publicado
-        if tipo == "log" and "No se pudo recalcular la prevision tras el sync" in str(carga)
+        registro
+        for registro in caplog.records
+        if "No se pudo recalcular la prevision tras el sync" in registro.getMessage()
     ]
     assert avisos, "el operario tiene que ver el aviso del recalculo fallido"
+    assert avisos[0].levelno == logging.ERROR
+    assert avisos[0].exc_info is not None, "el fallo inesperado deja su traza"
+    assert getattr(avisos[0], "detalle", None), "el evento SSE lleva detalle corto"
+
+
+def test_el_recalculo_con_fallo_esperado_no_lleva_traza(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Un fallo esperado (``ZCError``/``TIAError``) se avisa en una linea:
+    una traza de TIA cerrado no aporta nada al operario."""
+    import logging
+
+    from zc_suite.errores import ZCError
+
+    job = _job()
+
+    def prevision(job_: Job, *args: Any, con_pasos: bool) -> dict[str, Any]:
+        raise ZCError("TIA cerrado")
+
+    with caplog.at_level(logging.WARNING):
+        resultado = _recalcular(job, prevision)
+
+    assert resultado is None
+    avisos = [
+        registro
+        for registro in caplog.records
+        if "No se pudo recalcular la prevision tras el sync" in registro.getMessage()
+    ]
+    assert len(avisos) == 1
+    assert avisos[0].levelno == logging.WARNING
+    assert avisos[0].exc_info is None
 
 
 def test_el_recalculo_sin_paso_no_falla_al_avisar() -> None:

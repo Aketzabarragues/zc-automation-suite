@@ -73,6 +73,10 @@ RAIZ = Path(__file__).resolve().parents[4]
 #: Flag de idempotencia: el setup se hace una sola vez por proceso.
 _setup_hecho = False
 
+#: Flag de idempotencia de los hooks: instalarlos dos veces encadenaria el
+#: hook anterior y una excepcion se registraria duplicada.
+_hooks_hecho = False
+
 
 def carpeta_de_logs() -> Path:
     """La carpeta donde se escribe el log.
@@ -202,12 +206,16 @@ def configurar_logging() -> Path:
 
 
 def instalar_hooks_de_excepcion() -> None:
-    """Escribe en el log las excepciones no controladas.
+    """Escribe en el log las excepciones no controladas. Idempotente.
 
     Cubre el hilo principal (``sys.excepthook``) y los hilos que mueren
     (``threading.excepthook``). Sin esto, una excepcion en un hilo
     disappears: solo sale por consola, y el ``.exe`` no tiene consola.
     """
+    global _hooks_hecho
+    if _hooks_hecho:
+        return
+
     excepcion_original = sys.excepthook
 
     def _hook(tipo: type[BaseException], valor: BaseException, traza: object) -> None:
@@ -229,3 +237,4 @@ def instalar_hooks_de_excepcion() -> None:
         )
 
     threading.excepthook = _hook_de_hilo
+    _hooks_hecho = True

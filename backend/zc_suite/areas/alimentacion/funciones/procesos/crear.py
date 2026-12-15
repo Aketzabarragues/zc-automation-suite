@@ -591,10 +591,5 @@ def _actualizar_escaneo(
                 "escaneo: %s. Vuelve a escanear el PLC.",
                 exc,
             )
-            job.log(
-                f"El proceso se creo pero no se pudo refrescar el "
-                f"escaneo: {exc}. Vuelve a escanear el PLC.",
-                nivel="warning",
-            )
             paso["detail"] = "no se pudo refrescar"
             return False

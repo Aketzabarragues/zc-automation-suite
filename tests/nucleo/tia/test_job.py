@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from zc_suite.errores import ZCError
 from zc_suite.nucleo.tia import servicio as tia
 from zc_suite.nucleo.tia.eventos import NIVEL_OK
 
@@ -235,6 +236,65 @@ def test_el_trabajo_ok_se_registra_en_nivel_ok(
     ]
     assert registros
     assert all(r.levelno == NIVEL_OK for r in registros)
+
+
+def test_el_log_del_trabajo_queda_en_el_log_de_fichero(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``Job.log`` pasa por ``logging``: el aviso queda en el log de fichero,
+    no solo en el bus."""
+    servicio, _ts, eventos = entorno
+
+    def trabajo(job: Any) -> dict[str, Any]:
+        job.empezar("Trabajo", ["uno"])
+        job.log("aviso de prueba", nivel="aviso")
+        job.log("exito de prueba", nivel="success")
+        with job.paso("uno"):
+            pass
+        return {}
+
+    with caplog.at_level(NIVEL_OK):
+        job_id = servicio.lanzar(trabajo)
+        esperar_job(eventos, job_id)
+
+    registros = {
+        registro.getMessage(): registro
+        for registro in caplog.records
+        if registro.name == "zc_suite.nucleo.tia.job"
+    }
+    assert registros["aviso de prueba"].levelno == logging.WARNING
+    assert registros["exito de prueba"].levelno == NIVEL_OK
+
+
+def test_el_fallo_del_trabajo_se_registra_una_sola_vez(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """El fallo de un trabajo se registra una sola vez: lo registra
+    ``servicio._ejecutar``; ``Job.finalizar`` ya no lo repite."""
+    servicio, _ts, eventos = entorno
+
+    def trabajo(job: Any) -> dict[str, Any]:
+        job.empezar("Trabajo", ["uno"])
+        with job.paso("uno"):
+            raise ZCError("fallo esperado")
+        return {}
+
+    with caplog.at_level(logging.WARNING):
+        job_id = servicio.lanzar(trabajo)
+        esperar_job(eventos, job_id)
+
+    lineas = [
+        registro.getMessage()
+        for registro in caplog.records
+        if registro.name.startswith("zc_suite.nucleo.tia")
+        and "Trabajo" in registro.getMessage()
+        and "fallo" in registro.getMessage()
+    ]
+    assert len(lineas) == 1
 
 
 def test_un_paso_fallido_deja_el_error_en_su_detail(

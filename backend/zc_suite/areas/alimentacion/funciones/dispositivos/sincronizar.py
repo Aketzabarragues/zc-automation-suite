@@ -510,7 +510,6 @@ def _calcular_diff_n_max(
             "de N_MAX."
         )
         logger.warning(aviso)
-        job.log(aviso, nivel="warning")
     elif diff.xml_corrupto:
         aviso = (
             f"La tabla de N_MAX '{config.tabla_nmax}' no se pudo leer (XML "
@@ -518,7 +517,6 @@ def _calcular_diff_n_max(
             "de N_MAX."
         )
         logger.warning(aviso)
-        job.log(aviso, nivel="warning")
     return diff
 
 
