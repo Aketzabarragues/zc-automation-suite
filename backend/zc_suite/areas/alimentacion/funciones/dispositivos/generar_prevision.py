@@ -15,7 +15,6 @@ solo los usa el.
 from __future__ import annotations
 
 import logging
-from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +27,7 @@ from zc_suite.areas.alimentacion.diferencias import (
 from zc_suite.areas.alimentacion.dispositivos import CLAVE_PREVISION
 from zc_suite.areas.alimentacion.dispositivos.diferencias import disp_calcular_diff_tabla
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
+from zc_suite.areas.alimentacion.funciones._pasos import _pasos
 from zc_suite.nucleo.sesion import Sesion
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.workdir import workdir
@@ -54,15 +54,6 @@ def tablas_de_dispositivos(config: ConfigArea) -> list[tuple[str, str]]:
     return [
         (tipo, dispositivo.tabla_tags) for tipo, dispositivo in config.dispositivos.items()
     ]
-
-
-def _paso(job: Job, nombre: str, con_pasos: bool) -> Any:
-    """El paso del trabajo, o un contexto vacio si el trabajo no declara pasos.
-
-    Cuando la prevision se recalcula dentro de otro trabajo (el sync), los
-    pasos los declara ese trabajo: aqui solo se escribe el detalle.
-    """
-    return job.paso(nombre) if con_pasos else nullcontext({})
 
 
 def generar_prevision(
@@ -111,7 +102,7 @@ def generar_prevision(
     tablas = tablas_de_dispositivos(config)
     tabla_n_max = config.tabla_nmax
 
-    with _paso(job, "exportar", con_pasos) as paso:
+    with _pasos(job, "exportar", con_pasos) as paso:
         if not tablas:
             aviso = (
                 "No hay tablas de dispositivos que exportar: el catalogo del area "
@@ -137,7 +128,7 @@ def generar_prevision(
         paso["detail"] = f"{len(tablas)} tablas exportadas"
 
     diffs: dict[str, DiffTabla] = {}
-    with _paso(job, "dispositivos", con_pasos) as paso:
+    with _pasos(job, "dispositivos", con_pasos) as paso:
         for tipo, tabla in tablas:
             diff = disp_calcular_diff_tabla(
                 tabla,
@@ -160,7 +151,7 @@ def generar_prevision(
         )
 
     diff_n_max: DiffNMax | None = None
-    with _paso(job, "n_max", con_pasos) as paso:
+    with _pasos(job, "n_max", con_pasos) as paso:
         diff_n_max = disp_calcular_diff_n_max(
             tabla_n_max,
             almacen.valores_n_max_de(plc),
@@ -185,7 +176,7 @@ def generar_prevision(
             f"{diff_n_max.resumen['actualizar']} a actualizar de {diff_n_max.resumen['total']}"
         )
 
-    with _paso(job, "componer", con_pasos) as paso:
+    with _pasos(job, "componer", con_pasos) as paso:
         resultado = componer_respuesta(diffs, diff_n_max, tabla_n_max, destino_config)
         paso["detail"] = f"{resultado['summary']['total']} entradas en la vista unificada"
 

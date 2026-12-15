@@ -49,6 +49,7 @@ from typing import Any
 
 from zc_suite.areas.alimentacion.config import ConfigArea
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
+from zc_suite.areas.alimentacion.funciones._recalcular import _recalcular
 from zc_suite.areas.alimentacion.funciones._transaccion import _transaccion
 from zc_suite.areas.alimentacion.funciones.procesos.generar_prevision import (
     escaneo_de,
@@ -228,8 +229,9 @@ def sincronizar(
         ) from exc
     # 11. Recalcular la prevision.
     with job.paso("prevision") as paso:
-        prevision = _paso_prevision(
-            job, proc_uid, plc, almacen, config, sesion, paso
+        prevision = _recalcular(
+            job, generar_prevision, proc_uid, plc, almacen, config, sesion,
+            paso=paso, detalle="cambios en la vista",
         )
 
     return _armar_resultado(
@@ -313,26 +315,6 @@ def _paso_reexportar(
     )
     paso["detail"] = _detalle_reexportar(hubo_n_max, sin_comentarios)
     return arrays, textos_sd
-
-
-def _paso_prevision(
-    job: Job,
-    proc_uid: int,
-    plc: str,
-    almacen: AlmacenExcel,
-    config: ConfigArea,
-    sesion: Sesion | None,
-    paso: dict[str, Any],
-) -> dict[str, Any] | None:
-    """El paso de recalcular la prevision, con su detalle."""
-    prevision = _recalcular_prevision(
-        job, proc_uid, plc, almacen, config, sesion
-    )
-    if prevision is None:
-        paso["detail"] = "no se pudo recalcular la prevision"
-    else:
-        paso["detail"] = f"{prevision['summary']['total']} cambios en la vista"
-    return prevision
 
 
 def _validar_previos(
@@ -806,41 +788,6 @@ def _editar_comentarios(
             transacciones, "comentarios", "los comentarios ya estaban al dia"
         )
     return db_con_cambios, bool(db_con_cambios)
-
-
-def _recalcular_prevision(
-    job: Job,
-    proc_uid: int,
-    plc: str,
-    almacen: AlmacenExcel,
-    config: ConfigArea,
-    sesion: Sesion | None,
-) -> dict[str, Any] | None:
-    """Recalcula la prevision con la misma funcion que la genera.
-
-    Lo anterior ya esta confirmado en TIA: si el recuento falla, se avisa
-    pero no se tumba el trabajo (devuelve ``None``).
-    """
-    try:
-        return generar_prevision(
-            job,
-            proc_uid,
-            plc,
-            almacen,
-            config,
-            sesion,
-            con_pasos=False,
-        )
-    except Exception as exc:
-        # Lo anterior ya esta confirmado: el fallo se avisa, pero no
-        # tumba el trabajo.
-        aviso = (
-            f"No se pudo recalcular la prevision tras el sync: {exc}. "
-            "Los cambios ya estan aplicados en TIA."
-        )
-        logger.warning(aviso)
-        job.log(aviso, nivel="warning")
-        return None
 
 
 def _armar_resultado(

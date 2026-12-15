@@ -55,6 +55,7 @@ from zc_suite.areas.alimentacion.dispositivos.sincronizacion import (
     disp_mapa_comentarios,
 )
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
+from zc_suite.areas.alimentacion.funciones._recalcular import _recalcular
 from zc_suite.areas.alimentacion.funciones._transaccion import _transaccion
 from zc_suite.areas.alimentacion.funciones.dispositivos.generar_prevision import (
     generar_prevision,
@@ -206,7 +207,10 @@ def sincronizar(
 
     # ── 11. Recalcular la prevision ─────────────────────────────────────
     with job.paso("prevision") as paso:
-        prevision = _recalcular_prevision(job, plc, almacen, config, sesion, paso)
+        prevision = _recalcular(
+            job, generar_prevision, plc, almacen, config, sesion,
+            paso=paso, detalle="entradas en la vista unificada",
+        )
 
     return _armar_resultado(
         plc,
@@ -405,43 +409,6 @@ def _compilar_dispositivos(
         )
     paso["detail"] = detalle_compilacion
     return detalle_compilacion
-
-
-def _recalcular_prevision(
-    job: Job,
-    plc: str,
-    almacen: AlmacenExcel,
-    config: ConfigArea,
-    sesion: Sesion | None,
-    paso: dict[str, Any],
-) -> dict[str, Any] | None:
-    """Recalcula la prevision con la misma funcion que la genera.
-
-    Lo anterior ya esta confirmado: si el recuento falla, se avisa pero no
-    se tumba el trabajo (devuelve ``None``).
-    """
-    try:
-        prevision = generar_prevision(
-            job,
-            plc,
-            almacen,
-            config,
-            sesion,
-            con_pasos=False,
-        )
-        paso["detail"] = f"{prevision['summary']['total']} entradas en la vista unificada"
-    except Exception as exc:
-        # Lo anterior ya esta confirmado: el fallo se avisa, pero no
-        # tumba el trabajo.
-        aviso = (
-            f"No se pudo recalcular la prevision tras el sync: {exc}. "
-            "Los cambios ya estan aplicados en TIA."
-        )
-        logger.warning(aviso)
-        job.log(aviso, nivel="warning")
-        paso["detail"] = "no se pudo recalcular la prevision"
-        return None
-    return prevision
 
 
 def _armar_resultado(

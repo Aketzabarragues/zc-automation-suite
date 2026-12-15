@@ -14,7 +14,6 @@ son privados del FB: solo los usa el.
 from __future__ import annotations
 
 import logging
-from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +30,7 @@ from zc_suite.areas.alimentacion.entidades.diferencias import (
     ent_resumen,
 )
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
+from zc_suite.areas.alimentacion.funciones._pasos import _pasos
 from zc_suite.nucleo.sesion import Sesion
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.workdir import workdir
@@ -47,15 +47,6 @@ CONTEXTO = "entidades"
 def workdir_entidades() -> Any:
     """El workdir de las entidades: ``preview/disp`` y ``preview/bloques``."""
     return workdir(AREA, CONTEXTO, preview=("disp", "bloques"))
-
-
-def _paso(job: Job, nombre: str, con_pasos: bool) -> Any:
-    """El paso del trabajo, o un contexto vacio si el trabajo no declara pasos.
-
-    Cuando la prevision se recalcula dentro de otro trabajo (el sync), los
-    pasos los declara ese trabajo: aqui solo se escribe el detalle.
-    """
-    return job.paso(nombre) if con_pasos else nullcontext({})
 
 
 def generar_prevision(
@@ -111,7 +102,7 @@ def generar_prevision(
 
     avisos: list[str] = []
 
-    with _paso(job, "exportar", con_pasos) as paso:
+    with _pasos(job, "exportar", con_pasos) as paso:
         exportar_tablas(
             job.tia.portal,
             plc,
@@ -129,7 +120,7 @@ def generar_prevision(
         )
         paso["detail"] = f"2 tablas y {db} exportados"
 
-    with _paso(job, "n_max", con_pasos) as paso:
+    with _pasos(job, "n_max", con_pasos) as paso:
         diff_n_max = ent_calcular_diff_n_max(
             tabla_config,
             almacen.n_max_de_entidades(plc),
@@ -157,7 +148,7 @@ def generar_prevision(
 
     filas = almacen.entidades_de(plc)
 
-    with _paso(job, "constantes", con_pasos) as paso:
+    with _pasos(job, "constantes", con_pasos) as paso:
         diff_constantes = ent_calcular_diff_constantes(
             tabla_tags,
             filas,
@@ -176,7 +167,7 @@ def generar_prevision(
             f"{len(diff_constantes.eliminados)} eliminadas"
         )
 
-    with _paso(job, "comentarios", con_pasos) as paso:
+    with _pasos(job, "comentarios", con_pasos) as paso:
         texto_dcl, texto_res = ent_leer_par_sd(destino_bloques, db)
         diff_comentarios = ent_calcular_diff_comentarios(
             db,
@@ -198,7 +189,7 @@ def generar_prevision(
             f"{len(diff_comentarios.sin_cambios)} sin cambios"
         )
 
-    with _paso(job, "componer", con_pasos) as paso:
+    with _pasos(job, "componer", con_pasos) as paso:
         resultado = componer_respuesta(
             diff_constantes,
             diff_comentarios,

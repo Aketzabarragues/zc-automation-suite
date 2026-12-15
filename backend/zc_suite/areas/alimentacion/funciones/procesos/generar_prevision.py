@@ -15,12 +15,12 @@ Las ayudas de este modulo que usan mas de un FB del area son publicas
 from __future__ import annotations
 
 import logging
-from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
 from zc_suite.areas.alimentacion.config import ConfigArea
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
+from zc_suite.areas.alimentacion.funciones._pasos import _pasos
 from zc_suite.areas.alimentacion.procesos import CLAVE_PREVISION
 from zc_suite.areas.alimentacion.procesos.diferencias import (
     proc_arrays_vacios,
@@ -56,15 +56,6 @@ def workdir_procesos() -> Any:
     ``bloques_modified``).
     """
     return workdir(AREA, CONTEXTO, preview=("disp", "bloques"))
-
-
-def _paso(job: Job, nombre: str, con_pasos: bool) -> Any:
-    """El paso del trabajo, o un contexto vacio si el trabajo no declara pasos.
-
-    Cuando la prevision se recalcula dentro de otro trabajo (el sync), los
-    pasos los declara ese trabajo: aqui solo se escribe el detalle.
-    """
-    return job.paso(nombre) if con_pasos else nullcontext({})
 
 
 def filas_de(
@@ -207,7 +198,7 @@ def generar_prevision(
     destino_disp = carpeta.preview_de("disp")
     destino_bloques = carpeta.preview_de("bloques")
 
-    with _paso(job, "mapa", con_pasos) as paso:
+    with _pasos(job, "mapa", con_pasos) as paso:
         mapa = proc_construir_mapa(
             proceso,
             preal_filas,
@@ -225,7 +216,7 @@ def generar_prevision(
             f"ALM={len(mapa.alm)} slots"
         )
 
-    with _paso(job, "exportar", con_pasos) as paso:
+    with _pasos(job, "exportar", con_pasos) as paso:
         exportar_tablas(
             job.tia.portal,
             plc,
@@ -270,7 +261,7 @@ def generar_prevision(
         )
 
     arrays: dict[str, Any] = {}
-    with _paso(job, "comentarios", con_pasos) as paso:
+    with _pasos(job, "comentarios", con_pasos) as paso:
         # Sin SimaticSD (V18) no hay comentarios que leer ni que aplicar: la
         # vista no ensena slots, solo el N_MAX.
         arrays = (
@@ -290,7 +281,7 @@ def generar_prevision(
             f"{resumen['eliminados']} eliminados"
         )
 
-    with _paso(job, "n_max", con_pasos) as paso:
+    with _pasos(job, "n_max", con_pasos) as paso:
         if not mapa.nmax_names:
             nmax_block = _bloque_n_max_vacio()
         else:
@@ -339,7 +330,7 @@ def generar_prevision(
             f"{nmax_block['summary']['total']}"
         )
 
-    with _paso(job, "componer", con_pasos) as paso:
+    with _pasos(job, "componer", con_pasos) as paso:
         resultado = componer_respuesta(proc_uid, proceso, mapa, arrays, nmax_block, avisos)
         paso["detail"] = f"{resultado['summary']['total']} slots en la vista"
 
