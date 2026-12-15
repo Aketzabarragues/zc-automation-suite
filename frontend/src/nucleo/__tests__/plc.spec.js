@@ -130,11 +130,9 @@ describe("VistaPlc", () => {
     );
   });
 
-  it("sin conexion no hay franja de aviso ni las otras dos tarjetas", () => {
+  it("sin conexion solo hay una tarjeta y los botones de conexion quedan apagados", () => {
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    // Sin error de conexion no hay aviso: el estado se ve en el punto de TIA.
-    expect(wrapper.find('[data-testid="plc-error"]').exists()).toBe(false);
     // Sin conexion no se pintan ni la tarjeta de PLCs ni la de contenido.
     expect(wrapper.find('[data-testid="plc-lista-vacia"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="plc-vacio"]').exists()).toBe(false);
@@ -155,20 +153,17 @@ describe("VistaPlc", () => {
     expect(wrapper.find('[data-testid="plc-desconectar"]').attributes("disabled")).toBeDefined();
   });
 
-  it("con un error de conexion se ve la franja de aviso", () => {
+  it("el error de TIA no se pinta en la tarjeta: lo anuncia el toast", () => {
     const tia = useTiaStore();
     tia.ultimo_error = "TIA Portal no responde.";
 
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    const aviso = wrapper.find('[data-testid="plc-error"]');
-    // El aviso es el primitivo Alert, con su titulo y su descripcion. El
-    // titulo cubre los tres origenes: conexion, busqueda y escaneo.
-    expect(aviso.attributes("data-slot")).toBe("alert");
-    expect(aviso.find('[data-slot="alert-title"]').text()).toContain(
-      "Error en TIA Portal",
-    );
-    expect(aviso.text()).toContain("TIA Portal no responde.");
+    // La tarjeta de estado no duplica el error: quien lo anuncia es el toast
+    // de trabajos (vue-sonner), para no tener dos superficies con el mismo
+    // texto.
+    expect(wrapper.text()).not.toContain("TIA Portal no responde.");
+    expect(wrapper.find('[data-testid="plc-error"]').exists()).toBe(false);
   });
 
   it("conectado, la lista muestra los PLCs del proyecto", () => {
@@ -185,8 +180,6 @@ describe("VistaPlc", () => {
     // Un solo PLC: singular correcto.
     expect(wrapper.text()).toContain("1 equipo");
     expect(wrapper.find('[data-testid="plc-ruta"]').text()).toContain("ZC_PLC_STD.ap21");
-    // Con TIA conectado no hay franja de aviso.
-    expect(wrapper.find('[data-testid="plc-error"]').exists()).toBe(false);
     // Desconectar pasa a estar activo.
     expect(wrapper.find('[data-testid="plc-desconectar"]').attributes("disabled")).toBeUndefined();
   });

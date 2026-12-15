@@ -14,7 +14,6 @@
 import { computed, onMounted, ref } from "vue";
 import { cn } from "cn";
 import {
-  CircleAlertIcon,
   CpuIcon,
   LockIcon,
   PackageOpenIcon,
@@ -23,11 +22,6 @@ import {
   PowerIcon,
   RefreshCwIcon,
 } from "lucide-vue-next";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,13 +93,6 @@ const bloquesNormalizados = computed(() =>
     tipo: String(bloque.tipo || "OTHER").toUpperCase(),
   })),
 );
-
-/**
- * El aviso de la tarjeta de estado: la conexion (``tia``) y las operaciones
- * sobre el PLC (busqueda, seleccion, escaneo) son fallos de TIA y se avisan
- * aqui todos.
- */
-const avisoTia = computed(() => plc.error || tia.ultimo_error || tia.aviso || "");
 
 /** El numero de equipos de la tarjeta de PLCs, con singular y plural. */
 const textoEquipos = computed(
@@ -225,17 +212,6 @@ onMounted(() => {
             </dd>
           </div>
         </dl>
-
-        <Alert
-          v-if="avisoTia"
-          variant="destructive"
-          class="mt-5"
-          data-testid="plc-error"
-        >
-          <CircleAlertIcon />
-          <AlertTitle>Error en TIA Portal</AlertTitle>
-          <AlertDescription>{{ avisoTia }}</AlertDescription>
-        </Alert>
       </CardContent>
     </Card>
 

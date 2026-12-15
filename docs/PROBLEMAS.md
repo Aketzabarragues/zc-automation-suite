@@ -207,20 +207,19 @@ Los resultados llegan por SSE, no en el body del POST. Si la vista espera el
 resultado de un `POST`, se queda esperando: el resultado esta en el evento
 `job`.
 
-### Los fallos de PLC no se ven en la vista
+### Los fallos de TIA no se ven en la tarjeta de estado (a proposito)
 
-Los fallos de buscar, seleccionar o escanear un PLC se acumulan en `plc.error`
-(store de PLC, `frontend/src/nucleo/stores/plc.js`), pero la vista `Plc.vue`
-solo pinta `tia.ultimo_error` en su bloque de error
-(`data-testid="plc-error"`): esos fallos son invisibles para el operario.
+La tarjeta "Estado de TIA Portal" de `Plc.vue` no pinta errores de TIA: quien
+los anuncia es el toast de `vue-sonner` (`stores/trabajos.js`, evento `job`
+en error), para no tener dos superficies con el mismo texto. Decisión del
+operario del 2026-12-15; antes la vista tenia un `Alert`
+(`data-testid="plc-error"`) que duplicaba el toast.
 
-Es comportamiento heredado de `main`, no una regresion: en la referencia el
-mensaje se calculaba y se descartaba (`store.js:614-622`) y `handleRefresh`
-tenia un catch vacio.
-
-**Receta de fix**: renderizar `plc.error` junto al bloque de error existente
-de `Plc.vue` (mismo estilo, sin clases nuevas) y anadir un test que cubra
-buscar, seleccionar y escanear con fallo.
+Dos fallos no generan evento `job` y por tanto tampoco toast: la pérdida del
+portal por ping (solo sale en la consola de logs y en el globo de la bandeja)
+y los `catch` de red de los stores (`plc.error` y `tia.aviso` se escriben pero
+la vista ya no los lee). Si algum día hay que volver a hacerlos visibles, la
+superficie acordada es el toast, no la tarjeta.
 
 ## Empaquetado
 

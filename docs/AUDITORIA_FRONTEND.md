@@ -108,7 +108,10 @@ duplicada**.
    Alert pasa a "Error en TIA Portal", porque ya no es solo de conexion);
    `sesion.js` avisa con `toast.error` en el `catch` de `hidratar()`; y
    `eventos.js` registra el fallo inicial de `estado()` en el store de logs
-   con nivel `warning` y el detalle del error.
+   con nivel `warning` y el detalle del error. Nota (2026-12-15): revocado
+   para `Plc.vue` — la tarjeta de estado ya no pinta `plc.error`,
+   `tia.ultimo_error` ni `tia.aviso`; los errores de job los anuncia el
+   toast de `trabajos.js` (decisión del operario, ver `docs/PROBLEMAS.md`).
 
 **P2 - Que la UI no se congele ni Disable mal (Media)**
 **RESUELTO**.
@@ -400,6 +403,10 @@ de conexion solo es visible si el backend ademas emite el evento `tia` con
 o borrar `aviso` del store si los eventos ya cubren el caso (y entonces
 verificar que un job de conexion fallido emite `tia`).
 
+Nota (2026-12-15): revocado — el `Alert` de `Plc.vue` se elimino: el toast
+de `trabajos.js` ya anuncia estos fallos y duplicarlos era lo que se queria
+evitar (ver `docs/PROBLEMAS.md`).
+
 ### [RESUELTO] Media - `frontend/src/nucleo/vistas/EditorBloques.vue:439`
 
 `plc.bloques = resultado.bloques;` muta el estado del store directamente
@@ -584,6 +591,9 @@ operario.
 **Correccion:** en `Plc.vue`, `avisoTia = plc.error || tia.ultimo_error`; o
 toast en los `catch` del store.
 
+Nota (2026-12-15): revocado — `Plc.vue` ya no pinta `plc.error`; los fallos
+de job los anuncia el toast de `trabajos.js` (ver `docs/PROBLEMAS.md`).
+
 ### [RESUELTO] Media - `frontend/src/nucleo/stores/tia.js:27`
 
 `aviso` se escribe en `conectar`/`desconectar` (`:72,83,90,96,106,111`) pero
@@ -593,6 +603,9 @@ propio de `crear_proceso.js` y `CrearProceso.vue`). Un fallo de conexion en el
 
 **Correccion:** pintar `tia.aviso` en el banner de `Plc.vue` junto a
 `ultimo_error`, o eliminarlo.
+
+Nota (2026-12-15): revocado — no se pinta en la vista; el campo sigue en el
+store como registro del último fallo de conexion (ver `docs/PROBLEMAS.md`).
 
 ### [RESUELTO] Baja - `frontend/src/nucleo/stores/trabajos.js:46,83-85`
 

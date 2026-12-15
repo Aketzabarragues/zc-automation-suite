@@ -73,9 +73,12 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   botones de conexion van a la `CardAction` de la primera cabecera, el
   contador de equipos a la de la segunda y la insignia del PLC a la de la
   tercera; los estados vacios son tarjetas propias con el primitivo
-  `Empty`. Los `data-testid` no cambian y la vista no anade scroll interno:
-  la tabla crece con la tarjeta y la unica barra vertical es la del `main` de
-  `App.vue`.
+  `Empty`. La vista no anade scroll interno: la tabla crece con la tarjeta y
+  la unica barra vertical es la del `main` de `App.vue`.
+- La tarjeta de estado de `Plc.vue` no pinta errores de TIA: el `Alert`
+  (`data-testid="plc-error"`) se elimino porque duplicaba el toast de
+  `vue-sonner` que anuncia todo trabajo en error (`stores/trabajos.js`). El
+  resto de `data-testid` de la vista no cambia.
 - `DialogoConfirmacion` mantiene sus props, emits y los 5 testids, pero el
   panel se teletransporta al `body` (el primitivo lo hace) y el clic en el
   fondo sigue cancelando a traves de un `div` oculto dentro del
