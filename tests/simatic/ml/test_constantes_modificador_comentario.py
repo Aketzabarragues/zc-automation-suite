@@ -11,9 +11,12 @@ TIA exporta sin namespace declaration; las tags son planas.
 """
 from __future__ import annotations
 
+import logging
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import pytest
 
 
 def _make_const(name: str, value: int, existing_comment: str | None = None) -> ET.Element:
@@ -147,6 +150,32 @@ def test_inject_comment_crea_object_list_si_no_existe() -> None:
     )
     assert text_node is not None
     assert text_node.text == "Test comment"
+
+
+def test_el_aviso_del_object_list_creado_identifica_la_constante(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """El ``<Name>`` vive en el ``AttributeList``: el aviso debe encontrarlo.
+
+    Buscando solo hijos directos, ``name_el`` era siempre ``None`` y el
+    aviso imprimia ``constant '' no tenia <ObjectList>`` sin nombrar la
+    constante.
+    """
+    from zc_suite.simatic.ml import ModificadorConstantesUsuario
+
+    const = ET.Element("SW.Tags.PlcUserConstant")
+    const.set("ID", "1")
+    al = ET.SubElement(const, "AttributeList")
+    ET.SubElement(al, "Name").text = "ENT_X"
+    ET.SubElement(al, "Value").text = "1"
+
+    modifier = ModificadorConstantesUsuario.__new__(ModificadorConstantesUsuario)
+    with caplog.at_level(
+        logging.DEBUG, logger="zc_suite.simatic.ml.constantes_modificador"
+    ):
+        modifier._inyectar_comentario_multilingue(const, "Test comment")
+
+    assert "constant 'ENT_X' no tenia <ObjectList>" in caplog.text
 
 
 def test_modifier_update_user_constant_comment_genera_xml_valido() -> None:

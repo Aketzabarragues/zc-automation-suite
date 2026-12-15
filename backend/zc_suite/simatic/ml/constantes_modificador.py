@@ -131,6 +131,12 @@ class ModificadorConstantesUsuario:
 
         Solo incluye constantes casteables a int (igual que el
         parser).
+
+        Limitacion conocida: la clave es el ``<Value>``, asi que dos
+        constantes con el mismo valor (p.ej. ``ED_001=25`` y
+        ``ED_002=25``) pierden una entrada en silencio: gana la ultima.
+        El diff que consume este shape compara por valor; cambiar el
+        shape seria otro trabajo.
         """
         resultado: dict[str, str] = {}
         for _, nombre, valor in constantes_leidas(self._root):
@@ -150,6 +156,10 @@ class ModificadorConstantesUsuario:
         comparar TIA vs el libro maestro en el diff unificado. El operario suele
         configurar el comment en la tabla de constantes, no en el indice
         del array del DB.
+
+        Limitacion conocida: la clave es el ``<Value>``, asi que dos
+        constantes con el mismo valor (p.ej. ``ED_001=25`` y
+        ``ED_002=25``) pierden una entrada en silencio: gana la ultima.
         """
         resultado: dict[str, dict[str, str | None]] = {}
         for const, nombre, valor in constantes_leidas(self._root):
@@ -507,8 +517,10 @@ class ModificadorConstantesUsuario:
         object_list = const.find(f"./{OBJECT_LIST_TAG}")
         if object_list is not None:
             return object_list
+        # El <Name> vive dentro del <AttributeList> (nieto): sin './/' el
+        # aviso siempre imprimiria la constante sin nombre.
         name_text = ""
-        name_el = const.find(NAME_TAG)
+        name_el = const.find(f".//{NAME_TAG}")
         if name_el is not None:
             name_text = str(name_el.text or "")
         # Usar el mismo namespace que el padre.
