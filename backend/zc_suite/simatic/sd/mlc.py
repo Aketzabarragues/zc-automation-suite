@@ -137,13 +137,19 @@ def mapa_mlc(texto_res: str) -> dict[str, str]:
     except yaml.YAMLError:
         return {}
 
+    # El YAML de un export puede no ser un dict (una lista, por ejemplo):
+    # no hay entradas que leer, pero tampoco es un fallo.
+    if not isinstance(res_data, dict):
+        return {}
+
     textos = res_data.get("MultiLingualTexts", []) or []
     salida: dict[str, str] = {}
     for entry in textos:
         if not isinstance(entry, dict):
             continue
         mlc_id = entry.get("id", "")
-        if not mlc_id or not mlc_id.startswith("MLC_"):
+        # El id siempre es texto: si no lo es, la entrada no es un MLC.
+        if not isinstance(mlc_id, str) or not mlc_id.startswith("MLC_"):
             continue
         text = (
             entry.get("es-ES")
@@ -151,7 +157,7 @@ def mapa_mlc(texto_res: str) -> dict[str, str]:
             or entry.get("de-DE")
             or ""
         )
-        salida[mlc_id] = text
+        salida[mlc_id] = str(text)
     return salida
 
 

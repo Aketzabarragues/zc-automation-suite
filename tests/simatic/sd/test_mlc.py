@@ -186,3 +186,32 @@ def test_parse_mlc_lookup_filtra_entradas_no_mlc() -> None:
         "MLC_keep": "keep me",
         "MLC_also_keep": "keep me 2",
     }
+
+
+def test_parse_mlc_lookup_tolera_un_yaml_que_no_es_un_dict() -> None:
+    """Un ``.s7res`` cuyo YAML raiz es una lista da el mapping vacio.
+
+    El parseo no revienta: no hay entradas MLC que leer, y el caller decide
+    que hacer con un mapping vacio."""
+    res = "- id: MLC_1\n  es-ES: hola\n"
+    assert mapa_mlc(res) == {}
+
+
+def test_parse_mlc_lookup_ignora_un_id_que_no_es_texto() -> None:
+    """Un ``id`` numerico no es un MLC: la entrada se descarta.
+
+    Antes reventaba con ``AttributeError`` al buscar el prefijo."""
+    res = (
+        "MultiLingualTexts:\n"
+        "  - id: 123\n    es-ES: hola\n"
+        "  - id: MLC_ok\n    es-ES: bien\n"
+    )
+    assert mapa_mlc(res) == {"MLC_ok": "bien"}
+
+
+def test_parse_mlc_lookup_devuelve_el_texto_siempre_como_texto() -> None:
+    """Un texto numerico sale como texto: el mapping es de ``str`` a ``str``.
+
+    El YAML puede traer ``es-ES: 42``; quien lo lee espera texto."""
+    res = "MultiLingualTexts:\n  - id: MLC_1\n    es-ES: 42\n"
+    assert mapa_mlc(res) == {"MLC_1": "42"}
