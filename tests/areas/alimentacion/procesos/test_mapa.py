@@ -20,6 +20,7 @@ from zc_suite.areas.alimentacion.procesos.mapa import (
     proc_precondiciones_ok,
 )
 from zc_suite.areas.alimentacion.sincronizacion_comun import COMENTARIO_SLOT_CERO
+from zc_suite.errores import OperacionError
 
 #: Los sufijos de N_MAX del config.
 SUFIJOS = {"preal": "PREAL", "pint": "PINT", "alm": "ALM", "alm_hmi": "ALM_HMI"}
@@ -341,6 +342,34 @@ def test_construir_mapa_con_todo_presente() -> None:
     assert mapa.alm == {0: "NO USAR", 1: "Una alarma", 2: "Otra alarma"}
     assert mapa.nmax == {"preal": 3, "pint": 2, "alm": 16, "alm_hmi": 2}
     assert proc_precondiciones_ok(mapa) is True
+
+
+def test_construir_mapa_sin_codigo_falla() -> None:
+    """Sin codigo, los nombres canonicos salen malformados: se avisa.
+
+    El Excel solo exige el UID, asi que el codigo puede venir vacio: el
+    nombre del DB salia "DB53100__PARAM" (doble guion bajo) y el de la
+    tabla "100_".
+    """
+    proceso = _proceso()
+    proceso["codigo"] = ""
+
+    with pytest.raises(OperacionError, match="no tiene codigo"):
+        proc_construir_mapa(
+            proceso, _preal(), _pint(), _alm(), SUFIJOS, _bloques(), _tablas()
+        )
+
+
+def test_construir_mapa_sin_nombre_falla() -> None:
+    """Sin nombre, el filtro de ALM ("proceso == ''") casa con cualquier
+    fila de proceso vacio: se avisa."""
+    proceso = _proceso()
+    proceso["nombre"] = ""
+
+    with pytest.raises(OperacionError, match="no tiene nombre"):
+        proc_construir_mapa(
+            proceso, _preal(), _pint(), _alm(), SUFIJOS, _bloques(), _tablas()
+        )
 
 
 def test_construir_mapa_sin_tabla() -> None:

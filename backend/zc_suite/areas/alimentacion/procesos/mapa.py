@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from zc_suite.areas.alimentacion.sincronizacion_comun import COMENTARIO_SLOT_CERO
+from zc_suite.errores import OperacionError
 
 logger = logging.getLogger(__name__)
 
@@ -333,6 +334,21 @@ def proc_construir_mapa(
     proc_uid = int(proceso.get("uid", 0) or 0)
     codigo = str(proceso.get("codigo", "") or "")
     nombre = str(proceso.get("nombre", "") or "")
+
+    # Sin codigo ni nombre, los nombres canonicos salen malformados (el
+    # doble guion bajo de "DB53100__PARAM", la tabla "100_") y el filtro de
+    # ALM ("proceso == ''") casa con las filas de proceso vacio. El Excel
+    # solo exige el UID, asi que esto hay que verlo aqui.
+    if not codigo:
+        raise OperacionError(
+            f"El proceso {proc_uid} no tiene codigo en el Excel: sin el, "
+            "los nombres de sus DBs y de su tabla salen malformados."
+        )
+    if not nombre:
+        raise OperacionError(
+            f"El proceso {proc_uid} ({codigo}) no tiene nombre en el Excel: "
+            "sin el, sus alarmas no se pueden emparejar."
+        )
 
     warnings: list[str] = []
     db_param, db_alm, tabla = _nombres(
