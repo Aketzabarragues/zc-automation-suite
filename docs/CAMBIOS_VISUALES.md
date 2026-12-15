@@ -47,7 +47,16 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
     como dato del area, pero el shell lo traduce a lucide).
   - El topbar es `h-14` fijo (sin `flex-wrap`) con las migas en caso normal
     (`text-sm`), que es lo que trae el primitivo `Breadcrumb`.
-  - La pastilla del PLC es `rounded-full` con icono `CpuIcon`.
+  - La pastilla del PLC es un `Badge variant="outline"` con icono `CpuIcon`
+    en `data-icon="inline-start"`. Antes era un `span` con clases propias
+    (`rounded-full`, `bg-muted`); el `Badge` es `h-5 rounded-4xl`, asi que
+    la pastilla es algo mas baja y con el radio de la escala de shadcn-vue.
+  - Los estados vacios de la app (la vista pendiente del shell, "No hay
+    areas configuradas" y los tres "Sin prevision generada" de las areas)
+    son el primitivo `Empty` (`EmptyHeader`, `EmptyMedia`, `EmptyTitle`,
+    `EmptyDescription`), no `div` con clases propias. Los titulos pasan a
+    `text-sm` (el del primitivo) y el emoji grande va en el `EmptyMedia`.
+    Los `data-testid` de cada estado vacio se conservan.
   - Los tokens son los de fabrica: `--background` blanco, `--card` blanco y
     `--sidebar` gris (0.985), el color que define el propio shadcn-vue. El
     preset de la web de shadcn (azul: primary, sidebar-primary, secondary y

@@ -14,14 +14,16 @@ la correccion propuesta mas pequena.
 
 51 hallazgos en los 37 ficheros auditados: **4 Alta, 17 Media, 30 Baja**.
 
-**Estado: 10 resueltos (Bloque P1).** Quedan 41: 0 Alta, 12 Media, 29 Baja.
-Los cuatro Alta del plan P1 estan resueltos (el timeout de `esperar()` en el
+**Estado: 21 resueltos (Bloques P1, P2 y P3).** Quedan 30: 0 Alta, 2 Media,
+28 Baja. Los cuatro Alta estan resueltos (el timeout de `esperar()` en el
 store de trabajos, la validacion del numero de bloque, el vaciado del arbol
 del PLC tras un fallo, y los cuatro errores que nadie ve). El Alto del Lote 8
 (los cinco stores del area) queda cubierto por el timeout de `esperar()` del
-store de trabajos, que es quien resuelve la promesa. Quedan 12 Media y 29
-Baja de P2, P3 y P4. Los hallazgos resueltos llevan la marca `[RESUELTO]` en
-su titulo.
+store de trabajos, que es quien resuelve la promesa.
+
+De P2 quedan los dos Media de P2 sin resolver (quedan por encima), y de P3
+solo las Bajas. Lo que queda es casi todo P4: el codigo muerto y la logica
+duplicada. Los hallazgos resueltos llevan la marca `[RESUELTO]` en su titulo.
 
 ### Recuento por categoria
 
@@ -92,24 +94,40 @@ duplicada**.
    con nivel `warning` y el detalle del error.
 
 **P2 - Que la UI no se congele ni Disable mal (Media)**
+**RESUELTO**.
 
-5. `vistas/Plc.vue:141,151`: deshabilitar Conectar/Desconectar con
-   `tia.trabajo_actual` (Lote 4, Media).
-6. `vistas/EditorBloques.vue:439`: pasar por `plc.aplicarEscaneo()` en vez de
-   mutar `plc.bloques` (Lote 4, Media).
-7. `vistas/EditorBloques.vue:595`: la sangria en px inline se escapa de
-   `medidas_guard` porque su regex exige la clave entrecomillada (Lote 4,
-   Media). Arreglar el regex o el uso.
+5. [x] `vistas/Plc.vue:141,151`: deshabilitar Conectar/Desconectar con
+   `tia.trabajo_actual`. Hecho: `:disabled="tia.conectado || !!tia.trabajo_actual"`
+   y `:disabled="!tia.conectado || !!tia.trabajo_actual"`. Con un trabajo del
+   hilo de TIA en curso, ambos botones quedan deshabilitados y no se encola
+   un segundo trabajo que el backend rechaza con 409.
+6. [x] `vistas/EditorBloques.vue:439`: pasar por `plc.aplicarEscaneo()` en vez de
+   mutar `plc.bloques`. Hecho:
+   `plc.aplicarEscaneo({ bloques: resultado.bloques, tablas: plc.tablas, tipos: plc.tipos })`,
+   que conserva el resto de listas del escaneo.
+7. [x] `vistas/EditorBloques.vue:595`: la sangria en px inline se escapaba de
+   `medidas_guard` porque su regex exigia la clave entrecomillada. Hecho: la
+   sangria usa el token de espaciado
+   (`calc(var(--spacing) * ${nodo.profundidad * 4 + 1})`) y el regex del guard
+   detecta ahora la clave con o sin comillas y el valor como cadena o como
+   expresion que acaba en `'px'`.
 
 **P3 - Cerrar la composicion con `shadcn-vue` (Media y Baja de composicion)**
+**RESUELTO**.
 
-8. Los cinco estados vacios sin `Empty`: `App.vue:72-84`,
+8. [x] Los cinco estados vacios sin `Empty`: `App.vue:72-84`,
    `Bienvenida.vue:84-94`, `ComentariosProceso.vue:478-490`,
-   `Dispositivos.vue:307-320`, `Entidades.vue:265-278`.
-9. Los dos chips con `span` propio: `ShellTopbar.vue:70-77` y
-   `ComentariosProceso.vue:432-437`.
-10. `vistas/CrearProceso.vue:193,201`: accion `limpiarErrorRuta()` en vez de
-    mutar `crear.errorRuta` desde la vista.
+   `Dispositivos.vue:307-320`, `Entidades.vue:265-278`. Hecho: los cinco usan
+   `Empty` + `EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`,
+   conservando los textos, los iconos y los `data-testid`.
+9. [x] Los dos chips con `span` propio: `ShellTopbar.vue:70-77` y
+   `ComentariosProceso.vue:432-437`. Hecho: la pastilla del PLC es un
+   `Badge variant="outline"` con el icono en `data-icon="inline-start"`, y el
+   chip de conteo es un `Badge`. Los dos cambian de aspecto (el `Badge` es
+   `h-5 rounded-4xl`): ver `docs/CAMBIOS_VISUALES.md`.
+10. [x] `vistas/CrearProceso.vue:193,201`: accion `limpiarErrorRuta()` en vez de
+    mutar `crear.errorRuta` desde la vista. Hecho: la accion vive en el store
+    `crear_proceso.js` y las dos funciones la llaman.
 
 **P4 - Quitar el ruido (12 codigo muerto + 3 duplicados + el resto)**
 
@@ -165,7 +183,7 @@ estan desactualizadas** y una es incorrecta:
 
 Ficheros: `main.js`, `App.vue`, `areas/index.js`, `areas/alimentacion/index.js`.
 
-### Media - `frontend/src/App.vue:72-84`
+### [RESUELTO] Media - `frontend/src/App.vue:72-84`
 
 Placeholder de "vista no implementada" construido con un `div` crudo y clases
 propias (`rounded border border-dashed bg-muted/30 p-10 ...`), en vez del
@@ -192,7 +210,7 @@ o renderizar `sesion.error` con `Alert` bajo `BannerConfig`.
 Ficheros: `ShellSidebar.vue`, `ShellTopbar.vue`, `BannerConfig.vue`,
 `Bienvenida.vue`.
 
-### Media - `frontend/src/nucleo/componentes/Bienvenida.vue:84-94`
+### [RESUELTO] Media - `frontend/src/nucleo/componentes/Bienvenida.vue:84-94`
 
 Estado vacio ("No hay areas configuradas") compuesto con `Card` +
 `border-dashed` propio en vez del primitivo `Empty`. Incumple
@@ -205,7 +223,7 @@ ya usa `Empty` (`Plc.vue:30-34`, `EditorBloques.vue`,
 `<Empty class="col-span-full border"><EmptyHeader><EmptyTitle>No hay areas configuradas</EmptyTitle><EmptyDescription>Verifica el catalogo del backend para habilitar los modulos.</EmptyDescription></EmptyHeader></Empty>`
 (el `border` se pasa por `class`).
 
-### Baja - `frontend/src/nucleo/componentes/ShellTopbar.vue:70-77`
+### [RESUELTO] Baja - `frontend/src/nucleo/componentes/ShellTopbar.vue:70-77`
 
 La pastilla del PLC es un `span` con clases propias (`rounded-full border
 border-border bg-muted px-2.5 py-1 ...`) en vez de `Badge`. Incumple
@@ -297,7 +315,7 @@ desactualizadas: la conversion vive hoy en `:340`, no en `:307`/`:319`.
 `!Number.isFinite(Number(valor))`, no guardar el cambio y avisar al operario
 en la vista (el `"0"` escrito a proposito sigue siendo valido).
 
-### Media - `frontend/src/nucleo/vistas/Plc.vue:141,151`
+### [RESUELTO] Media - `frontend/src/nucleo/vistas/Plc.vue:141,151`
 
 `:disabled="tia.conectado"` / `:disabled="!tia.conectado"` no cubren el
 trabajo en vuelo: durante `conectar()`/`desconectar()` el campo `conectado`
@@ -325,7 +343,7 @@ de conexion solo es visible si el backend ademas emite el evento `tia` con
 o borrar `aviso` del store si los eventos ya cubren el caso (y entonces
 verificar que un job de conexion fallido emite `tia`).
 
-### Media - `frontend/src/nucleo/vistas/EditorBloques.vue:439`
+### [RESUELTO] Media - `frontend/src/nucleo/vistas/EditorBloques.vue:439`
 
 `plc.bloques = resultado.bloques;` muta el estado del store directamente
 desde la vista, saltandose la accion `aplicarEscaneo`
@@ -335,7 +353,7 @@ desde la vista, saltandose la accion `aplicarEscaneo`
 `plc.aplicarEscaneo({ bloques: resultado.bloques, tablas: plc.tablas, tipos: plc.tipos })`
 (pasar solo `{ bloques }` vacia tablas y tipos).
 
-### Media - `frontend/src/nucleo/vistas/EditorBloques.vue:595`
+### [RESUELTO] Media - `frontend/src/nucleo/vistas/EditorBloques.vue:595`
 
 `:style="{ paddingLeft: nodo.profundidad * 16 + 4 + 'px' }"`: medida en px
 inline fuera de los tokens, contra la regla de `docs/componentes-ui.md` ("los
@@ -664,7 +682,7 @@ Ficheros: `Inicio.vue`, `Procesos.vue`, `CrearProceso.vue`,
 Nota de ruta: el fichero se llama `ComentariosProceso.vue` con **C mayuscula**
 (`frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue`).
 
-### Media - `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue:432-437`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue:432-437`
 
 Chip de conteo como `span` con clases propias
 (`ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground`),
@@ -672,7 +690,7 @@ incumple "Chips y etiquetas -> `Badge`, nunca `span` con clases propias".
 
 **Correccion:** sustituir el `span` por `<Badge class="ml-1">{{ cambiosDe(array) }}</Badge>`.
 
-### Media - `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue:478-490`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue:478-490`
 
 Estado vacio ("Sin prevision generada") montado con `div` propios, incumple
 "Estados vacios -> `Empty`"; hay precedente en el repo
@@ -681,7 +699,7 @@ Estado vacio ("Sin prevision generada") montado con `div` propios, incumple
 **Correccion:** componer con `Empty`/`EmptyHeader`/`EmptyMedia`/`EmptyTitle`/
 `EmptyDescription` (el ⚙️ pasa a `EmptyMedia variant="icon"`).
 
-### Media - `frontend/src/areas/alimentacion/vistas/CrearProceso.vue:193,201`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/vistas/CrearProceso.vue:193,201`
 
 Mutacion directa del estado del store desde la vista: `crear.errorRuta = null;`
 en `abrirPanelRuta` y `cerrarPanelRuta`, en vez de via accion.
@@ -712,7 +730,7 @@ grep): `CrearProceso.vue:148`, `ComentariosProceso.vue:286`,
 Ficheros: `DefinicionProgramacion.vue`, `Dispositivos.vue`, `Entidades.vue`.
 `DefinicionProgramacion.vue` sin hallazgos.
 
-### Media - `frontend/src/areas/alimentacion/vistas/Dispositivos.vue:307-320`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/vistas/Dispositivos.vue:307-320`
 
 Estado vacio ("Sin prevision generada", `div` con emoji ⚡ y texto propio) sin
 el primitivo `Empty`, contra `docs/componentes-ui.md` ("Estados vacios ->
@@ -723,7 +741,7 @@ tambien `Plc.vue` y `EditorBloques.vue`.
 `EmptyHeader` + `EmptyMedia variant="icon"` + `EmptyTitle` +
 `EmptyDescription` (el `border` va por `class`).
 
-### Media - `frontend/src/areas/alimentacion/vistas/Entidades.vue:265-278`
+### [RESUELTO] Media - `frontend/src/areas/alimentacion/vistas/Entidades.vue:265-278`
 
 Idem anterior: estado vacio con `div` propio (emoji 🗂️) en vez de `Empty`.
 
