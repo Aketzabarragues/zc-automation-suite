@@ -14,16 +14,25 @@ la correccion propuesta mas pequena.
 
 51 hallazgos en los 37 ficheros auditados: **4 Alta, 17 Media, 30 Baja**.
 
-**Estado: 21 resueltos (Bloques P1, P2 y P3).** Quedan 30: 0 Alta, 2 Media,
-28 Baja. Los cuatro Alta estan resueltos (el timeout de `esperar()` en el
-store de trabajos, la validacion del numero de bloque, el vaciado del arbol
-del PLC tras un fallo, y los cuatro errores que nadie ve). El Alto del Lote 8
-(los cinco stores del area) queda cubierto por el timeout de `esperar()` del
-store de trabajos, que es quien resuelve la promesa.
+**Estado: 38 resueltos (Bloques P1, P2, P3 y P4-A).** Quedan 13: 0 Alta,
+2 Media, 11 Baja. Los cuatro Alta estan resueltos (el timeout de `esperar()`
+en el store de trabajos, la validacion del numero de bloque, el vaciado del
+arbol del PLC tras un fallo, y los cuatro errores que nadie ve). El Alto del
+Lote 8 (los cinco stores del area) queda cubierto por el timeout de
+`esperar()` del store de trabajos, que es quien resuelve la promesa.
 
-De P2 quedan los dos Media de P2 sin resolver (quedan por encima), y de P3
-solo las Bajas. Lo que queda es casi todo P4: el codigo muerto y la logica
-duplicada. Los hallazgos resueltos llevan la marca `[RESUELTO]` en su titulo.
+P4-A (codigo muerto, estado y contratos) esta resuelto: los getters sin
+lector (`esperando`, `streamCaido`, `plcActual`, `hayColisiones`,
+`puedeCrear`), los estados sin lector (`estadoStream`, `hidratada`,
+`cargando`, `cargada`, `ruta`, `origen`, `historial`, `cargadoEn`), las
+acciones `limpiar()` de entidades y procesos, los exports `RUTA_*`/`ID_AREA`
+sin importador, el temporizador del demo que crecia sin cota, y el contrato
+de `guardarRutaPlantillas`, que devolvia `true` aunque el recargo fallara.
+
+Lo que queda es la segunda mitad de P4: los dos Media (la mutacion del
+estado del store desde `eventos.js` y el `Boolean` del contrato de
+`puedeCrearPara`, ya corregidos de paso) y las Bajas. Los hallazgos
+resueltos llevan la marca `[RESUELTO]` en su titulo.
 
 ### Recuento por categoria
 
@@ -130,26 +139,38 @@ duplicada**.
     `crear_proceso.js` y las dos funciones la llaman.
 
 **P4 - Quitar el ruido (12 codigo muerto + 3 duplicados + el resto)**
+**P4-A RESUELTO** (codigo muerto, estado y contratos). **P4-B pendiente**
+(logica duplicada y las Bajas de composicion).
 
-11. Borrar el estado muerto: `esperando` (`eventos.js:113`), `streamCaido` y
-    `estadoStream` (`tia.js:34,23`), `trabajo_actual` si no se aplica el
-    punto 5, `historial` (`trabajos.js:46`), `plcActual` (`plc.js:47`),
+11. [x] Borrar el estado muerto. Hecho: `esperando` (`eventos.js:113`),
+    `streamCaido` y `estadoStream` (`tia.js:34,23`), `historial`
+    (`trabajos.js:46`), `plcActual` (`plc.js:47`),
     `hidratada`/`cargando` (`sesion.js:18,20`), `cargada`/`ruta`/`origen`
     (`config.js:14,16,18`), `cargadoEn` (`excel.js:29`), `hayColisiones` y
     `puedeCrear` (`crear_proceso.js:140,148`), `limpiar()` de entidades y
     procesos (`entidades.js:330`, `procesos.js:316`), y los exports `RUTA_*`
-    sin consumidor.
-12. Extraer `claseDeTransaccion`, copiada identica en **cuatro** vistas
+    e `ID_AREA` sin importador. Ademas: la accion `fijarDemo()` sustituye a
+    la mutacion `tia.demo = demo`, y `vaciar()` del store de PLC libera
+    `ocupado`.
+    `trabajo_actual` (`tia.js:21`) ya no esta muerto: lo lee el `:disabled`
+    de los botones de conexion (punto 5 de P2).
+12. [ ] Extraer `claseDeTransaccion`, copiada identica en **cuatro** vistas
     (`CrearProceso.vue:148`, `ComentariosProceso.vue:286`,
     `Dispositivos.vue:126`, `Entidades.vue:112`), y el patron
     "prevision + aplicar" copiado en tres stores
     (`dispositivos.js`, `entidades.js`, `procesos.js`).
-13. Lo demas de severidad Baja: `data-icon` en los iconos de `Button`,
+13. [ ] Lo demas de severidad Baja: `data-icon` en los iconos de `Button`,
     `cn()` en vez de ternarios, `size-10` en `Inicio.vue`, `Separator` en
     `ConsolaLogs.vue:57`, `TableEmpty` en `Entidades.vue`, `required` en los
     props de `DialogoConfirmacion.vue`, `sm:max-w-md!` en
-    `DialogoConfirmacion.vue:83`, y el vaciado de `ocupado` en
-    `plc.js:181`.
+    `DialogoConfirmacion.vue:83`, y el `mutacion directa` de `eventos.js`
+    que queda.
+
+Ademas, en P4-A se corrigio el contrato de `guardarRutaPlantillas`
+(`crear_proceso.js:270`): devolvia `true` aunque el recargo del listado
+fallara, incumpliendo su propio contrato. Ahora devuelve el resultado de
+`cargarPlantillas()`.
+
 
 ### Nota sobre `docs/PENDIENTE_FRONTEND_AUDITORIA.md`
 
@@ -389,7 +410,7 @@ Ficheros: `api.js`, `eventos.js`, `demo.js`. Sin hallazgos de severidad Alta
 ni Media; los tres son JS puro, sin clases ni estilos, asi que los criterios
 1 y 2 no aplican.
 
-### Baja - `frontend/src/nucleo/eventos.js:151-153`
+### [RESUELTO] Baja - `frontend/src/nucleo/eventos.js:151-153`
 
 Cadena muerta + mutacion directa: `onEstado` escribe
 `tia.estadoStream = estado.estado` fuera de una accion del store, y el unico
@@ -401,7 +422,7 @@ coincidencia, la definicion).
 `arrancarEventos` y borrar `streamCaido` de `tia.js`. El cliente conserva
 `onEstado` porque `eventos.spec.js:65` lo testea con su propia callback.
 
-### Baja - `frontend/src/nucleo/eventos.js:132`
+### [RESUELTO] Baja - `frontend/src/nucleo/eventos.js:132`
 
 `tia.demo = demo` es mutacion directa de estado fuera de una accion del store.
 El campo si se lee (`tia.js:58,64,73,97`).
@@ -409,7 +430,7 @@ El campo si se lee (`tia.js:58,64,73,97`).
 **Correccion:** anadir la accion `fijarDemo(valor)` al store `tia` y llamarla
 desde `eventos.js`.
 
-### Baja - `frontend/src/nucleo/eventos.js:113-115`
+### [RESUELTO] Baja - `frontend/src/nucleo/eventos.js:113-115`
 
 Getter muerto `get esperando()`: cero lectores en todo `frontend/src/` y
 `eventos.spec.js` no lo usa. Es el hallazgo 5 de
@@ -426,7 +447,7 @@ caido la vista queda "desconectada" sin aviso.
 **Correccion:** en el `catch`, emitir un log de nivel `warning` (vocabulario
 cerrado del nucleo) via el store `logs` que `arrancarEventos` ya tiene.
 
-### Baja - `frontend/src/nucleo/demo.js:256-262`
+### [RESUELTO] Baja - `frontend/src/nucleo/demo.js:256-262`
 
 `programar` mete cada id de `setTimeout` en `temporizadores` y nunca lo
 retira al dispararse: el arreglo crece sin cota en sesiones demo largas.
@@ -455,7 +476,7 @@ hidratacion): la correccion se aplica una sola vez, en el store.
 (`useLogsStore().aplicar({ nivel: "error", mensaje: "Sesion: " + error.message })`)
 o mostrarlo en `App.vue`; si el silencio es deliberado, borrar el campo.
 
-### Baja - `frontend/src/nucleo/stores/sesion.js:18,20`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/sesion.js:18,20`
 
 `hidratada` y `cargando` se escriben pero ningun componente los lee
 (`hidratada` solo en `sesion.spec.js:52`; `cargando` con cero lectores):
@@ -465,7 +486,7 @@ estado muerto del mismo tipo que el hallazgo 5 de
 **Correccion:** borrar ambos campos y sus escrituras (`:49,:52,:57,:63`), o
 usarlos para gobernar la UI de carga.
 
-### Baja - `frontend/src/nucleo/stores/config.js:14,16,18`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/config.js:14,16,18`
 
 `cargada`, `ruta` y `origen` se escriben en `cargar()` pero ninguna vista los
 lee: `BannerConfig.vue` solo consume `incompatible` y `motivo`; solo
@@ -533,7 +554,7 @@ propio de `crear_proceso.js` y `CrearProceso.vue`). Un fallo de conexion en el
 **Correccion:** pintar `tia.aviso` en el banner de `Plc.vue` junto a
 `ultimo_error`, o eliminarlo.
 
-### Baja - `frontend/src/nucleo/stores/trabajos.js:46,83-85`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/trabajos.js:46,83-85`
 
 `historial` es estado muerto: se escribe en cada evento `job`
 (`this.historial.unshift(registro)` + `pop`) y no lo lee nadie.
@@ -545,7 +566,7 @@ Correccion al doc pendiente: `ultimoJob` **no** es muerto, lo lee
 **Correccion:** borrar `historial` (`:46`) y sus escrituras (`:83-85`);
 conservar `ultimoJob`.
 
-### Baja - `frontend/src/nucleo/stores/plc.js:181-189`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/plc.js:181-189`
 
 `vaciar()` resetea `plcs`, `proyecto`, `seleccionado`, `bloques`, `tablas`,
 `tipos` y `error`, pero no `ocupado`: tras desconectar con un escaneo en
@@ -554,14 +575,14 @@ para deshabilitar y pintar el `Spinner`).
 
 **Correccion:** anadir `this.ocupado = false;` en `vaciar()`.
 
-### Baja - `frontend/src/nucleo/stores/plc.js:47-49`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/plc.js:47-49`
 
 Getter `plcActual`: grep en todo `frontend/src/` no devuelve ningun lector
 (solo la definicion).
 
 **Correccion:** borrarlo.
 
-### Baja - `frontend/src/nucleo/stores/tia.js:34`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/tia.js:34`
 
 Getter `streamCaido`: ningun lector. Ademas su estado base `estadoStream`
 (`:23`) solo se escribe en `eventos.js:152` y solo se lee a traves de este
@@ -570,7 +591,7 @@ getter muerto: cadena completa sin consumers.
 **Correccion:** borrar el getter; si `estadoStream` no queda con lector,
 borrarlo tambien (y la escritura en `eventos.js:152`).
 
-### Baja - `frontend/src/nucleo/stores/tia.js:21`
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/tia.js:21`
 
 `trabajo_actual` se escribe en `aplicarSesion` (`:47`) pero ningun componente
 ni vista lo lee (solo fixtures y tests: `demo.js:19`, `sesion.spec.js:9,111`).
@@ -580,7 +601,10 @@ deshabilitar Conectar/Desconectar, pero ese fix no esta aplicado.
 **Correccion:** o se usa en `Plc.vue` como propone el doc (ver el hallazgo
 Media del Lote 4), o se borra; dejarlo sin lector es codigo muerto.
 
-### Baja - `frontend/src/nucleo/stores/tia.js:23,25`
+**Resuelto** en el Bloque P2: los botones de Conectar y Desconectar
+comprueban `tia.trabajo_actual`, asi que el campo ya tiene lector.
+
+### [RESUELTO] Baja - `frontend/src/nucleo/stores/tia.js:23,25`
 
 Estado mutado directamente fuera de las acciones del store:
 `eventos.js:132` (`tia.demo = demo`) y `eventos.js:152`
@@ -631,14 +655,14 @@ el getter `vigente` identico (`dispositivos.js:65-70`, `entidades.js:67-72`,
 `esperarTrabajo(ruta, cuerpo)` y `vigenteDe(prevision, previsionPlc)` que los
 tres stores reutilicen.
 
-### Baja - `frontend/src/areas/alimentacion/stores/entidades.js:330-335`; `procesos.js:316-322`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/stores/entidades.js:330-335`; `procesos.js:316-322`
 
 Acciones `limpiar()` muertas: grep en todo `frontend/src/` no las llama ninguna
 vista ni store. Solo `dispositivos.limpiar` se usa, desde `excel.js:165`.
 
 **Correccion:** borrar ambas acciones (y sus tests si las tocaban).
 
-### Baja - `frontend/src/areas/alimentacion/stores/crear_proceso.js:140-142,148`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/stores/crear_proceso.js:140-142,148`
 
 Getters `hayColisiones` y `puedeCrear` no los lee ninguna vista
 (`CrearProceso.vue` usa `puedeCrearPara` en `:95` y `colisiones` en
@@ -648,14 +672,14 @@ Getters `hayColisiones` y `puedeCrear` no los lee ninguna vista
 **Correccion:** borrar ambos getters (conservar `puedeCrearDe`, que usa
 `puedeCrearPara` en `:164`) y sus asserts del spec.
 
-### Baja - `frontend/src/areas/alimentacion/stores/excel.js:29-30,86`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/stores/excel.js:29-30,86`
 
 Estado `cargadoEn` muerto: ninguna vista ni test lo lee (las vistas usan
 `cargado` y `archivo`).
 
 **Correccion:** borrar el estado y su asignacion en `aplicar`.
 
-### Baja - `frontend/src/areas/alimentacion/stores/crear_proceso.js:270-271`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/stores/crear_proceso.js:270-271`
 
 `guardarRutaPlantillas` devuelve `true` aunque el recargue posterior falle,
 incumpliendo su propio contrato ("@returns si se guardo **y el listado se
@@ -665,7 +689,7 @@ fallo.
 **Correccion:** `return this.cargarPlantillas();` en lugar de
 `await this.cargarPlantillas(); return true;`.
 
-### Baja - `frontend/src/areas/alimentacion/stores/dispositivos.js:23,26,29`; `entidades.js:23,26,29`; `procesos.js:25,28`; `crear_proceso.js:21,24,27`; `excel.js:18,21`
+### [RESUELTO] Baja - `frontend/src/areas/alimentacion/stores/dispositivos.js:23,26,29`; `entidades.js:23,26,29`; `procesos.js:25,28`; `crear_proceso.js:21,24,27`; `excel.js:18,21`
 
 Exports `RUTA_*` / `ID_AREA` sin consumidor: grep en todo `frontend/src/`
 (vistas, stores y tests) no los importa nadie fuera de su propio modulo; el
