@@ -58,9 +58,6 @@ class Dominio:
             dice el ``config.json`` del area.
         tabla: el nombre de la tabla nombrada. Vacio cuando la location la
             dice el ``config.json`` del area.
-        catalogo: el catalogo del ``config.json`` del que salen las
-            etiquetas de las columnas (``"disp"``, ``"proc"``,
-            ``"entidades"``). Vacio si no hay.
         descartar_si_vacias: campos que, si **todos** estan vacios,
             descartan la fila.
         exigir_no_vacias: campos que, si alguno esta vacio, descartan la
@@ -74,7 +71,6 @@ class Dominio:
     campos: tuple[Campo, ...]
     hoja: str = ""
     tabla: str = ""
-    catalogo: str = ""
     descartar_si_vacias: tuple[str, ...] = ()
     exigir_no_vacias: tuple[str, ...] = ()
     exigir_no_negativo: tuple[str, ...] = ()

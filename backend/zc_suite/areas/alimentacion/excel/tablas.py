@@ -37,7 +37,6 @@ HOJA_ENTIDADES = "ENTIDADES"
 
 _DISP_ED = Dominio(
     clave="ed",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -54,7 +53,6 @@ _DISP_ED = Dominio(
 
 _DISP_EA = Dominio(
     clave="ea",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -74,14 +72,12 @@ _DISP_EA = Dominio(
 
 _DISP_SA = Dominio(
     clave="sa",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=_DISP_EA.campos,
 )
 
 _DISP_SD = Dominio(
     clave="sd",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -98,7 +94,6 @@ _DISP_SD = Dominio(
 
 _DISP_V = Dominio(
     clave="v",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -125,7 +120,6 @@ _DISP_V = Dominio(
 
 _DISP_M = Dominio(
     clave="m",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -152,7 +146,6 @@ _DISP_M = Dominio(
 
 _DISP_M_VF = Dominio(
     clave="m_vf",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *_DISP_M.campos,
@@ -163,7 +156,6 @@ _DISP_M_VF = Dominio(
 
 _DISP_M_SINA = Dominio(
     clave="m_sina",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -186,7 +178,6 @@ _DISP_M_SINA = Dominio(
 
 _DISP_TQ = Dominio(
     clave="tq",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -196,14 +187,12 @@ _DISP_TQ = Dominio(
 
 _DISP_TQ_AE = Dominio(
     clave="tq_ae",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=_DISP_TQ.campos,
 )
 
 _DISP_TOT = Dominio(
     clave="tot",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -222,7 +211,6 @@ _DISP_TOT = Dominio(
 
 _DISP_PID = Dominio(
     clave="pid",
-    catalogo="disp",
     descartar_si_vacias=("uid", "numero"),
     campos=(
         *CAMPOS_DISPOSITIVO,
@@ -275,7 +263,6 @@ PROCESOS = Dominio(
     clave="Procesos",
     hoja=HOJA_CONFIG,
     tabla="Tabla_Procesos",
-    catalogo="proc",
     exigir_no_vacias=("uid",),
     campos=(
         Campo("uid", "UID", ENTERO),
@@ -295,7 +282,6 @@ PARAMETROS_ENTEROS = Dominio(
     clave="ParametrosEnteros",
     hoja=HOJA_PARAM_INT,
     tabla="Tabla_PInt",
-    catalogo="proc",
     exigir_no_vacias=("uid",),
     campos=_CAMPOS_PARAMETRO,
 )
@@ -304,7 +290,6 @@ PARAMETROS_REALES = Dominio(
     clave="ParametrosReales",
     hoja=HOJA_PARAM_REAL,
     tabla="Tabla_PReal",
-    catalogo="proc",
     exigir_no_vacias=("uid",),
     campos=_CAMPOS_PARAMETRO,
 )
@@ -313,7 +298,6 @@ ALARMAS = Dominio(
     clave="Alarmas",
     hoja=HOJA_ALARMAS,
     tabla="Tabla_Alarmas",
-    catalogo="proc",
     exigir_no_vacias=("uid",),
     campos=(
         Campo("uid", "UID"),
@@ -340,7 +324,6 @@ ENTIDADES = Dominio(
     clave="Entidades",
     hoja=HOJA_ENTIDADES,
     tabla="Tabla_Entidades",
-    catalogo="entidades",
     exigir_no_vacias=("plc_name", "plc_tag"),
     exigir_no_negativo=("numero",),
     campos=(

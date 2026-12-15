@@ -52,10 +52,10 @@ def leer_excel(ruta: str | Path, config: ConfigArea) -> dict[str, Any]:
         config: el modelo del area.
 
     Returns:
-        Un dict con ``archivo``, ``plcs``, ``configuracion``,
-        ``dispositivos``, ``procesos``, ``entidades`` y ``avisos``. Las filas
-        llevan el modelo completo del dominio; las columnas que se ensenan
-        las decide el ``config.json`` del area.
+        Un dict con ``plcs``, ``configuracion``, ``dispositivos``,
+        ``procesos``, ``entidades`` y ``avisos``. Las filas llevan el
+        modelo completo del dominio; las columnas que se ensenan las decide
+        el ``config.json`` del area.
 
     Raises:
         OperacionError: si el fichero no existe o no se puede abrir (no es
@@ -81,7 +81,6 @@ def leer_excel(ruta: str | Path, config: ConfigArea) -> dict[str, Any]:
         libro.close()
 
     return {
-        "archivo": path.name,
         "plcs": plcs,
         "configuracion": dimensiones,
         "dispositivos": dispositivos,
@@ -186,7 +185,7 @@ def _leer_dimensiones(libro: Any, config: ConfigArea) -> tuple[dict[str, Any], s
     filas: list[dict[str, Any]] = []
     if not aviso:
         for fila in _filas(libro, dominio.hoja, dominio.tabla):
-            registro = _registro_dimensiones(fila, mapa, config)
+            registro = _registro_dimensiones(fila, mapa)
             if registro is not None:
                 filas.append(registro)
     filas.sort(key=lambda fila: str(fila.get("PLC", "")))
@@ -206,7 +205,6 @@ def _mapa_n_max(config: ConfigArea) -> dict[str, str]:
 def _registro_dimensiones(
     fila: dict[str, Any],
     mapa: dict[str, str],
-    config: ConfigArea,
 ) -> dict[str, Any] | None:
     """El registro de N_MAX de una fila, o ``None`` si se descarta."""
     plc = _texto(fila.get("PLC"))
@@ -223,10 +221,6 @@ def _registro_dimensiones(
         if _vacio(valor):
             continue
         registro[canonico] = _entero(valor)
-        leidos += 1
-    entidades = config.entidades.nmax
-    if entidades.columna_excel in fila and not _vacio(fila[entidades.columna_excel]):
-        registro[entidades.constante] = _entero(fila[entidades.columna_excel])
         leidos += 1
     if not leidos:
         return None
