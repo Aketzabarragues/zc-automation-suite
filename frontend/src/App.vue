@@ -3,7 +3,7 @@
  * Shell de la SPA.
  *
  * Dos niveles: la pantalla de inicio (selector de area) y el interior del
- * area (barra lateral, barra superior, contenido y consola).
+ * area (barra lateral, barra superior y contenido).
  *
  * Al cargar, la SPA se hidrata con el estado de la sesion del backend: lo
  * que hay en el servidor (TIA, PLCs, PLC seleccionado y su escaneo, Excel).
@@ -18,10 +18,10 @@
 import { computed, onMounted } from "vue";
 import BannerConfig from "./nucleo/componentes/BannerConfig.vue";
 import Bienvenida from "./nucleo/componentes/Bienvenida.vue";
-import ConsolaLogs from "./nucleo/componentes/ConsolaLogs.vue";
 import ShellSidebar from "./nucleo/componentes/ShellSidebar.vue";
 import ShellTopbar from "./nucleo/componentes/ShellTopbar.vue";
 import EditorBloques from "./nucleo/vistas/EditorBloques.vue";
+import VistaLogs from "./nucleo/vistas/Logs.vue";
 import VistaPlc from "./nucleo/vistas/Plc.vue";
 import { usarFaceplateProgreso } from "./nucleo/componentes/faceplate.js";
 import { useAreasStore } from "./nucleo/stores/areas.js";
@@ -60,11 +60,6 @@ onMounted(() => {
 
       <template v-if="!areas.area">
         <Bienvenida />
-        <!-- La consola tambien se ve en la bienvenida: los avisos de
-             conexion y arranque deben verse antes de entrar en un area. -->
-        <div class="shrink-0 h-36">
-          <ConsolaLogs />
-        </div>
       </template>
 
       <template v-else>
@@ -77,7 +72,8 @@ onMounted(() => {
             <ShellTopbar />
 
             <main class="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
-              <VistaPlc v-if="areas.vista === 'plc'" />
+              <VistaLogs v-if="areas.vista === 'logs'" />
+              <VistaPlc v-else-if="areas.vista === 'plc'" />
               <EditorBloques v-else-if="areas.vista === 'block-editor'" />
               <component :is="areas.componenteVista" v-else-if="areas.componenteVista" />
 
@@ -97,11 +93,6 @@ onMounted(() => {
                 </EmptyHeader>
               </Empty>
             </main>
-
-            <!-- El alto del pie: el ScrollArea de la consola hereda la altura. -->
-            <div class="shrink-0 h-36">
-              <ConsolaLogs />
-            </div>
           </SidebarInset>
         </div>
       </template>

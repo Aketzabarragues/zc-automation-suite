@@ -3,8 +3,8 @@
  *
  * El shell tiene dos niveles: la pantalla de inicio (selector de area) y el
  * interior de un area. Dentro del area hay vistas: las del area (las aporta
- * su menu) y las del shell (PLC y editor de bloques), que son las mismas
- * para todas las areas.
+ * su menu), las del shell (PLC y editor de bloques, comunes a todas las
+ * areas) y los registros de actividad, que abre el boton del topbar.
  */
 import { defineStore } from "pinia";
 import { AREAS, VISTAS } from "../../areas/index.js";
@@ -21,6 +21,8 @@ export const useAreasStore = defineStore("areas", {
     areaId: "",
     /** Clave de la vista activa. */
     vista: "inicio",
+    /** La vista anterior a "logs", para poder volver a ella. */
+    vistaPrevia: "",
   }),
 
   getters: {
@@ -37,6 +39,9 @@ export const useAreasStore = defineStore("areas", {
 
     /** La etiqueta de la vista activa, para las migas. */
     etiquetaVista() {
+      // "logs" no esta en VISTAS_SHELL ni en el menu del area: se abre con
+      // el boton del topbar, asi que su miga se fija aqui.
+      if (this.vista === "logs") return "Registros";
       const shell = VISTAS_SHELL.find((vista) => vista.clave === this.vista);
       if (shell) return shell.etiqueta;
       const item = this.menu.find((entrada) => entrada.clave === this.vista);
@@ -56,6 +61,7 @@ export const useAreasStore = defineStore("areas", {
     entrar(areaId) {
       this.areaId = areaId;
       this.vista = "inicio";
+      this.vistaPrevia = "";
     },
 
     /** Cambia de vista dentro del area. */
@@ -63,10 +69,25 @@ export const useAreasStore = defineStore("areas", {
       this.vista = vista;
     },
 
+    /**
+     * Abre los registros desde el boton del topbar; si ya estaban abiertos,
+     * vuelve a la vista anterior.
+     */
+    irALogs() {
+      if (this.vista === "logs") {
+        this.vista = this.vistaPrevia || "inicio";
+        this.vistaPrevia = "";
+      } else {
+        this.vistaPrevia = this.vista;
+        this.vista = "logs";
+      }
+    },
+
     /** Vuelve a la pantalla de inicio. */
     volver() {
       this.areaId = "";
       this.vista = "inicio";
+      this.vistaPrevia = "";
     },
   },
 });

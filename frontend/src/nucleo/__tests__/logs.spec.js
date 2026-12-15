@@ -1,5 +1,5 @@
 /**
- * Tests del store de la consola de trazabilidad.
+ * Tests del store de los registros de actividad.
  */
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -41,5 +41,23 @@ describe("store de logs", () => {
     logs.limpiar();
 
     expect(logs.mensajes).toHaveLength(0);
+  });
+
+  it("el contador de sin leer solo suma avisos y errores", () => {
+    const logs = useLogsStore();
+    logs.aplicar({ nivel: "info", mensaje: "informacion" });
+    logs.aplicar({ nivel: "success", mensaje: "exito" });
+    logs.aplicar({ nivel: "warning", mensaje: "un aviso" });
+    logs.aplicar({ nivel: "error", mensaje: "un fallo" });
+
+    expect(logs.avisosSinLeer).toBe(2);
+  });
+
+  it("marcarLeidos pone el contador a cero", () => {
+    const logs = useLogsStore();
+    logs.aplicar({ nivel: "error", mensaje: "un fallo" });
+    logs.marcarLeidos();
+
+    expect(logs.avisosSinLeer).toBe(0);
   });
 });

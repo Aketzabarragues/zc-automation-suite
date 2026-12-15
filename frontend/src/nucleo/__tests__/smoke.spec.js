@@ -19,20 +19,27 @@ describe("App", () => {
     expect(wrapper.find('[data-testid="sidebar"]').exists()).toBe(false);
   });
 
-  it("la consola tambien se ve en la pantalla de inicio", () => {
+  it("en la pantalla de inicio no hay consola fija", () => {
     const wrapper = mount(App, { global: { plugins: [pinia] } });
 
-    expect(wrapper.find('[data-testid="consola-limpiar"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="bienvenida"]').exists()).toBe(true);
+    // La consola de registros vive en la vista de logs, no en un pie fijo.
+    expect(wrapper.find('[data-testid="consola-limpiar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="vista-logs"]').exists()).toBe(false);
   });
 
-  it("dentro del area, muestra la barra lateral, la superior y la consola", () => {
+  it("dentro del area no hay consola fija: la vista de registros se abre desde el topbar", async () => {
     const areas = useAreasStore();
     areas.entrar("alimentacion");
     const wrapper = mount(App, { global: { plugins: [pinia] } });
 
     expect(wrapper.find('[data-testid="sidebar"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="topbar-plc"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="consola-limpiar"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="consola-limpiar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="vista-logs"]').exists()).toBe(false);
+
+    await wrapper.find('[data-testid="topbar-logs"]').trigger("click");
+    expect(wrapper.find('[data-testid="vista-logs"]').exists()).toBe(true);
   });
 
   it("la vista PLC se abre desde el menu lateral", () => {
