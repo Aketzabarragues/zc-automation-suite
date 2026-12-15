@@ -638,7 +638,7 @@ def test_la_prevision_y_el_sync_de_un_proceso_sin_plc_responden_400(
     assert "PLC" in respuesta.get_json()["error"]
 
 
-@pytest.mark.parametrize("proc_uid", ["abc", [1], True, 0, -5, None])
+@pytest.mark.parametrize("proc_uid", ["abc", [1], True, 0, -5, None, "²"])
 @pytest.mark.parametrize("ruta", ["procesos/preview", "procesos/sincronizar"])
 def test_la_prevision_y_el_sync_de_un_proceso_con_proc_uid_invalido_responden_400(
     cliente: Any,
@@ -659,6 +659,50 @@ def test_la_prevision_y_el_sync_de_un_proceso_con_proc_uid_invalido_responden_40
 
     assert respuesta.status_code == 400, ruta
     assert "proceso" in respuesta.get_json()["error"].lower(), ruta
+
+
+@pytest.mark.parametrize("plc", [123, ["a"], True, {"a": 1}])
+@pytest.mark.parametrize(
+    "ruta",
+    ["dispositivos/preview", "entidades/preview", "procesos/preview"],
+)
+def test_una_ruta_con_plc_que_no_es_cadena_responde_400(
+    cliente: Any,
+    ruta: str,
+    plc: Any,
+) -> None:
+    """Un ``plc`` que no es cadena no es un PLC: 400 en vez de encolar.
+
+    Antes ``str(datos.get("plc") or "")`` convertia ``123`` en ``"123"`` y
+    ``["a"]`` en ``"['a']"``: el trabajo se encolaba con un nombre
+    inventado que fallaba despues por el stream SSE.
+    """
+    respuesta = _encolar(cliente, ruta, {"plc": plc})
+
+    assert respuesta.status_code == 400, ruta
+    assert "PLC" in respuesta.get_json()["error"], ruta
+
+
+@pytest.mark.parametrize("cuerpo", [[1, 2, 3], "texto", 5])
+@pytest.mark.parametrize("ruta", ["dispositivos/preview", "procesos/crear/aplicar"])
+def test_un_cuerpo_que_no_es_objeto_responde_400(
+    cliente: Any,
+    ruta: str,
+    cuerpo: Any,
+) -> None:
+    """Un cuerpo JSON que no es objeto da 400, no 500.
+
+    El ``datos.get(...)`` sobre una lista lanzaba ``AttributeError`` y el
+    handler 500 respondia "Error interno.".
+    """
+    respuesta = cliente.post(
+        f"/api/v1/areas/alimentacion/{ruta}",
+        json=cuerpo,
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400, ruta
 
 
 def test_sincronizar_un_proceso_sin_excel_responde_400(cliente: Any) -> None:
@@ -1282,7 +1326,7 @@ def test_crear_aplicar_sin_conexion_con_tia_responde_400(
     assert "TIA" in respuesta.get_json()["error"]
 
 
-@pytest.mark.parametrize("proc_uid", ["abc", [1], True, 0, -5, None])
+@pytest.mark.parametrize("proc_uid", ["abc", [1], True, 0, -5, None, "²"])
 @pytest.mark.parametrize("ruta", ["procesos/crear/preview", "procesos/crear/aplicar"])
 def test_crear_un_proceso_con_proc_uid_invalido_responde_400(
     cliente: Any,

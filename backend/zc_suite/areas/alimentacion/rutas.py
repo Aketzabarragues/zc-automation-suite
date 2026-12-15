@@ -388,24 +388,46 @@ def aplicar_crear_proceso() -> tuple[Response, int]:
     )
 
 
+def _cuerpo() -> dict[str, Any]:
+    """El cuerpo JSON de la peticion, que debe ser un objeto.
+
+    Raises:
+        HTTPError: ``400`` si el cuerpo no es un objeto JSON.
+    """
+    datos = request.get_json(silent=True)
+    if datos is None:
+        return {}
+    if not isinstance(datos, dict):
+        raise HTTPError("El cuerpo de la peticion debe ser un objeto JSON.", 400)
+    return datos
+
+
 def _plc() -> str:
-    """El PLC que pide la peticion."""
-    datos = request.get_json(silent=True) or {}
-    return str(datos.get("plc") or "").strip()
+    """El PLC que pide la peticion, o ``""`` si no es una cadena.
+
+    Un ``plc`` que no es cadena (``123``, ``["a"]``) no es un PLC: se
+    devuelve ``""`` y la precondicion responde 400, en vez de encolar el
+    trabajo con un nombre inventado que falla despues por el stream SSE.
+    """
+    valor = _cuerpo().get("plc")
+    if not isinstance(valor, str):
+        return ""
+    return valor.strip()
 
 
 def _proc_uid() -> int | None:
     """El ``proc_uid`` que pide la peticion, o ``None`` si no es valido.
 
     Valido es un ``int`` (sin contar el ``bool``, que en Python es un ``int``)
-    mayor que cero, o un ``str`` de solo digitos. Cualquier otra cosa
-    (``"abc"``, ``[1]``, ``true``, ``0``, ``-5``, ``null``...) no es un
-    proceso: la ruta responde con 400.
+    mayor que cero, o un ``str`` de solo digitos decimales. Cualquier otra
+    cosa (``"abc"``, ``[1]``, ``true``, ``0``, ``-5``, ``null``, ``"²"``...)
+    no es un proceso: la ruta responde con 400. ``isdecimal`` y no
+    ``isdigit``: ``isdigit`` acepta digitos unicode (``"²"``) que ``int()``
+    no parsea y lanzarian ValueError.
     """
-    datos = request.get_json(silent=True) or {}
-    valor = datos.get("proc_uid")
+    valor = _cuerpo().get("proc_uid")
     if isinstance(valor, bool) or not isinstance(valor, int):
-        if isinstance(valor, str) and valor.isdigit():
+        if isinstance(valor, str) and valor.isdecimal():
             return int(valor)
         return None
     if valor <= 0:
@@ -421,9 +443,11 @@ def _precondicion_proc_uid(accion: str) -> str | None:
 
 
 def _dir_plantilla() -> str:
-    """El nombre de la subcarpeta de la plantilla que pide la peticion."""
-    datos = request.get_json(silent=True) or {}
-    return str(datos.get("dir_plantilla_nombre") or "").strip()
+    """El nombre de la subcarpeta de la plantilla, o ``""`` si no es cadena."""
+    valor = _cuerpo().get("dir_plantilla_nombre")
+    if not isinstance(valor, str):
+        return ""
+    return valor.strip()
 
 
 def _precondicion_dir_plantilla(accion: str) -> str | None:
