@@ -951,6 +951,41 @@ def test_una_fila_sin_uid_ni_numero_se_descarta(
     assert tabla(datos, "ed")["filas"] == []
 
 
+def test_un_n_max_vacio_no_se_convierte_en_cero(
+    excel_completo: Path,
+    modelo: ConfigArea,
+) -> None:
+    """Una celda N_MAX vacia no es un 0.
+
+    Si se tradujera a 0, el sync escribiria ese 0 en TIA y dimensionaria el
+    array a cero: el operario dejo la celda en blanco esperando "sin
+    cambio".
+    """
+    libro = load_workbook(excel_completo)
+    hoja = libro["CONFIG"]
+    tabla = hoja.tables["Tabla_Dimensiones"]
+    from openpyxl.utils.cell import range_boundaries
+
+    min_col, min_row, _max_col, _max_row = range_boundaries(tabla.ref)
+    # La fila de PLC1 es la segunda de la tabla.
+    celda = hoja.cell(row=min_row + 2, column=min_col + 2)
+    assert celda.value is not None
+    celda.value = None
+    libro.save(excel_completo)
+
+    datos = parser.leer_excel(excel_completo, modelo)
+
+    filas = datos["configuracion"]["filas"]
+    plc1 = next(fila for fila in filas if fila["PLC"] == "PLC1")
+    # El N_MAX de la columna vacia no sale: no hay valor que sincronizar.
+    constantes = {
+        valor for fila in filas for valor in fila.values() if isinstance(valor, int)
+    }
+    assert 0 not in constantes
+    # Los demas N_MAX de la fila siguen.
+    assert len(plc1) > 1
+
+
 def test_una_hoja_que_no_existe_avisa_y_no_rompe(
     tmp_path: Path,
     modelo: ConfigArea,

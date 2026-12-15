@@ -241,7 +241,8 @@ def test_alm_se_filtra_por_el_nombre_del_proceso() -> None:
 def test_el_n_max_saca_el_valor_de_la_columna_del_proceso() -> None:
     """El valor de cada N_MAX es la columna del proceso del Excel (no el
     numero de filas) y el nombre es ``<uid>_N_MAX_<SUFIXO>``."""
-    valores, nombres = _nmax_de(_proceso(), 100, SUFIJOS)
+    avisos: list[str] = []
+    valores, nombres = _nmax_de(_proceso(), 100, SUFIJOS, avisos)
 
     assert valores == {"preal": 3, "pint": 2, "alm": 16, "alm_hmi": 2}
     assert nombres == {
@@ -250,19 +251,38 @@ def test_el_n_max_saca_el_valor_de_la_columna_del_proceso() -> None:
         "alm": "100_N_MAX_ALM",
         "alm_hmi": "100_N_MAX_ALM_HMI",
     }
+    assert avisos == []
 
 
 def test_el_n_max_solo_con_los_sufijos_del_config() -> None:
     """Un config sin un sufijo no aporta ese N_MAX."""
-    valores, nombres = _nmax_de(_proceso(), 100, {"preal": "PREAL"})
+    valores, nombres = _nmax_de(_proceso(), 100, {"preal": "PREAL"}, [])
 
     assert valores == {"preal": 3}
     assert nombres == {"preal": "100_N_MAX_PREAL"}
 
 
+def test_el_n_max_en_cero_avisa_que_se_aplicara() -> None:
+    """Un N_MAX a 0 en el Excel avisa: el sync lo escribiria en TIA.
+
+    Un 0 parece un valor plausible, asi que sin aviso el operario no se
+    entera de que va a dimensionar el array a cero.
+    """
+    proceso = _proceso()
+    proceso["preal"] = 0
+    avisos: list[str] = []
+
+    valores, _nombres = _nmax_de(proceso, 100, SUFIJOS, avisos)
+
+    assert valores["preal"] == 0
+    assert len(avisos) == 1
+    assert "preal" in avisos[0]
+    assert "100" in avisos[0]
+
+
 def test_el_n_max_sin_sufijos_sale_vacio() -> None:
     """Sin sufijos en el config, no hay N_MAX."""
-    valores, nombres = _nmax_de(_proceso(), 100, {})
+    valores, nombres = _nmax_de(_proceso(), 100, {}, [])
 
     assert valores == {}
     assert nombres == {}
