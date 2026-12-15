@@ -332,39 +332,6 @@ describe("crearProceso", () => {
     expect(crear.prevision).toBe(null);
   });
 
-  describe("puedeCrear", () => {
-    it("es true con una prevision completa", () => {
-      const { crear } = storesLimpios();
-      crear.prevision = PREVISION_OK;
-      expect(crear.puedeCrear).toBe(true);
-    });
-
-    it("es false sin prevision", () => {
-      const { crear } = storesLimpios();
-      expect(crear.puedeCrear).toBe(false);
-    });
-
-    it("es false con una colision", () => {
-      const { crear } = storesLimpios();
-      crear.prevision = PREVISION_COLISION;
-      expect(crear.hayColisiones).toBe(true);
-      expect(crear.puedeCrear).toBe(false);
-    });
-
-    it("es false con una dependencia faltante", () => {
-      const { crear } = storesLimpios();
-      crear.prevision = PREVISION_FALTANTE;
-      expect(crear.dependenciasFaltantes).toEqual(["FC100_AUX"]);
-      expect(crear.puedeCrear).toBe(false);
-    });
-
-    it("es false sin escaneo fresco (precondiciones_ok false)", () => {
-      const { crear } = storesLimpios();
-      crear.prevision = PREVISION_SIN_ESCANEO;
-      expect(crear.puedeCrear).toBe(false);
-    });
-  });
-
   describe("previsionVale", () => {
     /** Un store con la prevision generada para el PLC/proceso/plantilla de referencia. */
     function conPrevision() {
@@ -429,6 +396,24 @@ describe("crearProceso", () => {
     it("es false para la prevision con colision aunque corresponda", () => {
       const crear = conPrevision();
       crear.prevision = PREVISION_COLISION;
+      expect(crear.puedeCrearPara("ZC_PLC_STD", 100)).toBe(false);
+    });
+
+    it("es false sin prevision", () => {
+      const { crear } = storesLimpios();
+      expect(crear.puedeCrearPara("ZC_PLC_STD", 100)).toBe(false);
+    });
+
+    it("es false con una dependencia faltante", () => {
+      const crear = conPrevision();
+      crear.prevision = PREVISION_FALTANTE;
+      expect(crear.dependenciasFaltantes).toEqual(["FC100_AUX"]);
+      expect(crear.puedeCrearPara("ZC_PLC_STD", 100)).toBe(false);
+    });
+
+    it("es false sin escaneo fresco (precondiciones_ok false)", () => {
+      const crear = conPrevision();
+      crear.prevision = PREVISION_SIN_ESCANEO;
       expect(crear.puedeCrearPara("ZC_PLC_STD", 100)).toBe(false);
     });
   });
@@ -672,8 +657,7 @@ describe("crearProceso", () => {
     expect(crear.bloquesPrevistos).toEqual([]);
     expect(crear.colisiones).toEqual([]);
     expect(crear.dependenciasFaltantes).toEqual([]);
-    expect(crear.hayColisiones).toBe(false);
-    expect(crear.puedeCrear).toBe(false);
+    expect(crear.puedeCrearPara("ZC_PLC_STD", 100)).toBe(false);
   });
 
   describe("guardarRutaPlantillas", () => {
@@ -743,6 +727,26 @@ describe("crearProceso", () => {
       expect(crear.guardandoRuta).toBe(false);
       // No se recargo: no hay GET despues del fallo.
       expect(gets).toBe(0);
+    });
+
+    it("el GET de recarga falla: devuelve false aunque el PUT fue bien", async () => {
+      const { crear } = storesLimpios();
+      global.fetch = vi.fn((ruta, opciones) => {
+        if (opciones && opciones.method === "PUT") {
+          return Promise.resolve({ ok: true, json: async () => ({ ok: true }) });
+        }
+        if (String(ruta).includes("/procesos/plantillas")) {
+          return Promise.resolve({ ok: false, status: 500, json: async () => ({ error: "listado caido" }) });
+        }
+        return fetchPorDefecto()(ruta);
+      });
+
+      const ok = await crear.guardarRutaPlantillas("C:\\nuevas");
+
+      // El contrato exige que el listado se haya recargado para devolver true.
+      expect(ok).toBe(false);
+      expect(crear.error).toContain("listado caido");
+      expect(crear.errorRuta).toBe(null);
     });
 
     it("cargarPlantillas limpia la seleccion si la plantilla ya no esta en el listado", async () => {

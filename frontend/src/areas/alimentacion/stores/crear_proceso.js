@@ -18,13 +18,13 @@ const ID_AREA = "alimentacion";
 const CLAVE_PREVISION = "prevision_crear_proceso";
 
 /** Ruta del listado de plantillas. */
-export const RUTA_PLANTILLAS = "/api/v1/areas/alimentacion/procesos/plantillas";
+const RUTA_PLANTILLAS = "/api/v1/areas/alimentacion/procesos/plantillas";
 
 /** Ruta del endpoint de la prevision de creacion. */
-export const RUTA_PREVISION = "/api/v1/areas/alimentacion/procesos/crear/preview";
+const RUTA_PREVISION = "/api/v1/areas/alimentacion/procesos/crear/preview";
 
 /** Ruta del endpoint que crea el proceso en TIA Portal. */
-export const RUTA_APLICAR = "/api/v1/areas/alimentacion/procesos/crear/aplicar";
+const RUTA_APLICAR = "/api/v1/areas/alimentacion/procesos/crear/aplicar";
 
 /**
  * Las 4 claves N_MAX de la validacion de minimos, en el orden del backend
@@ -136,17 +136,6 @@ export const useCrearProcesoStore = defineStore("crearProceso", {
       return (state.prevision && state.prevision.dependencias_faltantes) || [];
     },
 
-    /** `true` si la prevision tiene al menos una colision. */
-    hayColisiones(state) {
-      return (state.prevision && state.prevision.colisiones || []).length > 0;
-    },
-
-    /**
-     * Si se puede crear el proceso: hay prevision, sus precondiciones estan
-     * cumplidas, no colisiona nada y no faltan dependencias.
-     */
-    puedeCrear: (state) => puedeCrearDe(state.prevision),
-
     /**
      * Si se puede crear **para la combinacion elegida**: la prevision vale
      * para ese PLC, proceso y plantilla, y ademas deja crear.
@@ -161,7 +150,8 @@ export const useCrearProcesoStore = defineStore("crearProceso", {
         state.previsionPlc === plc &&
         state.previsionProcUid === procUid &&
         state.previsionPlantilla === state.plantillaSeleccionada;
-      return vale && puedeCrearDe(prevision);
+      // Boolean: sin prevision `vale` es `null` y el contrato es booleano.
+      return Boolean(vale && puedeCrearDe(prevision));
     },
 
     /**
@@ -267,8 +257,7 @@ export const useCrearProcesoStore = defineStore("crearProceso", {
         });
         // La ruta que se muestra es la que devuelve el backend, no la
         // escrita a mano: `cargarPlantillas` deja `plantillasPath` tal cual.
-        await this.cargarPlantillas();
-        return true;
+        return this.cargarPlantillas();
       } catch (error) {
         this.errorRuta = `No se pudo guardar: ${error.message}`;
         return false;
