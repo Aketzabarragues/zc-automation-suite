@@ -201,12 +201,16 @@ def _nmax_de(
     proceso: dict[str, Any],
     proc_uid: int,
     sufijos: dict[str, str],
+    warnings: list[str],
 ) -> tuple[dict[str, int], dict[str, str]]:
     """Los N_MAX del proceso: valores del Excel y nombres TIA.
 
     El valor es la **columna del proceso** del Excel, no el numero de filas:
     dimensionar el array por ``len(slot_map)`` desfasaba N_MAX cuando el
     Excel tenia filas extra o cambios en el conteo.
+
+    Una celda vacia o a 0 se avisa: el sync escribiria ese 0 en TIA y
+    dimensionaria el array a cero.
     """
     valores: dict[str, int] = {}
     nombres: dict[str, str] = {}
@@ -214,7 +218,15 @@ def _nmax_de(
         sufijo_config = sufijos.get(sufijo)
         if sufijo_config is None:
             continue
-        valores[sufijo] = int(proceso.get(columna, 0) or 0)
+        valor = int(proceso.get(columna, 0) or 0)
+        if valor <= 0:
+            msg = (
+                f"N_MAX '{columna}' del proceso uid={proc_uid} esta vacio o a 0 "
+                f"(Excel). Se aplicara {valor} en TIA."
+            )
+            warnings.append(msg)
+            logger.warning(msg)
+        valores[sufijo] = valor
         nombres[sufijo] = f"{proc_uid}_N_MAX_{sufijo_config}"
     return valores, nombres
 
@@ -338,7 +350,7 @@ def proc_construir_mapa(
             warnings=warnings,
         )
 
-    nmax, nmax_names = _nmax_de(proceso, proc_uid, sufijos)
+    nmax, nmax_names = _nmax_de(proceso, proc_uid, sufijos, warnings)
 
     return MapaProceso(
         preal=slots["preal"],

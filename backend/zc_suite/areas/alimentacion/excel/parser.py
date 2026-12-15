@@ -210,10 +210,14 @@ def _registro_dimensiones(
         canonico = mapa.get(str(cabecera).strip().upper())
         if canonico is None:
             continue
+        # Una celda vacia no es un 0: el N_MAX del Excel vacio significaria
+        # "dimensiona el array a cero" en TIA.
+        if _vacio(valor):
+            continue
         registro[canonico] = _entero(valor)
         leidos += 1
     entidades = config.entidades.nmax
-    if entidades.columna_excel in fila:
+    if entidades.columna_excel in fila and not _vacio(fila[entidades.columna_excel]):
         registro[entidades.constante] = _entero(fila[entidades.columna_excel])
         leidos += 1
     if not leidos:

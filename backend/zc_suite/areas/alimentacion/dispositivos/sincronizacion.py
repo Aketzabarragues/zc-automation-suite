@@ -185,8 +185,12 @@ def disp_copiar_y_editar(
             parciales.append(f"{tabla}: 0/{len(agregados)} (XML no encontrado)")
             continue
         modificador = ModificadorConstantesUsuario(ruta)
-        anadidos = modificador.anadir_constantes_de_tabla(tabla, agregados)
+        # **Borrar antes de anadir**: el modificador no anade un nombre que ya
+        # existe. Si un dispositivo cambia de numero conservando su tag, el
+        # alta se perderia (el nombre sigue en TIA) y el borrado posterior lo
+        # eliminaria de todas formas: el dispositivo desapareceria.
         quitados = modificador.eliminar_constantes_por_valor(a_eliminar)
+        anadidos = modificador.anadir_constantes_de_tabla(tabla, agregados)
         if modificador.modificado():
             modificador.guardar(ruta)
         pedidos += len(agregados)

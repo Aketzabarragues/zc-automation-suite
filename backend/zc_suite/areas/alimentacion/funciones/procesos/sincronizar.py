@@ -638,16 +638,26 @@ def _reexportar(
 ]:
     """Re-exporta la tabla y los DBs tras el N_MAX.
 
-    Sin cambios de N_MAX no se vuelve a exportar nada. En V18 (sin
-    SimaticSD) solo se releen las tablas: no hay bloques que re-exportar.
+    Sin cambios de N_MAX no se vuelve a exportar nada: se releen los textos
+    del export original (siguen en disco), porque hacen falta para detectar
+    que slots sobran en TIA. En V18 (sin SimaticSD) solo se releen las tablas:
+    no hay bloques que re-exportar.
 
     Returns:
         Los arrays (recalculados con la re-export cuando se releen los
         DBs, que es cuando el N_MAX pudo redimensionarlos) y los textos
-        SimaticSD releidos (vacios si no se releo nada).
+        SimaticSD releidos.
     """
     if not hubo_n_max:
-        return arrays, ("", "", "", "")
+        if sin_comentarios:
+            return arrays, ("", "", "", "")
+        # Los textos del export original: sin ellos no se podrian borrar
+        # los slots que estan en TIA y no en el Excel.
+        dcl_param, res_param = leer_par_sd(
+            carpeta.bloques_export, mapa.db_param_name
+        )
+        dcl_alm, res_alm = leer_par_sd(carpeta.bloques_export, mapa.db_alm_name)
+        return arrays, (dcl_param, res_param, dcl_alm, res_alm)
     exportar_tablas(
         job.tia.portal,
         plc,

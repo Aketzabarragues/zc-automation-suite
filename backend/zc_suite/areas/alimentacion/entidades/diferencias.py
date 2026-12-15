@@ -239,7 +239,11 @@ def ent_calcular_diff_constantes(
         candidatos = [
             etiqueta
             for etiqueta in deseados_por_valor.get(valor, [])
-            if etiqueta != plc_tag_tia and etiqueta not in usados
+            if etiqueta != plc_tag_tia
+            and etiqueta not in usados
+            # Un nombre que ya existe en TIA no puede ser el destino de un
+            # renombre: las dos entradas del Excel se perderian.
+            and etiqueta not in base
         ]
         if not candidatos:
             continue
@@ -281,6 +285,17 @@ def ent_calcular_diff_constantes(
         if base[plc_tag] == deseado[plc_tag]:
             continue
         if plc_tag in renombrados_tia:
+            # El rename ya borra el nombre viejo de TIA, asi que no hace
+            # falta un delete. Pero el valor nuevo sigue sin aplicarse: sin
+            # este add la entidad desapareceria de TIA sin aviso.
+            operaciones_eliminar_y_anadir.append(
+                {
+                    "kind": "add",
+                    "plc_tag": plc_tag,
+                    "value_excel": deseado[plc_tag],
+                    "comment_excel": comentarios_deseados[plc_tag],
+                }
+            )
             continue
         operaciones_eliminar_y_anadir.append(
             {"kind": "delete", "plc_tag": plc_tag, "value_tia": base[plc_tag]}
