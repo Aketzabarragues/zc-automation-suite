@@ -194,6 +194,55 @@ def test_con_n_max_y_sin_cambios_de_comentarios_compila_antes_de_reexportar(
         assert exporta[0] < compila[0] < exporta[1], orden
 
 
+def test_sin_cambios_de_n_max_se_releen_los_textos_del_export(
+    tmp_path: Path,
+) -> None:
+    """Sin cambios de N_MAX se releen los textos del export original.
+
+    Si se devolvieran vacios, no se podrian borrar los slots que estan en
+    TIA y no en el Excel: el comentario viejo se quedaria en TIA y el
+    trabajo informaria de "no habia nada que aplicar".
+    """
+    import zc_suite.areas.alimentacion.funciones.procesos.sincronizar as mod
+
+    bloques_export = tmp_path / "bloques_export"
+    bloques_export.mkdir()
+    (bloques_export / f"{DB_PARAM}.s7dcl").write_text(
+        'DATA_BLOCK DB\n        PReal[0] := ();\nEND_DATA_BLOCK', encoding="utf-8"
+    )
+    (bloques_export / f"{DB_PARAM}.s7res").write_text(
+        "MultiLingualTexts:\n  - id: MLC_1\n    es-ES: Uno\n", encoding="utf-8"
+    )
+
+    class _Carpeta:
+        pass
+
+    carpeta = _Carpeta()
+    carpeta.bloques_export = bloques_export
+
+    class _Mapa:
+        db_param_name = DB_PARAM
+        db_alm_name = DB_ALM
+
+    job = _JobFalso()
+    _arrays, textos = mod._reexportar(
+        job, "ZC_PLC_STD", _Mapa(), carpeta, [], False, False, {}
+    )
+
+    # Los textos del export: hacen falta para saber que slots sobran.
+    assert "PReal[0]" in textos[0]
+    assert "MLC_1" in textos[1]
+
+
+class _JobFalso:
+    """El trabajo, de mentira: solo hace falta ``tia.version_tia``."""
+
+    class _Tia:
+        version_tia = "V21"
+
+    tia = _Tia()
+
+
 def test_sin_cambios_no_hay_transaccion_de_comentarios(
     entorno_sync: Any,
     monkeypatch: pytest.MonkeyPatch,
