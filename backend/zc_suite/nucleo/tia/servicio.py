@@ -348,15 +348,39 @@ class ServicioTIA:
         """
         if self._hilo_vivo():
             return
-        if self._hilo is not None:
-            logger.error(
-                "El hilo de TIA ha muerto; se reinicia. El trabajo en curso se ha perdido."
-            )
-            self._ultimo_error = "El hilo de TIA se reinició tras un fallo"
-            self._ocupado = False
-            self._trabajo_actual = None
-            self._publicar_conexion()
         self.arrancar()
+
+    def _recuperar_hilo_muerto(self) -> bool:
+        """Libera el trabajo perdido tras la muerte del hilo de TIA.
+
+        **Se llama con el lock tomado.** Un hilo muerto puede dejar la app
+        en 409 para siempre: si el hilo murio **ejecutando** un trabajo,
+        ``_ocupado`` sigue en True y ninguna llamada volveria a encolar.
+
+        Solo se libera el trabajo que estaba **en ejecucion** (perdido de
+        verdad). El trabajo **encolado** no se ha perdido: lo tomara el
+        hilo nuevo.
+
+        Returns:
+            ``True`` si el hilo estaba muerto y se ha recuperado.
+        """
+        if self._hilo_vivo():
+            return False
+        if self._hilo is None:
+            return False
+        logger.error(
+            "El hilo de TIA ha muerto; se reinicia. El trabajo en curso se ha perdido."
+        )
+        self._ultimo_error = "El hilo de TIA se reinició tras un fallo"
+        self._job_actual = None
+        self._trabajo_actual = None
+        # El trabajo encolado lo toma el hilo nuevo: no se pierde. El que
+        # estaba en ejecucion si se ha perdido: hay que liberar el ocupado
+        # para que la app no se quede en 409 para siempre.
+        if self._pendiente is None:
+            self._ocupado = False
+        self._publicar_conexion()
+        return True
 
     def lanzar(self, funcion: Callable[..., Any], **params: Any) -> str:
         """Encola un trabajo y devuelve su ``job_id``.
@@ -371,6 +395,10 @@ class ServicioTIA:
         """
         job = Job(job_id=uuid.uuid4().hex, operacion=funcion.__name__, servicio=self)
         with self._lock:
+            # El hilo puede haber muerto con un trabajo en curso: en ese caso
+            # ``_ocupado`` sigue en True y toda llamada devolveria 409 para
+            # siempre. La recuperacion va **antes** del check de ocupado.
+            self._recuperar_hilo_muerto()
             if self._ocupado:
                 raise OcupadoError("Hay un trabajo en curso. Espera a que termine.")
             self._ocupado = True

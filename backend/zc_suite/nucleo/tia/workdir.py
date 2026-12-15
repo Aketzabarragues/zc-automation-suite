@@ -35,6 +35,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from zc_suite.errores import OperacionError
+
 #: Carpeta raiz del build cache.
 NOMBRE_BUILD_CACHE = ".build_cache"
 
@@ -297,5 +299,20 @@ def workdir_editor_bloques() -> WorkdirPreview:
 
 
 def _borrar(carpeta: Path) -> None:
-    """Borra una carpeta entera, si existe."""
-    shutil.rmtree(carpeta, ignore_errors=True)
+    """Borra una carpeta entera, si existe.
+
+    El borrado **falla ruidosamente**: si un fichero esta bloqueado (Windows:
+    antivirus, visor abierto) y queda algo dentro, el import posterior
+    recorreria la carpeta entera e importaria tambien los ficheros de una
+    ejecucion anterior. Es preferible que el trabajo falle a que TIA reciba
+    bloques que nadie selecciono.
+    """
+    if not carpeta.exists():
+        return
+    try:
+        shutil.rmtree(carpeta)
+    except OSError as exc:
+        raise OperacionError(
+            f"No se pudo borrar la carpeta '{carpeta}': {exc}. "
+            "Puede que un fichero este bloqueado (antivirus o visor abierto)."
+        ) from exc

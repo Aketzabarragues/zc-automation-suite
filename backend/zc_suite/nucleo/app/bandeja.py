@@ -28,6 +28,7 @@ from collections.abc import Callable
 from typing import Any
 
 from zc_suite.nucleo.app.icono import imagen_del_icono
+from zc_suite.nucleo.tia.errores import OcupadoError
 
 logger = logging.getLogger(__name__)
 
@@ -203,10 +204,7 @@ def desconectar_y_parar(servicio: Any, timeout: float = ESPERA_PARADA) -> None:
     """
     from zc_suite.nucleo.tia import servicio as tia
 
-    try:
-        servicio.lanzar(tia.desconectar)
-    except Exception as exc:
-        logger.warning("No se pudo encolar la desconexion de TIA: %s", exc)
+    _encolar_desconexion(servicio, tia, timeout)
     limite = time.time() + timeout
     while time.time() < limite:
         if not servicio.estado()["conectado"]:
@@ -214,3 +212,31 @@ def desconectar_y_parar(servicio: Any, timeout: float = ESPERA_PARADA) -> None:
         time.sleep(0.1)
     servicio.parar()
     logger.info("Hilo de TIA parado.")
+
+
+def _encolar_desconexion(servicio: Any, tia: Any, timeout: float) -> bool:
+    """Encola la desconexion, esperando si hay un trabajo en curso.
+
+    Si el operario pulsa "Salir" con un trabajo largo en marcha, la primera
+    llamada a ``lanzar`` falla con ``OcupadoError`` y la desconexion se
+    perdia: el proceso terminaba matando el hilo de TIA en mitad de una
+    llamada COM. Aqui se espera a que el hilo quede libre y se reintenta.
+
+    Returns:
+        ``True`` si la desconexion quedo encolada.
+    """
+    limite = time.time() + timeout
+    while True:
+        try:
+            servicio.lanzar(tia.desconectar)
+            return True
+        except OcupadoError:
+            if time.time() >= limite:
+                logger.warning(
+                    "Hay un trabajo en curso: no se pudo encolar la desconexion de TIA."
+                )
+                return False
+            time.sleep(0.1)
+        except Exception as exc:
+            logger.warning("No se pudo encolar la desconexion de TIA: %s", exc)
+            return False
