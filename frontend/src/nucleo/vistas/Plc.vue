@@ -39,7 +39,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TablaDatos from "../componentes/TablaDatos.vue";
@@ -221,34 +220,31 @@ onMounted(() => {
       </CardHeader>
 
       <CardContent>
-        <RadioGroup
-          :model-value="plc.seleccionado || undefined"
-          class="w-full gap-0!"
-          @update:model-value="plc.seleccionar"
-        >
-          <div
-            v-for="(disponible, indice) in plc.plcs"
+        <div class="grid gap-2.5">
+          <Button
+            v-for="disponible in plc.plcs"
             :key="disponible.nombre"
-            class="relative flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/50"
-            :class="[
-              indice < plc.plcs.length - 1 ? 'border-b! border-border' : '',
+            type="button"
+            class="h-auto w-full cursor-pointer justify-start gap-3 rounded-lg px-3.5 py-3 text-left whitespace-normal"
+            :class="
               disponible.nombre === plc.seleccionado
-                ? 'after:absolute after:inset-y-0 after:left-0 after:w-0.5 after:bg-primary bg-muted/50'
-                : '',
-            ]"
+                ? 'border-primary bg-primary/10'
+                : 'border-transparent bg-muted/45 hover:bg-muted/70'
+            "
+            :aria-pressed="disponible.nombre === plc.seleccionado"
             :data-testid="'plc-card-' + disponible.nombre"
             @click="plc.seleccionar(disponible.nombre)"
           >
-            <!-- El radio es indicador y foco de teclado; el raton actua sobre la fila. -->
-            <RadioGroupItem :value="disponible.nombre" class="pointer-events-none" />
             <span
-              class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background"
             >
-              <CpuIcon />
+              <CpuIcon class="size-4" />
             </span>
-            <span class="grid min-w-0 flex-1">
-              <span class="truncate font-mono">{{ disponible.nombre }}</span>
-              <span class="truncate text-xs text-muted-foreground">
+            <span class="flex min-w-0 flex-1 flex-col font-mono">
+              <span class="truncate text-sm font-semibold">
+                {{ disponible.nombre }}
+              </span>
+              <span class="mt-0.5 truncate text-xs text-muted-foreground">
                 {{ disponible.designacion || "modelo no disponible" }}
               </span>
             </span>
@@ -259,8 +255,8 @@ onMounted(() => {
             >
               Seleccionado
             </Badge>
-          </div>
-        </RadioGroup>
+          </Button>
+        </div>
       </CardContent>
     </Card>
 

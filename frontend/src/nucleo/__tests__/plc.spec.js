@@ -208,10 +208,8 @@ describe("VistaPlc", () => {
 
     expect(plc.seleccionado).toBe("ZC_PLC_STD");
     expect(
-      wrapper
-        .find('[data-testid="plc-card-ZC_PLC_STD"] [role="radio"]')
-        .attributes("data-state"),
-    ).toBe("checked");
+      wrapper.find('[data-testid="plc-card-ZC_PLC_STD"]').attributes("aria-pressed"),
+    ).toBe("true");
     // La fila elegida lleva la insignia; sin designacion, el texto de reserva.
     expect(wrapper.text()).toContain("Seleccionado");
     expect(wrapper.text()).toContain("modelo no disponible");
