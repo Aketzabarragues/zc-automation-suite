@@ -29,6 +29,14 @@ const BLOQUES_FILTRO = [
   { nombre: "DB_DATOS", numero: 10, tipo: "DB", ruta: "Programa/Datos" },
 ];
 
+/** Arbol con carpetas anidadas, para probar el plegado del arbol. */
+const BLOQUES_ARBOL = [
+  { nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" },
+  { nombre: "DB_A", numero: 1, tipo: "DB", ruta: "Datos" },
+  { nombre: "DB_B", numero: 2, tipo: "DB", ruta: "Datos" },
+  { nombre: "FC_C", numero: 3, tipo: "FC", ruta: "Programa/Sub" },
+];
+
 function montar(versionTia, bloques = BLOQUES) {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -100,6 +108,48 @@ describe("EditorBloques", () => {
     const { wrapper } = montar();
 
     expect(wrapper.find('[data-testid="editor-arbol-lista"]').text()).toContain("OB1_MAIN");
+  });
+
+  it("expandir y colapsar todo mueven el plegado del arbol", async () => {
+    const { wrapper } = montar("", BLOQUES_ARBOL);
+    const disparadores = () => wrapper.findAll('[data-slot="collapsible-trigger"]');
+    const filas = () => wrapper.findAll('[data-testid="editor-arbol-lista"] [data-slot="item"]');
+    const boton = (texto) =>
+      wrapper.findAll("button").find((b) => b.text() === texto);
+
+    // El arbol arranca plegado: bloque raiz + carpetas visibles (Datos y
+    // Programa; Sub solo aparece al abrir Programa).
+    expect(disparadores()).toHaveLength(2);
+    expect(filas()).toHaveLength(3);
+    for (const disparador of disparadores()) {
+      expect(disparador.attributes("data-state")).toBe("closed");
+      expect(disparador.attributes("aria-expanded")).toBe("false");
+    }
+
+    // Expandir todo abre todas las carpetas y pinta sus bloques.
+    await boton("Expandir todo").trigger("click");
+    expect(disparadores()).toHaveLength(3);
+    expect(filas()).toHaveLength(7);
+    for (const disparador of disparadores()) {
+      expect(disparador.attributes("data-state")).toBe("open");
+      expect(disparador.attributes("aria-expanded")).toBe("true");
+    }
+
+    // Colapsar todo las cierra y vuelve a las filas de siempre.
+    await boton("Colapsar todo").trigger("click");
+    expect(disparadores()).toHaveLength(2);
+    expect(filas()).toHaveLength(3);
+    for (const disparador of disparadores()) {
+      expect(disparador.attributes("data-state")).toBe("closed");
+    }
+
+    // Un clic en un disparador alternla solo esa carpeta.
+    await disparadores()[0].trigger("click");
+    expect(disparadores().map((d) => d.attributes("data-state"))).toEqual([
+      "open",
+      "closed",
+    ]);
+    expect(filas()).toHaveLength(5);
   });
 
   it("un evento que llega antes del POST tambien se aplica", async () => {

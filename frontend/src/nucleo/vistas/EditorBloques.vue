@@ -30,6 +30,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Empty,
   EmptyDescription,
@@ -38,6 +39,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -220,6 +228,12 @@ const rutasCarpetas = computed(() => {
 /** El numero total de bloques del PLC. */
 const totalBloques = computed(() => plc.bloques.length);
 
+/** Los tipos de bloque presentes en el escaneo, para la tarjeta de contexto. */
+const tiposEscaneo = computed(() => {
+  const vistos = new Set(plc.bloques.map(claveTipo));
+  return [...vistos].sort((a, b) => TIPOS.indexOf(a) - TIPOS.indexOf(b)).join(", ");
+});
+
 /** Cuantos bloques hay marcados. */
 const totalSeleccionados = computed(() => seleccionados.value.size);
 
@@ -273,6 +287,19 @@ function carpetaMarcada(carpeta) {
 function carpetaParcial(carpeta) {
   const algunos = carpeta.descendientes.some((bloque) => seleccionados.value.has(bloque.nombre));
   return algunos && !carpetaMarcada(carpeta);
+}
+
+/**
+ * El estado de marcado de una fila del arbol, para la marca de seleccion:
+ * `on` si esta marcada entera, `mixed` si a medias, `off` si no.
+ */
+function estadoFila(nodo) {
+  if (nodo.tipo === "bloque") {
+    return seleccionados.value.has(nodo.bloque.nombre) ? "on" : "off";
+  }
+  if (carpetaMarcada(nodo)) return "on";
+  if (carpetaParcial(nodo)) return "mixed";
+  return "off";
 }
 
 /** Despliega o repliega una carpeta. */
@@ -586,59 +613,133 @@ function etiquetaTipo(tipo) {
 </script>
 
 <template>
-  <section class="flex flex-1 flex-col overflow-hidden gap-4" data-testid="editor-bloques">
-    <Empty
-      v-if="!tia.conectado"
-      class="border"
-      data-testid="editor-sin-conexion"
-    >
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <PlugIcon />
-        </EmptyMedia>
-        <EmptyTitle>Conecta a TIA Portal</EmptyTitle>
-        <EmptyDescription>
-          Desde la pestaña PLC pulsa 'Conectar' para empezar.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="editor-bloques">
+    <!-- Cabecera de la vista -->
+    <div>
+      <h1 class="text-lg font-semibold tracking-tight">Editor de bloques</h1>
+      <p class="mt-0.5 text-xs text-muted-foreground">
+        Selección de bloques del PLC y edición de sus propiedades.
+      </p>
+    </div>
 
-    <Empty v-else-if="!plc.seleccionado" class="border">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <ClipboardListIcon />
-        </EmptyMedia>
-        <EmptyTitle>Selecciona un PLC</EmptyTitle>
-        <EmptyDescription>
-          En la pestaña PLC elige uno de los PLCs disponibles.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <Card v-if="!tia.conectado">
+      <CardContent>
+        <Empty data-testid="editor-sin-conexion">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PlugIcon />
+            </EmptyMedia>
+            <EmptyTitle>Conecta a TIA Portal</EmptyTitle>
+            <EmptyDescription>
+              Desde la pestaña PLC pulsa 'Conectar' para empezar.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </CardContent>
+    </Card>
 
-    <Empty v-else-if="!plc.escaneado" class="border">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <TriangleAlertIcon />
-        </EmptyMedia>
-        <EmptyTitle>Contenido del PLC no disponible</EmptyTitle>
-        <EmptyDescription>
-          Pulsa 'Actualizar' en la pestaña PLC para escanearlo.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <Card v-else-if="!plc.seleccionado">
+      <CardContent>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ClipboardListIcon />
+            </EmptyMedia>
+            <EmptyTitle>Selecciona un PLC</EmptyTitle>
+            <EmptyDescription>
+              En la pestaña PLC elige uno de los PLCs disponibles.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </CardContent>
+    </Card>
+
+    <Card v-else-if="!plc.escaneado">
+      <CardContent>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <TriangleAlertIcon />
+            </EmptyMedia>
+            <EmptyTitle>Contenido del PLC no disponible</EmptyTitle>
+            <EmptyDescription>
+              Pulsa 'Actualizar' en la pestaña PLC para escanearlo.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </CardContent>
+    </Card>
 
     <template v-else>
       <p v-if="error" class="text-xs text-destructive" data-testid="editor-error">
         ✗ {{ error }}
       </p>
 
+      <!-- Tarjeta de contexto: que PLC se esta editando y en que estado
+            esta la operacion, al estilo de la tarjeta de estado de Plc.vue. -->
+      <Card>
+        <CardHeader>
+          <CardTitle>Estado de la edición</CardTitle>
+          <CardDescription>
+            PLC seleccionado, bloques escaneados y selección actual.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="lg:col-span-1">
+              <dt
+                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
+                PLC
+              </dt>
+              <dd class="mt-1 truncate font-mono text-sm">
+                {{ plc.seleccionado || "—" }}
+              </dd>
+            </div>
+            <div class="lg:col-span-1">
+              <dt
+                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
+                Tipo de bloque
+              </dt>
+              <dd class="mt-1 truncate text-sm">
+                {{ tiposEscaneo || "—" }}
+              </dd>
+            </div>
+            <div class="lg:col-span-1">
+              <dt
+                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
+                Bloques
+              </dt>
+              <dd class="mt-1 text-sm">{{ totalBloques }}</dd>
+            </div>
+            <div class="lg:col-span-1">
+              <dt
+                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
+                Seleccionados
+              </dt>
+              <dd class="mt-1 text-sm">{{ totalSeleccionados }}</dd>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-1">
+              <dt
+                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
+                Proyecto
+              </dt>
+              <dd class="mt-1 truncate font-mono text-xs">
+                {{ plc.proyecto?.ruta || "—" }}
+              </dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
       <!-- Vista 1: el arbol del proyecto (modo idle). La edicion solo se
            entra desde aqui: el boton Editar prepara los bloques contra TIA. -->
-      <Card
-        v-if="modo === 'idle'"
-        class="min-h-0 flex-1 gap-3"
-        data-testid="editor-arbol"
-      >
+      <Card v-if="modo === 'idle'" class="gap-3" data-testid="editor-arbol">
         <CardHeader>
           <CardTitle>Bloques del proyecto</CardTitle>
           <CardDescription>
@@ -658,7 +759,7 @@ function etiquetaTipo(tipo) {
           </CardAction>
         </CardHeader>
 
-        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
+        <CardContent class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center gap-3 text-sm">
             <Label class="flex items-center gap-2">
               <Checkbox
@@ -682,67 +783,101 @@ function etiquetaTipo(tipo) {
             </Button>
           </div>
 
+          <!-- Tope en la escala de Tailwind, no en %: el porcentaje se
+               resuelve contra la Card, que crece con el contenido, y al
+               expandir la lista se disparaba hasta 613px. Con el tope
+               fijo la lista scrollea dentro y la Card no crece. -->
           <div
-            class="min-h-0 flex-1 overflow-y-auto rounded-lg border text-sm"
+            class="max-h-72 overflow-y-auto rounded-lg border text-sm"
             data-testid="editor-arbol-lista"
           >
-            <div
-              v-for="nodo in nodos"
-              :key="nodo.id"
-              class="flex items-center gap-2 px-2 py-0.5 hover:bg-muted"
-              :style="{ paddingLeft: `calc(var(--spacing) * ${nodo.profundidad * 4 + 1})` }"
-            >
-              <span
-                v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos"
-                class="inline-flex size-4 cursor-pointer select-none items-center justify-center text-muted-foreground hover:text-foreground"
-                @click="alternarDespliegue(nodo.ruta)"
-              >
-                <ChevronDownIcon v-if="nodo.abierto" class="size-3.5" />
-                <ChevronRightIcon v-else class="size-3.5" />
-              </span>
-              <span v-else class="w-4"></span>
-
-              <Checkbox
-                v-if="nodo.tipo === 'carpeta'"
-                class="shrink-0"
-                :model-value="carpetaMarcada(nodo) ? true : carpetaParcial(nodo) ? 'indeterminate' : false"
-                @update:model-value="alternarCarpeta(nodo)"
-              />
-              <Checkbox
-                v-else
-                class="shrink-0"
-                :model-value="seleccionados.has(nodo.bloque.nombre)"
-                @update:model-value="alternar(nodo.bloque)"
-              />
-
-              <span
-                v-if="nodo.tipo === 'bloque'"
-                :style="estiloTipo(nodo.bloque.tipo)"
-                class="shrink-0"
-                :title="nodo.bloque.tipo"
-                >{{ etiquetaTipo(nodo.bloque.tipo) }}</span
-              >
-              <FolderOpenIcon
-                v-else-if="nodo.abierto"
-                class="size-4 shrink-0 text-muted-foreground"
-              />
-              <FolderIcon v-else class="size-4 shrink-0 text-muted-foreground" />
-
-              <span
+            <ItemGroup class="gap-0!">
+              <Item
+                v-for="(nodo, indice) in nodos"
+                :key="nodo.id"
                 :class="
-                  cn({
-                    'font-semibold text-foreground': nodo.tipo === 'carpeta',
-                    'font-mono text-foreground': nodo.tipo !== 'carpeta',
-                  })
+                  cn(
+                    'cursor-pointer rounded-none border-0 hover:bg-muted/70',
+                    indice < nodos.length - 1 && 'border-b! border-border',
+                    {
+                      'data-[state=on]:border-primary data-[state=on]:bg-primary/10':
+                        estadoFila(nodo) === 'on',
+                      'data-[state=mixed]:bg-primary/5': estadoFila(nodo) === 'mixed',
+                    },
+                  )
                 "
-                class="truncate"
+                :data-state="estadoFila(nodo)"
+                :style="{ paddingLeft: `calc(var(--spacing) * ${nodo.profundidad * 4 + 1})` }"
               >
-                {{ nodo.tipo === 'carpeta' ? nodo.nombre : nodo.bloque.nombre }}
-              </span>
-              <span v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos" class="text-muted-foreground">
-                ({{ nodo.total }} bloques)
-              </span>
-            </div>
+                <ItemMedia class="size-4">
+                  <!-- El plegado lo lleva el primitivo: el chevron es el trigger
+                       (button con aria-expanded y data-state propios) y su estado
+                       abierto/cerrado se coordina con el Set `desplegadas`. Las
+                       filas hijas las pinta el v-for de `nodos`, que ya las omite
+                       cuando la carpeta esta cerrada: el contenido no va en
+                       CollapsibleContent porque duplicaria la logica de
+                       visibilidad. -->
+                  <Collapsible
+                    v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos"
+                    :open="nodo.abierto"
+                    @update:open="alternarDespliegue(nodo.ruta)"
+                  >
+                    <CollapsibleTrigger
+                      class="inline-flex cursor-pointer select-none items-center justify-center p-0 text-muted-foreground hover:text-foreground"
+                    >
+                      <ChevronDownIcon v-if="nodo.abierto" class="size-3.5" />
+                      <ChevronRightIcon v-else class="size-3.5" />
+                    </CollapsibleTrigger>
+                  </Collapsible>
+                </ItemMedia>
+
+                <Checkbox
+                  v-if="nodo.tipo === 'carpeta'"
+                  class="shrink-0"
+                  :model-value="carpetaMarcada(nodo) ? true : carpetaParcial(nodo) ? 'indeterminate' : false"
+                  @update:model-value="alternarCarpeta(nodo)"
+                />
+                <Checkbox
+                  v-else
+                  class="shrink-0"
+                  :model-value="seleccionados.has(nodo.bloque.nombre)"
+                  @update:model-value="alternar(nodo.bloque)"
+                />
+
+                <span
+                  v-if="nodo.tipo === 'bloque'"
+                  :style="estiloTipo(nodo.bloque.tipo)"
+                  class="shrink-0"
+                  :title="nodo.bloque.tipo"
+                  >{{ etiquetaTipo(nodo.bloque.tipo) }}</span
+                >
+                <FolderOpenIcon
+                  v-else-if="nodo.abierto"
+                  class="size-4 shrink-0 text-muted-foreground"
+                />
+                <FolderIcon v-else class="size-4 shrink-0 text-muted-foreground" />
+
+                <ItemContent class="min-w-0">
+                  <ItemTitle
+                    :class="
+                      cn({
+                        'font-semibold text-foreground': nodo.tipo === 'carpeta',
+                        'font-mono text-foreground': nodo.tipo !== 'carpeta',
+                      })
+                    "
+                  >
+                    {{ nodo.tipo === 'carpeta' ? nodo.nombre : nodo.bloque.nombre }}
+                  </ItemTitle>
+                </ItemContent>
+
+                <span
+                  v-if="nodo.tipo === 'carpeta' && nodo.tieneHijos"
+                  class="text-muted-foreground"
+                >
+                  ({{ nodo.total }} bloques)
+                </span>
+              </Item>
+            </ItemGroup>
           </div>
         </CardContent>
 
@@ -763,9 +898,9 @@ function etiquetaTipo(tipo) {
 
       <!-- Vista de preparacion: spinner centrado a ancho completo mientras
            el trabajo contra TIA prepara los bloques seleccionados. -->
-      <Card v-else-if="modo === 'preparando'" class="min-h-0 flex-1 gap-3">
+      <Card v-else-if="modo === 'preparando'" class="gap-3">
         <CardContent
-          class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-xs text-muted-foreground"
+          class="flex flex-col items-center justify-center gap-3 text-xs text-muted-foreground"
           data-testid="editor-preparando"
         >
           <Spinner class="size-8 text-primary" />
@@ -775,11 +910,7 @@ function etiquetaTipo(tipo) {
 
       <!-- Vista 2: la edicion de propiedades (modo editando). La seccion se
            gestiona en la vista del arbol: aqui solo se editan y se aplican. -->
-      <Card
-        v-else
-        class="min-h-0 flex-1 gap-3"
-        data-testid="editor-propiedades"
-      >
+      <Card v-else class="gap-3" data-testid="editor-propiedades">
         <CardHeader>
           <CardTitle>Edición de propiedades</CardTitle>
           <CardDescription>
@@ -810,7 +941,7 @@ function etiquetaTipo(tipo) {
           </CardAction>
         </CardHeader>
 
-        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
+        <CardContent class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center gap-3">
             <Input
               v-model="filtro"
@@ -840,8 +971,13 @@ function etiquetaTipo(tipo) {
             </span>
           </div>
 
+          <!-- El marco lo pone el contenedor una sola vez (rounded-md
+               border, como TablaDatos): el primitivo Table no lleva
+               overflow-x-auto. El scroll vertical vive en este bloque;
+               el tope es de la escala, no en %, porque el porcentaje se
+               resolveria contra la Card y seguiria al contenido. -->
           <div
-            class="min-h-0 flex-1 overflow-auto rounded-lg border"
+            class="min-h-56 max-h-72 overflow-auto rounded-md border"
             data-testid="editor-tabla"
             @keydown="moverFoco"
           >
@@ -977,5 +1113,5 @@ function etiquetaTipo(tipo) {
         </CardFooter>
       </Card>
     </template>
-  </section>
+  </div>
 </template>
