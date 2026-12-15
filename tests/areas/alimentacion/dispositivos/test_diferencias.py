@@ -64,6 +64,25 @@ def test_sin_cambios_no_hay_nada_que_aplicar(tmp_path: Path) -> None:
     assert diff.xml_ausente is False
 
 
+def test_un_dispositivo_de_numero_cero_no_entra(tmp_path: Path) -> None:
+    """El slot 0 es el placeholder ("NO USAR"): un numero 0 no es un dispositivo.
+
+    El mapa de comentarios ya loellia: si el diff lo admitia, se
+    sincronizaba un dispositivo 0 cuyo comentario nunca se mapeaba.
+    """
+    xml = tmp_path / "2000_Disp_ED.xml"
+    xml.write_text(_xml([]), encoding="utf-8")
+
+    diff = disp_calcular_diff_tabla(
+        "2000_Disp_ED",
+        [_dispositivo(0, "ED_000"), _dispositivo(1, "ED_001")],
+        xml,
+    )
+
+    assert diff.agregados == ["1"]
+    assert "0" not in diff.deseado
+
+
 def test_un_alta_es_un_numero_que_no_esta_en_tia(tmp_path: Path) -> None:
     """El numero 3 esta en el Excel y no en TIA: es un alta."""
     xml = tmp_path / "2000_Disp_ED.xml"

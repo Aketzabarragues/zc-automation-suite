@@ -194,8 +194,13 @@ def test_una_tabla_sin_cambios_no_aparece() -> None:
     assert disp_calcular_cambios_dispositivos({"2000_Disp_EA": diff}) == []
 
 
-def test_el_mapa_de_comentarios_deja_el_slot_cero_y_salta_los_duplicados() -> None:
-    """El slot 0 no se usa y cada numero aparece una sola vez."""
+def test_el_mapa_de_comentarios_deja_el_slot_cero_y_gana_el_ultimo_duplicado() -> None:
+    """El slot 0 no se usa y, si un numero se repite, gana la ultima fila.
+
+    Mismo criterio que el diff (``disp_calcular_diff_tabla``): con
+    criterios distintos se aplicaba el comentario de una fila cuyo tag se
+    habia descartado.
+    """
     mapa = disp_mapa_comentarios(
         [
             {"numero": 1, "comentario_db": "DP-001"},
@@ -206,7 +211,7 @@ def test_el_mapa_de_comentarios_deja_el_slot_cero_y_salta_los_duplicados() -> No
         ]
     )
 
-    assert mapa == {0: COMENTARIO_SLOT_CERO, 1: "DP-001", 2: "DP-002", 3: ""}
+    assert mapa == {0: COMENTARIO_SLOT_CERO, 1: "otro", 2: "DP-002", 3: ""}
 
 
 def _export(tmp_path: Path, xml_tabla: Callable[[str, tuple[tuple[str, int], ...]], str]) -> Path:

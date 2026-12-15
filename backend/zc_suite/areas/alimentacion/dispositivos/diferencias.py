@@ -53,7 +53,11 @@ def disp_calcular_diff_tabla(
     for dispositivo in dispositivos:
         numero = int(dispositivo.get("numero", 0) or 0)
         plc_tag = str(dispositivo.get("plc_tag", "") or "")
-        if numero >= 0 and plc_tag:
+        # El slot 0 es el placeholder ("NO USAR"): un dispositivo con
+        # numero 0 no es un dispositivo. Mismo criterio que el mapa de
+        # comentarios (``disp_mapa_comentarios``): si no, el diff
+        # sincronizaba un dispositivo 0 cuyo comentario nunca se mapeaba.
+        if numero >= 1 and plc_tag:
             deseado[str(numero)] = plc_tag
 
     base = _leer_dispositivos_del_xml(ruta_xml)

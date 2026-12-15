@@ -99,12 +99,14 @@ def disp_mapa_comentarios(filas: list[dict[str, Any]]) -> dict[int, str]:
         ``{slot: comentario}``.
     """
     mapa: dict[int, str] = {0: COMENTARIO_SLOT_CERO}
-    vistos: set[int] = set()
     for fila in filas:
         numero = int(fila.get("numero", 0) or 0)
-        if numero <= 0 or numero in vistos:
+        # Mismo criterio que el diff (``disp_calcular_diff_tabla``): el
+        # numero vale a partir del 1 y, si se repite, gana la ultima fila.
+        # Con criterios distintos se aplicaba el comentario de una fila cuyo
+        # tag se habia descartado.
+        if numero < 1:
             continue
-        vistos.add(numero)
         mapa[numero] = str(fila.get("comentario_db", "") or "")
     return mapa
 
