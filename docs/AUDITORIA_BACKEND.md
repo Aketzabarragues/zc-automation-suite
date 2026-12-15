@@ -112,23 +112,55 @@ aprobo con el cambio:
 Todos son el mismo patron: el trabajo dice "no habia nada que aplicar" o
 "revertida" cuando en realidad no se verifico nada o el rollback fallo.
 
-- L16-1, L16-2: avisar cuando la tabla de N_MAX no existe en TIA, en vez de
+- L16-1, L16-2 `[RESUELTO]`: avisar cuando la tabla de N_MAX no existe en TIA, en vez de
   reportar "no habia nada que aplicar" (`dispositivos/sincronizar.py:507-519`,
   `entidades/sincronizar.py:282-286`).
-- L15-1: `estado_no_ejecutada` cuando la transaccion ni se abrio
+- L15-1 `[RESUELTO]`: `estado_no_ejecutada` cuando la transaccion ni se abrio
   (`funciones/_transaccion.py:47-59`).
-- L17-2: no anteponer "revertida" cuando el rollback fallo
+- L17-2 `[RESUELTO]`: no anteponer "revertida" cuando el rollback fallo
   (`procesos/crear.py:511-516`).
-- L5-2: el mensaje de la verificacion offline debe decir que las propiedades
+- L5-2 `[RESUELTO]`: el mensaje de la verificacion offline debe decir que las propiedades
   **si** se importaron (`aplicar.py:128-132`).
-- L5-4: el fallo del import lleva la misma nota de estado que los demas
+- L5-4 `[RESUELTO]`: el fallo del import lleva la misma nota de estado que los demas
   (`aplicar.py:222-225`).
-- L17-6: envolver los pasos 6-9 del sync para que el error incluya
+- L17-6 `[RESUELTO]`: envolver los pasos 6-9 del sync para que el error incluya
   `resumen_transacciones` (`procesos/sincronizar.py:189-215`).
-- L11-3, L11-4: distinguir "XML corrupto" de "XML ausente", y alinear el aviso
+- L11-3, L11-4 `[RESUELTO]`: distinguir "XML corrupto" de "XML ausente", y alinear el aviso
   del FB con el resumen (`diferencias.py:83-92`, `:117-121`).
-- L3-2: exponer `POST /api/trabajos/<job_id>/cancelar`, o documentar que la
+- L3-2 `[RESUELTO]`: exponer `POST /api/trabajos/<job_id>/cancelar`, o documentar que la
   cancelacion queda pendiente (`servicio.py:383-403`).
+
+Los 8 puntos del bloque P2 estan resueltos (rama `feature/ui-shadcn-puro`). Cada
+correccion lleva su test. Tres ajustes de alcance que se hicieron con el cambio:
+
+- **L15-1**: la entrada al contexto y el cuerpo van por separado con
+  `contextlib.ExitStack` (no con `transaccion(...).__enter__()` a pelo: el
+  `@contextmanager` devuelve un manager que hay que entrar una sola vez).
+- **L11-3**: `DiffNMax` lleva un campo propio `xml_corrupto` (XOR con
+  `xml_ausente`). Como `proc_calcular_diff_n_max` y `ent_calcular_diff_n_max`
+  reutilizan `disp_calcular_diff_n_max`, la rama corrupto se anadio tambien en
+  los consumidores de procesos y entidades (sync y prevision), si no el cambio
+  los dejaba en silencio ante un XML truncado. `nmax_error` (el campo que ve la
+  SPA) tambien cubre el caso corrupto.
+- **L3-2**: la ruta nueva es `nucleo/web/rutas/trabajos.py`
+  (`POST /api/v1/trabajos/<job_id>/cancelar`, 200/404) y se registra en `main`.
+  La SPA puede enlazarse a ella en un bloque futuro; el servicio ya tenia
+  `cancelar(job_id)` cubierto por tests.
+
+Decisiones documentadas (no son bugs, son decisiones de contrato):
+
+- **L11-2** (compilacion post-commit con `{"ok": False}`): se **mantiene** la
+  desviacion a proposito. La compilacion va despues de la transaccion ya
+  confirmada: lanzar excepcion perderia el sync ya aplicado. El `{"ok": False}`
+  no es control de flujo, es la forma observable del resultado, y se registra
+  en el log. La norma 4 de `.operator-shared/operator.md` deberia exceptuar
+  explicitamente la compilacion post-commit cuando se toque el doc.
+- **L7-1** (`tia_ops` importa `nucleo`): deja el hueco **preparado para P4**.
+  La correccion es mekanica (mover `proyecto_activo`, ~15 lineas, a
+  `tia_ops/_resolver.py` e invertir la importacion; no hay ciclo porque el
+  nucleo ya puede importar `tia_ops`) y toca el contrato del nucleo: se hace
+  con su propia entrega, anadiendo entonces la comprobacion `tia_ops ->
+  nucleo` a `tests/test_fronteras.py`.
 
 #### P3 - Correccion de validacion (entradas que llegan sin filtrar)
 
@@ -430,7 +462,7 @@ ocupado.
 (mover la logica de recuperacion de `_asegurar_hilo` dentro de la seccion
 bloqueada).
 
-### L3-2 `servicio.py:383-403` — la cancelacion no tiene via de acceso desde la SPA
+### L3-2 `[RESUELTO]` `servicio.py:383-403` — la cancelacion no tiene via de acceso desde la SPA
 **Severidad: Media** — regla: "La cancelacion es cooperativa: `tia.cancelar(job_id)`
 y el siguiente `job.paso()` aborta con `CanceladoError`".
 
@@ -597,7 +629,7 @@ equivalente para `Name`.
 **Correccion:** en `_validar`, rechazar un `Name` que no sea `str` no vacia, y
 repetir la regla en la ruta como se hace con `Number`.
 
-### L5-2 `aplicar.py:128-132` con `aplicar.py:314-317` — el mensaje de fallo de la verificacion miente
+### L5-2 `[RESUELTO]` `aplicar.py:128-132` con `aplicar.py:314-317` — el mensaje de fallo de la verificacion miente
 **Severidad: Media** — regla: el resultado debe decir que transacciones se
 confirmaron.
 
@@ -637,7 +669,7 @@ ultima_edicion` solo cubre el camino en que el `rmtree` tiene exito.
 **Correccion:** propagar el fallo del `rmtree` (o comprobar que la carpeta quedo
 vacia) y lanzar `OperacionError` si no. Es la misma correccion que L4-1.
 
-### L5-4 `aplicar.py:222-225` — el fallo del import no lleva el contexto de lo ya confirmado
+### L5-4 `[RESUELTO]` `aplicar.py:222-225` — el fallo del import no lleva el contexto de lo ya confirmado
 **Severidad: Baja** — regla: el resultado debe decir que transacciones se
 confirmaron.
 
@@ -846,6 +878,10 @@ del nucleo para probar `tia_ops`.
 **Correccion:** mover `proyecto_activo` (15 lineas, solo usa `portal`) a
 `tia_ops/_resolver.py` y que `nucleo/tia/transaccion.py` lo importe de ahi
 (direccion declarada). No hay ciclo: el nucleo ya puede importar `tia_ops`.
+
+**Estado (bloque P2): preparado para P4.** La correccion es mekanica pero toca
+el contrato del nucleo; se hace con su propia entrega y anadiendo entonces la
+comprobacion `tia_ops -> nucleo` a `tests/test_fronteras.py`.
 
 ### L7-2 `bloques.py:218-219` — `validar_numero` acepta enteros negativos
 **Severidad: Baja** — regla: validacion de entrada.
@@ -1490,7 +1526,13 @@ a nivel error con `detalle`).
 compilacion post-commit, o elevarlo a `oracle`. No cambiar el codigo sin
 decision.
 
-### L11-3 `diferencias.py:83-92` con `diferencias.py:110-123` — "XML ausente" y "XML corrupto" se confunden
+**Decision (bloque P2): se mantiene la desviacion.** La compilacion va despues
+de la transaccion ya confirmada; lanzar excepcion perderia el sync ya aplicado.
+El `{"ok": False}` es la forma observable del resultado (no control de flujo) y
+no es silencioso: se registra en el log con `detalle`. El codigo no cambia; la
+norma 4 debe exceptuar la compilacion post-commit cuando se toque el doc.
+
+### L11-3 `[RESUELTO]` `diferencias.py:83-92` con `diferencias.py:110-123` — "XML ausente" y "XML corrupto" se confunden
 **Severidad: Baja** — regla: el operario tiene que saber la causa real.
 
 `_leer_n_max_del_xml` convierte cualquier fallo en `xml_ausente=True`; el
@@ -1506,7 +1548,7 @@ operacion).
 **Correccion:** propagar el error de parseo (excepcion tipada o campo propio)
 para que el FB distinga "corrupto" de "no existe".
 
-### L11-4 `diferencias.py:117-121` con `generar_prevision.py:170-173` — dos afirmaciones contradictorias al operario
+### L11-4 `[RESUELTO]` `diferencias.py:117-121` con `generar_prevision.py:170-173` — dos afirmaciones contradictorias al operario
 **Severidad: Baja** — regla: coherencia de los mensajes.
 
 Con XML ausente, el resumen dice `actualizar=0, sin_cambios=total` (fijado por
@@ -2058,7 +2100,7 @@ Ficheros: `areas/alimentacion/procesos/plantillas.py`,
 `procesos/sincronizacion.py`, `areas/alimentacion/funciones/_transaccion.py`,
 `areas/alimentacion/funciones/excel/cargar.py`.
 
-### L15-1 `_transaccion.py:47-59` — un fallo al arrancar la transaccion se etiqueta "revertida"
+### L15-1 `[RESUELTO]` `_transaccion.py:47-59` — un fallo al arrancar la transaccion se etiqueta "revertida"
 **Severidad: Media** — regla: el resultado debe decir con claridad que
 transacciones se confirmaron.
 
@@ -2178,7 +2220,7 @@ Ficheros: `funciones/dispositivos/generar_prevision.py`,
 `funciones/dispositivos/sincronizar.py`,
 `funciones/entidades/generar_prevision.py`, `funciones/entidades/sincronizar.py`.
 
-### L16-1 `dispositivos/sincronizar.py:507-519` — la tabla de N_MAX ausente se reporta como "no habia nada que aplicar"
+### L16-1 `[RESUELTO]` `dispositivos/sincronizar.py:507-519` — la tabla de N_MAX ausente se reporta como "no habia nada que aplicar"
 **Severidad: Media** — regla: el operario no puede recibir una senal
 enganosa.
 
@@ -2203,7 +2245,7 @@ sync.
 nivel="warning")` con el mismo texto que la prevision (hay que pasar `job` al
 helper).
 
-### L16-2 `entidades/sincronizar.py:282-286` — mismo patron en entidades, sin ninguna cobertura
+### L16-2 `[RESUELTO]` `entidades/sincronizar.py:282-286` — mismo patron en entidades, sin ninguna cobertura
 **Severidad: Media** — regla: el operario no puede recibir una senal
 enganosa.
 
@@ -2338,7 +2380,7 @@ V21).
 export original (siguen en disco en `bloques_export`) via `leer_par_sd`, no la
 tupla vacia.
 
-### L17-2 `procesos/crear.py:511-516` — "revertida" tambien cuando el rollback fallo
+### L17-2 `[RESUELTO]` `procesos/crear.py:511-516` — "revertida" tambien cuando el rollback fallo
 **Severidad: Baja** — regla: el mensaje no puede contradecir el estado real.
 
 El `except Exception` de `_importar` antepone "Importar proceso: revertida" y
@@ -2392,7 +2434,7 @@ El cuerpo (557-564) usa `operacion["tabla"]`; el parametro `tabla` (que
 
 **Correccion:** borrar el parametro y su paso en la llamada.
 
-### L17-6 `procesos/sincronizar.py:189-215` — un fallo tras la transaccion confirmada pierde el "que se confirmo"
+### L17-6 `[RESUELTO]` `procesos/sincronizar.py:189-215` — un fallo tras la transaccion confirmada pierde el "que se confirmo"
 **Severidad: Baja** — regla: el resultado debe decir que transacciones se
 confirmaron.
 
