@@ -10,7 +10,6 @@ import logging
 import pytest
 
 from zc_suite.areas.alimentacion.procesos.mapa import (
-    COMENTARIO_SLOT_CERO,
     COMENTARIO_VACIO,
     MapaProceso,
     _nmax_de,
@@ -20,6 +19,7 @@ from zc_suite.areas.alimentacion.procesos.mapa import (
     proc_mapa_de_slots,
     proc_precondiciones_ok,
 )
+from zc_suite.areas.alimentacion.sincronizacion_comun import COMENTARIO_SLOT_CERO
 
 #: Los sufijos de N_MAX del config.
 SUFIJOS = {"preal": "PREAL", "pint": "PINT", "alm": "ALM", "alm_hmi": "ALM_HMI"}

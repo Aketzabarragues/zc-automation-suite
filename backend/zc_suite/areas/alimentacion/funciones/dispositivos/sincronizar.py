@@ -51,7 +51,6 @@ from zc_suite.areas.alimentacion.dispositivos.sincronizacion import (
     disp_calcular_cambios_dispositivos,
     disp_calcular_renombres,
     disp_copiar_y_editar,
-    disp_localizar_xml,
     disp_mapa_comentarios,
 )
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
@@ -65,6 +64,7 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
     compilar_con_aviso,
     estado_no_ejecutada,
     estados_iniciales,
+    localizar_xml,
     resumen_transacciones,
 )
 from zc_suite.errores import OperacionError
@@ -468,7 +468,7 @@ def _calcular_diffs(
     diffs: dict[str, DiffTabla] = {}
     for tipo, dispositivo in config.dispositivos.items():
         tabla = dispositivo.tabla_tags
-        xml = disp_localizar_xml(export, tabla)
+        xml = localizar_xml(export, tabla)
         if xml is None:
             aviso = (
                 f"La tabla '{tabla}' no esta en la exportacion de TIA: "
@@ -497,7 +497,7 @@ def _calcular_diff_n_max(
     trabajo no puede comparar nada, y sin aviso diria "no habia nada que
     aplicar" cuando en realidad no se pudo comprobar.
     """
-    xml = disp_localizar_xml(export, config.tabla_nmax)
+    xml = localizar_xml(export, config.tabla_nmax)
     diff = disp_calcular_diff_n_max(
         config.tabla_nmax,
         almacen.valores_n_max_de(plc),

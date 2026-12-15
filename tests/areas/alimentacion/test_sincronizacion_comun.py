@@ -475,10 +475,27 @@ def test_localizar_xml_con_la_jerarquia_del_plc(tmp_path: Path) -> None:
     assert localizar_xml(tmp_path, "6_Entidades") == jerarquia / "6_Entidades.xml"
 
 
-def test_localizar_xml_sin_la_tabla_da_el_ruta_plana(tmp_path: Path) -> None:
-    """Sin la tabla, la ruta plana del export (que no existe)."""
+def test_localizar_xml_sin_la_tabla_da_none(tmp_path: Path) -> None:
+    """Sin la tabla en el export no hay ruta: ``None``."""
 
-    assert localizar_xml(tmp_path, "NoExiste") == tmp_path / "NoExiste.xml"
+    assert localizar_xml(tmp_path, "NoExiste") is None
+
+
+def test_localizar_xml_con_la_carpeta_de_tia(tmp_path: Path) -> None:
+    """Con ``carpeta_tia`` se busca ahi primero; si no trae la tabla, se
+    prueba el plano y la jerarquia del PLC."""
+    carpeta = tmp_path / "CarpetaTIA"
+    carpeta.mkdir()
+    (carpeta / "6_Entidades.xml").write_text("<xml/>", encoding="utf-8")
+
+    assert (
+        localizar_xml(tmp_path, "6_Entidades", "CarpetaTIA")
+        == carpeta / "6_Entidades.xml"
+    )
+    assert (
+        localizar_xml(tmp_path, "6_Entidades", "OtraCarpeta")
+        == carpeta / "6_Entidades.xml"
+    )
 
 
 def test_el_mensaje_corto_y_localizar_xml_no_dependen_de_tia() -> None:

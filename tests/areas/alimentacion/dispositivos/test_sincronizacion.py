@@ -11,15 +11,15 @@ from typing import Any
 
 from zc_suite.areas.alimentacion.diferencias import DiffNMax, DiffTabla
 from zc_suite.areas.alimentacion.dispositivos.sincronizacion import (
-    COMENTARIO_SLOT_CERO,
     disp_calcular_cambios_dispositivos,
     disp_calcular_renombres,
     disp_copiar_y_editar,
-    disp_localizar_xml,
     disp_mapa_comentarios,
 )
 from zc_suite.areas.alimentacion.sincronizacion_comun import (
+    COMENTARIO_SLOT_CERO,
     calcular_operaciones_n_max,
+    localizar_xml,
 )
 
 #: El XML de una tabla de tags, tal y como lo exporta TIA en plano.
@@ -91,18 +91,18 @@ def _diff_n_max() -> DiffNMax:
 
 
 def test_localiza_el_xml_plano_y_el_de_jerarquia(tmp_path: Path) -> None:
-    """El XML se encuentra plano o dentro de la carpeta de TIA."""
+    """El XML se encuentra plano o dentro de la jerarquia del PLC."""
     plano = tmp_path / "plano"
     plano.mkdir()
     (plano / "2000_Disp_ED.xml").write_text(XML_TABLA, encoding="utf-8")
-    assert disp_localizar_xml(plano, "2000_Disp_ED") == plano / "2000_Disp_ED.xml"
+    assert localizar_xml(plano, "2000_Disp_ED") == plano / "2000_Disp_ED.xml"
 
     jerarquia = tmp_path / "2000_Dispositivos"
     jerarquia.mkdir()
     (jerarquia / "2000_Disp_ED.xml").write_text(XML_TABLA, encoding="utf-8")
-    assert disp_localizar_xml(tmp_path, "2000_Disp_ED") == jerarquia / "2000_Disp_ED.xml"
+    assert localizar_xml(tmp_path, "2000_Disp_ED") == jerarquia / "2000_Disp_ED.xml"
 
-    assert disp_localizar_xml(tmp_path, "2000_Disp_EA") is None
+    assert localizar_xml(tmp_path, "2000_Disp_EA") is None
 
 
 def test_las_operaciones_de_n_max_solo_son_las_que_cambian() -> None:

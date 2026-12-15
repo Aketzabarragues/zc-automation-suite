@@ -58,6 +58,7 @@ from zc_suite.areas.alimentacion.funciones.entidades.generar_prevision import (
     generar_prevision,
 )
 from zc_suite.areas.alimentacion.sincronizacion_comun import (
+    EXTENSION_XML,
     calcular_operaciones_n_max,
     compilar_con_aviso,
     estado_no_ejecutada,
@@ -335,15 +336,23 @@ def _calcular_diferencias(
 ) -> tuple[Any, Any, Any]:
     """Los diffs de constantes, N_MAX y comentarios, contra el export."""
     entidades = config.entidades
+    variables = carpeta.variables_export
+    # El diff necesita una ruta aunque falte el XML: sin XML reporta
+    # ``xml_ausente`` y el FB lo avisa. Si la tabla no esta en el export,
+    # la ruta plana del export (que no existe).
+    tabla_tags = entidades.tabla_tags
+    tabla_config = entidades.tabla_config
+    xml_tags = localizar_xml(variables, tabla_tags)
+    xml_n_max = localizar_xml(variables, tabla_config)
     diff_constantes = ent_calcular_diff_constantes(
-        entidades.tabla_tags,
+        tabla_tags,
         filas,
-        localizar_xml(carpeta.variables_export, entidades.tabla_tags),
+        xml_tags if xml_tags is not None else variables / f"{tabla_tags}{EXTENSION_XML}",
     )
     diff_n_max = ent_calcular_diff_n_max(
-        entidades.tabla_config,
+        tabla_config,
         almacen.n_max_de_entidades(plc),
-        localizar_xml(carpeta.variables_export, entidades.tabla_config),
+        xml_n_max if xml_n_max is not None else variables / f"{tabla_config}{EXTENSION_XML}",
     )
     diff_comentarios = ent_calcular_diff_comentarios(
         entidades.db,

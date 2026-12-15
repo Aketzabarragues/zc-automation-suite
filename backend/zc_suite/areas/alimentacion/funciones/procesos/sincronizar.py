@@ -82,6 +82,7 @@ from zc_suite.areas.alimentacion.procesos.sincronizacion import (
     proc_tipo_array,
 )
 from zc_suite.areas.alimentacion.sincronizacion_comun import (
+    EXTENSION_XML,
     calcular_operaciones_n_max,
     compilar_con_aviso,
     estado_no_ejecutada,
@@ -499,11 +500,15 @@ def _preparar_operaciones(
         Los N_MAX a cambiar, los arrays del proceso (para el resumen de
         comentarios) y los arrays por DB (para la edicion offline).
     """
+    # El diff necesita una ruta aunque falte el XML: sin XML reporta
+    # ``xml_ausente`` y se aborta. Si la tabla no esta en el export, la
+    # ruta plana del export (que no existe).
+    xml = localizar_xml(carpeta.variables_export, mapa.table_name)
     diff_n_max = proc_calcular_diff_n_max(
         mapa.table_name,
         mapa.nmax_names,
         mapa.nmax,
-        localizar_xml(carpeta.variables_export, mapa.table_name),
+        xml if xml is not None else carpeta.variables_export / f"{mapa.table_name}{EXTENSION_XML}",
     )
     if diff_n_max.xml_ausente:
         # Como main: sin el XML de la tabla no se puede comparar el
