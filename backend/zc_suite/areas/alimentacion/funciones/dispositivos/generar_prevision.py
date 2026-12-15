@@ -169,7 +169,15 @@ def generar_prevision(
         if diff_n_max.xml_ausente:
             aviso = (
                 f"La tabla de N_MAX '{tabla_n_max}' no existe en TIA (o no se pudo "
-                "exportar): todos los N_MAX salen como actualizar."
+                "exportar): no se puede comparar, no se propone ningun cambio "
+                "de N_MAX."
+            )
+            logger.warning(aviso)
+            job.log(aviso, nivel="warning")
+        elif diff_n_max.xml_corrupto:
+            aviso = (
+                f"La tabla de N_MAX '{tabla_n_max}' no se pudo leer (XML corrupto): "
+                "no se puede comparar, no se propone ningun cambio de N_MAX."
             )
             logger.warning(aviso)
             job.log(aviso, nivel="warning")
@@ -298,11 +306,18 @@ def _shape_de_n_max(
             "summary": {"actualizar": 0, "sin_cambios": 0, "total": 0},
             "nmax_error": None,
         }
-    error = (
-        f"XML de N_MAX no encontrado en TIA export: {destino_config / f'{tabla_n_max}.xml'}"
-        if diff_n_max.xml_ausente
-        else None
-    )
+    if diff_n_max.xml_ausente:
+        error = (
+            f"XML de N_MAX no encontrado en TIA export: "
+            f"{destino_config / f'{tabla_n_max}.xml'}"
+        )
+    elif diff_n_max.xml_corrupto:
+        error = (
+            f"XML de N_MAX corrupto en TIA export: "
+            f"{destino_config / f'{tabla_n_max}.xml'}"
+        )
+    else:
+        error = None
     return {
         "current": diff_n_max.actual,
         "desired": diff_n_max.deseado,
