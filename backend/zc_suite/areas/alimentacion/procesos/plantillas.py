@@ -89,8 +89,9 @@ def proc_leer_manifest(dir_plantilla: Path) -> dict[str, Any]:
         El dict del manifest.
 
     Raises:
-        ManifestInvalidoError: si el fichero no existe, no es JSON valido o
-            le falta alguno de los campos obligatorios.
+        ManifestInvalidoError: si el fichero no existe, no es JSON valido,
+            le falta alguno de los campos obligatorios o ``minimos`` (si
+            esta) no es un objeto con valores enteros.
     """
     manifest_path = dir_plantilla / "manifest.json"
     if not manifest_path.exists():
@@ -119,6 +120,17 @@ def proc_leer_manifest(dir_plantilla: Path) -> dict[str, Any]:
     if not all(isinstance(d, str) and d.strip() for d in manifest["dependencias"]):
         raise ManifestInvalidoError(
             "manifest.json 'dependencias' debe ser una lista de strings no vacios."
+        )
+    # 'minimos' es opcional, pero el manifest lo edita el operario: con forma
+    # mala (no dict, o valores que no son enteros) proc_validar_minimos
+    # lanzaba ValueError/AttributeError/TypeError sin tipar.
+    minimos = manifest.get("minimos")
+    if minimos is not None and (
+        not isinstance(minimos, dict)
+        or not all(isinstance(valor, int) for valor in minimos.values())
+    ):
+        raise ManifestInvalidoError(
+            "manifest.json 'minimos' debe ser un objeto con valores enteros."
         )
 
     return manifest

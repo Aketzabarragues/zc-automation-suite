@@ -122,6 +122,31 @@ def test_leer_manifest_dependencias_elemento_vacio(tmp_path: Path) -> None:
         proc_leer_manifest(dir_plantilla)
 
 
+@pytest.mark.parametrize(
+    "minimos",
+    [
+        5,
+        "diez",
+        ["N_MAX_PREAL"],
+        {"N_MAX_PREAL": "abc"},
+        {"N_MAX_PREAL": None},
+        {"N_MAX_PREAL": 1.5},
+    ],
+)
+def test_leer_manifest_minimos_con_forma_mala(tmp_path: Path, minimos: object) -> None:
+    """'minimos' debe ser un objeto con valores enteros.
+
+    El manifest lo edita el operario (frontera de confianza): con forma
+    mala, ``proc_validar_minimos`` lanzaba ValueError, AttributeError o
+    TypeError sin tipar y el trabajo lo clasificaba como inesperado
+    (traceback + ERROR), cuando es un fallo esperado.
+    """
+    manifest = dict(MANIFEST_VALIDO, minimos=minimos)
+    dir_plantilla = _escribir_manifest(tmp_path, manifest)
+    with pytest.raises(ManifestInvalidoError, match="'minimos'"):
+        proc_leer_manifest(dir_plantilla)
+
+
 # ── proc_validar_minimos ────────────────────────────────────────────────────
 
 
