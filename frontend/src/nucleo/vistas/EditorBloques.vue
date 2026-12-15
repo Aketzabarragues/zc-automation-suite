@@ -228,12 +228,6 @@ const rutasCarpetas = computed(() => {
 /** El numero total de bloques del PLC. */
 const totalBloques = computed(() => plc.bloques.length);
 
-/** Los tipos de bloque presentes en el escaneo, para la tarjeta de contexto. */
-const tiposEscaneo = computed(() => {
-  const vistos = new Set(plc.bloques.map(claveTipo));
-  return [...vistos].sort((a, b) => TIPOS.indexOf(a) - TIPOS.indexOf(b)).join(", ");
-});
-
 /** Cuantos bloques hay marcados. */
 const totalSeleccionados = computed(() => seleccionados.value.size);
 
@@ -674,68 +668,6 @@ function etiquetaTipo(tipo) {
       <p v-if="error" class="text-xs text-destructive" data-testid="editor-error">
         ✗ {{ error }}
       </p>
-
-      <!-- Tarjeta de contexto: que PLC se esta editando y en que estado
-            esta la operacion, al estilo de la tarjeta de estado de Plc.vue. -->
-      <Card>
-        <CardHeader>
-          <CardTitle>Estado de la edición</CardTitle>
-          <CardDescription>
-            PLC seleccionado, bloques escaneados y selección actual.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <dl class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div class="lg:col-span-1">
-              <dt
-                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                PLC
-              </dt>
-              <dd class="mt-1 truncate font-mono text-sm">
-                {{ plc.seleccionado || "—" }}
-              </dd>
-            </div>
-            <div class="lg:col-span-1">
-              <dt
-                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                Tipo de bloque
-              </dt>
-              <dd class="mt-1 truncate text-sm">
-                {{ tiposEscaneo || "—" }}
-              </dd>
-            </div>
-            <div class="lg:col-span-1">
-              <dt
-                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                Bloques
-              </dt>
-              <dd class="mt-1 text-sm">{{ totalBloques }}</dd>
-            </div>
-            <div class="lg:col-span-1">
-              <dt
-                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                Seleccionados
-              </dt>
-              <dd class="mt-1 text-sm">{{ totalSeleccionados }}</dd>
-            </div>
-            <div class="sm:col-span-2 lg:col-span-1">
-              <dt
-                class="text-xs font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                Proyecto
-              </dt>
-              <dd class="mt-1 truncate font-mono text-xs">
-                {{ plc.proyecto?.ruta || "—" }}
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
 
       <!-- Vista 1: el arbol del proyecto (modo idle). La edicion solo se
            entra desde aqui: el boton Editar prepara los bloques contra TIA. -->
