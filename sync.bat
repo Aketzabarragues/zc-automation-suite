@@ -35,6 +35,7 @@ echo.
 set "CHOICE="
 set /p CHOICE="Elige numero (1-%COUNT%) o pulsa ENTER para [%CURRENT_BRANCH%]: "
 
+set "TARGET=%CURRENT_BRANCH%"
 if not "%CHOICE%"=="" (
     call set "SELECTED=%%BRANCH_%CHOICE%%%"
     if "!SELECTED!"=="" (
@@ -44,29 +45,40 @@ if not "%CHOICE%"=="" (
         pause
         exit /b 1
     )
-    if not "!SELECTED!"=="%CURRENT_BRANCH%" (
-        git checkout "!SELECTED!" 2>nul || git checkout -b "!SELECTED!" "origin/!SELECTED!"
-        if %ERRORLEVEL% NEQ 0 (
-            echo =========================================
-            echo       ERROR AL CAMBIAR A !SELECTED!
-            echo =========================================
-            pause
-            exit /b 1
-        )
-        set "CURRENT_BRANCH=!SELECTED!"
-    )
+    set "TARGET=!SELECTED!"
 )
 
 echo.
-echo [2/4] Bajando ultimos commits de [%CURRENT_BRANCH%]...
-git pull --ff-only origin "%CURRENT_BRANCH%"
-if %ERRORLEVEL% NEQ 0 (
+echo [2/4] Alineando con origin (equipo espejo: se descarta lo local)...
+git reset --hard >nul
+git clean -fd
+if not "%TARGET%"=="%CURRENT_BRANCH%" (
+    git checkout "!TARGET!" 2>nul || git checkout -b "!TARGET!" "origin/!TARGET!"
+    if !ERRORLEVEL! NEQ 0 (
+        echo =========================================
+        echo       ERROR AL CAMBIAR A !TARGET!
+        echo =========================================
+        pause
+        exit /b 1
+    )
+)
+echo   !TARGET! -^> origin/!TARGET!
+git reset --hard "origin/!TARGET!"
+if !ERRORLEVEL! NEQ 0 (
     echo =========================================
-    echo       ERROR EN GIT PULL
+    echo       ERROR AL ALINEAR CON origin/!TARGET!
     echo =========================================
-    echo  Revisa si hay cambios locales sin guardar en Windows.
     pause
     exit /b 1
+)
+for /f "tokens=*" %%b in ('git for-each-ref --format="%%(refname:short)" refs/heads') do (
+    if not "%%b"=="!TARGET!" (
+        git rev-parse --verify --quiet "refs/remotes/origin/%%b" >nul 2>&1
+        if not errorlevel 1 (
+            echo   %%b -^> origin/%%b
+            git branch -f "%%b" "origin/%%b"
+        )
+    )
 )
 
 echo.
