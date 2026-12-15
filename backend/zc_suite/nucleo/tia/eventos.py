@@ -27,7 +27,6 @@ import logging
 import threading
 import traceback
 from collections import deque
-from collections.abc import Iterator
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -389,21 +388,3 @@ def conectar_logging(bus: BusEventos, logger_objetivo: logging.Logger) -> Handle
 def desconectar_logging(logger_objetivo: logging.Logger, handler: logging.Handler) -> None:
     """Desenchufa un handler de logging del bus."""
     logger_objetivo.removeHandler(handler)
-
-
-def eventos_de(bus: BusEventos) -> Iterator[dict[str, Any]]:
-    """Itera los eventos de una suscripcion, terminada por el cierre del bus.
-
-    Pensado para tests y para depurar: el stream SSE real vive en
-    ``zc_suite.nucleo.web.app``.
-    """
-    suscriptor = bus.suscribir()
-    try:
-        while True:
-            evento = suscriptor.siguiente(timeout=5.0)
-            if evento is not None:
-                yield evento
-    except BusCerradoError:
-        return
-    finally:
-        suscriptor.cerrar()

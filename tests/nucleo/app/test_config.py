@@ -211,7 +211,6 @@ def test_una_config_vacia_usa_los_valores_por_defecto(tmp_path: Path) -> None:
     config = cargar_config(ruta)
 
     assert config.areas == {}
-    assert config.paths.model_dump() == {}
 
 
 def test_un_config_con_bom_no_tumba_la_app(tmp_path: Path) -> None:

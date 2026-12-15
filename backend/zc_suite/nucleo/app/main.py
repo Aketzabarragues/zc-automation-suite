@@ -56,6 +56,7 @@ from zc_suite.nucleo.web.rutas import config as rutas_config
 from zc_suite.nucleo.web.rutas import plc as rutas_plc
 from zc_suite.nucleo.web.rutas import sesion as rutas_sesion
 from zc_suite.nucleo.web.rutas import trabajos as rutas_trabajos
+from zc_suite.nucleo.web.rutas.catalogo import CLAVE_CATALOGO
 from zc_suite.nucleo.web.rutas.config import CLAVE_ESTADO_CONFIG
 
 logger = logging.getLogger(__name__)
@@ -208,7 +209,7 @@ def _montar_areas(
         session_areas[area.ID] = area.estado_sesion
         app.register_blueprint(area.rutas)
         logger.info("Area registrada: %s", area.ID)
-    app.config["ZC_CATALOGO"] = catalogos
+    app.config[CLAVE_CATALOGO] = catalogos
     app.config[CLAVE_SESION_AREAS] = session_areas
 
 
@@ -290,7 +291,7 @@ def recargar_config_app(
         app.config[CLAVE_CONFIG] = config_recargado
         _refrescar_areas(
             secciones,
-            app.config["ZC_CATALOGO"],
+            app.config[CLAVE_CATALOGO],
             app.config[CLAVE_SESION_AREAS],
             config_en_uso,
         )
@@ -310,7 +311,7 @@ def recargar_config_app(
         app.config[CLAVE_ESTADO_CONFIG] = anterior[1]
         _refrescar_areas(
             _secciones_de(config_anterior),
-            app.config["ZC_CATALOGO"],
+            app.config[CLAVE_CATALOGO],
             app.config[CLAVE_SESION_AREAS],
             config_en_uso,
         )

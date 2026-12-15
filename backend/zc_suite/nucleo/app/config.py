@@ -62,16 +62,6 @@ class ConfigError(ZCError):
     """El ``config.json`` no se puede leer o no es valido."""
 
 
-class ConfigRutas(BaseModel):
-    """Rutas del equipo del operario.
-
-    Solo lo que es de toda la app. Cada area tiene las suyas en su
-    seccion de ``areas``.
-    """
-
-    model_config = ConfigDict(extra="allow")
-
-
 class Config(BaseModel):
     """Configuracion completa de la app.
 
@@ -80,7 +70,6 @@ class Config(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    paths: ConfigRutas = Field(default_factory=ConfigRutas)
     areas: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
     def seccion_area(self, id_area: str, defaults: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -111,11 +100,6 @@ def ruta_plantilla() -> Path:
         if meipass:
             return Path(meipass) / SUBCARPETA_CONFIG / NOMBRE_CONFIG
     return RAIZ / SUBCARPETA_CONFIG / NOMBRE_CONFIG
-
-
-def ruta_config_usuario() -> Path:
-    """Ruta donde vive el ``config.json`` del usuario."""
-    return Path(sys.executable).resolve().parent / SUBCARPETA_CONFIG / NOMBRE_CONFIG
 
 
 def _asegurar(destino: Path, plantilla: Path) -> bool:
