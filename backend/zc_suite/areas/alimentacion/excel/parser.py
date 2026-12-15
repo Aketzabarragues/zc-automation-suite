@@ -19,12 +19,14 @@ Este modulo es **offline**: no habla con el portal ni importa
 from __future__ import annotations
 
 import logging
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
+from openpyxl.utils.exceptions import InvalidFileException
 
 from zc_suite.areas.alimentacion.config import ConfigArea, n_max_de
 from zc_suite.areas.alimentacion.excel import columnas as modulo_columnas
@@ -56,13 +58,19 @@ def leer_excel(ruta: str | Path, config: ConfigArea) -> dict[str, Any]:
         las decide el ``config.json`` del area.
 
     Raises:
-        OperacionError: si el fichero no existe.
+        OperacionError: si el fichero no existe o no se puede abrir (no es
+            un xlsx/xlsm valido: un CSV renombrado, un zip sin workbook...).
     """
     path = Path(ruta)
     if not path.is_file():
         raise OperacionError(f"No se encontro el Excel: '{path}'.")
 
-    libro = load_workbook(filename=str(path), read_only=False, data_only=True)
+    try:
+        libro = load_workbook(filename=str(path), read_only=False, data_only=True)
+    except (zipfile.BadZipFile, KeyError, InvalidFileException) as exc:
+        raise OperacionError(
+            f"No se pudo abrir el Excel: '{path.name}': {exc}"
+        ) from exc
     try:
         dispositivos, avisos = _leer_dispositivos(libro, config)
         procesos, avisos_software = _leer_software(libro, config)
@@ -371,22 +379,39 @@ def _valor(crudo: Any, campo: Campo) -> Any:
     return _texto(crudo)
 
 
+#: Los valores de error que openpyxl devuelve como cadena con
+#: ``data_only=True``: una formula en error llega como ``"#N/A"``,
+#: ``"#REF!"``... Si no se tratan como vacio, el texto literal se
+#: sincroniza en TIA (un tag llamado ``"#N/A"`` pasa ``exigir_no_vacias``).
+_ERRORES_EXCEL = frozenset(
+    ("#div/0!", "#n/a", "#name?", "#null!", "#num!", "#ref!", "#value!")
+)
+
+
 def _texto(bruto: Any) -> str:
-    """El texto de una celda. Los vacios se normalizan a ``""``."""
+    """El texto de una celda. Los vacios se normalizan a ``""``.
+
+    Una formula en error (``"#N/A"``, ``"#REF!"``...) tambien vale vacio:
+    no es texto real del operario.
+    """
     if bruto is None:
         return ""
     texto = str(bruto).strip()
-    if texto.lower() in ("nan", "none", "null"):
+    if texto.lower() in ("nan", "none", "null") or texto.lower() in _ERRORES_EXCEL:
         return ""
     return texto
 
 
 def _vacio(bruto: Any) -> bool:
-    """Si un valor bruto esta vacio."""
+    """Si un valor bruto esta vacio, o es una formula en error."""
     if bruto is None:
         return True
     texto = str(bruto).strip()
-    return texto == "" or texto.lower() in ("nan", "none", "null")
+    return (
+        texto == ""
+        or texto.lower() in ("nan", "none", "null")
+        or texto.lower() in _ERRORES_EXCEL
+    )
 
 
 def _entero(bruto: Any) -> int:
@@ -426,9 +451,14 @@ def _decimal(bruto: Any) -> float:
         return float(bruto)
     if isinstance(bruto, (int, float)):
         return float(bruto)
-    texto = str(bruto).strip().replace(",", ".")
+    texto = str(bruto).strip()
     if texto == "" or texto.lower() in ("nan", "none", "null"):
         return 0.0
+    # "1.234,56": con los dos simbolos el punto es de miles y la coma
+    # decimal. Sin coma no hay forma de saberlo ("1.234" puede ser 1234 o
+    # 1.234): se deja a float(), que lo lee como decimal.
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
     try:
         return float(texto)
     except ValueError:

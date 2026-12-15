@@ -10,14 +10,17 @@ Ningun test toca TIA: el Excel se construye aqui mismo.
 
 from __future__ import annotations
 
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import pytest
 from openpyxl import Workbook, load_workbook
 
 from zc_suite.areas.alimentacion.config import ConfigArea
 from zc_suite.areas.alimentacion.excel import parser
+from zc_suite.errores import OperacionError
 
 ESPERADO_DISPOSITIVOS: dict[str, list[dict[str, Any]]] = {
 
@@ -1050,3 +1053,73 @@ def test_las_columnas_no_cambian_con_el_formato_del_config(
         "columnas": datos["configuracion"]["columnas"],
         "etiquetas": datos["configuracion"]["etiquetas"],
     } == dorado["columnas"]["configuracion"]
+
+
+# ── las celdas que no son datos ─────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "error",
+    ["#N/A", "#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#NULL!", "#NUM!"],
+)
+def test_una_celda_con_formula_en_error_vale_vacia(error: str) -> None:
+    """Una formula en error no es texto real: vale vacia.
+
+    Con ``data_only=True`` openpyxl devuelve el error cacheado como cadena
+    (``"#N/A"``). Si no se trata como vacio, el literal se sincroniza en
+    TIA: un tag llamado ``"#N/A"`` pasa ``exigir_no_vacias``.
+    """
+    assert parser._texto(error) == ""
+    assert parser._vacio(error) is True
+
+
+def test_un_texto_que_parece_error_no_se_descarta() -> None:
+    """El filtro es la lista cerrada de errores, no cualquier ``#``."""
+    assert parser._texto("#RECETA") == "#RECETA"
+    assert parser._vacio("#RECETA") is False
+
+
+@pytest.mark.parametrize(
+    ("bruto", "esperado"),
+    [
+        ("1.234,56", 1234.56),
+        ("1.234.567,89", 1234567.89),
+        ("1234,56", 1234.56),
+        ("0,5", 0.5),
+        # Sin coma no hay forma de saberlo: se deja a float().
+        ("1.234", 1.234),
+        ("abc", 0.0),
+    ],
+)
+def test_un_decimal_con_separador_de_miles(bruto: str, esperado: float) -> None:
+    """``1.234,56`` es 1234.56, no 0.
+
+    Con los dos simbolos el punto es de miles y la coma decimal; antes se
+    cambiaba solo la coma y ``float("1.234.56")`` fallaba a 0.0: la
+    prevision o el sync escribian 0 en TIA.
+    """
+    assert parser._decimal(bruto) == pytest.approx(esperado)
+
+
+def test_un_excel_corrupto_falla_tipado(tmp_path: Path, modelo: ConfigArea) -> None:
+    """Un CSV renombrado a .xlsx no puede tumbar la carga con traceback.
+
+    La subida solo valida la extension: el fichero llega al parser y
+    ``load_workbook`` lanzaba ``BadZipFile`` crudo (nivel ERROR con
+    traceback), cuando es un fallo esperado del operario.
+    """
+    ruta = tmp_path / "maestro.xlsx"
+    ruta.write_text("PLC1,1\nPLC2,2\n", encoding="utf-8")
+
+    with pytest.raises(OperacionError, match="No se pudo abrir"):
+        parser.leer_excel(ruta, modelo)
+
+
+def test_un_zip_sin_workbook_falla_tipado(tmp_path: Path, modelo: ConfigArea) -> None:
+    """Un zip valido que no trae workbook tambien sale tipado."""
+    ruta = tmp_path / "maestro.xlsx"
+    with zipfile.ZipFile(ruta, "w") as libro:
+        libro.writestr("leaime.txt", "no es un workbook")
+
+    with pytest.raises(OperacionError, match="No se pudo abrir"):
+        parser.leer_excel(ruta, modelo)
