@@ -68,6 +68,28 @@ def test_escanear_responde_202_con_el_job_id(cliente: Any) -> None:
     assert respuesta.get_json()["job_id"]
 
 
+def test_escanear_plc_desconocido_responde_400_sin_encolar(
+    app: Flask,
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+) -> None:
+    """Un PLC que no esta en la lista de la sesion no se escanea.
+
+    Sin esta validacion el 202 encolaba un trabajo que fallaba despues por
+    el stream SSE, en vez de responder 400 inmediato.
+    """
+    _sesion_de(app).guardar_plcs([{"nombre": "ZC_PLC_A"}])
+
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/PLC-inventado/escanear",
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400
+    assert lanzador.trabajos == []
+
+
 # ── seleccionar ────────────────────────────────────────────────────────────
 
 
@@ -311,6 +333,67 @@ def test_preparar_sin_bloques_responde_400(cliente: Any) -> None:
     assert respuesta.status_code == 400
 
 
+@pytest.mark.parametrize("bloques", ["OB1_MAIN", {"OB1": True}, 123])
+def test_preparar_con_bloques_que_no_es_lista_responde_400(
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+    bloques: Any,
+) -> None:
+    """``bloques`` debe ser una lista de nombres.
+
+    Antes una cadena se iteraba caracter a caracter y un dict iteraba sus
+    claves: el trabajo se encolaba y terminaba OK con una lista inventada.
+    """
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/preparar",
+        json={"bloques": bloques},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400
+    assert lanzador.trabajos == []
+
+
+def test_preparar_con_nombres_que_no_son_cadenas_responde_400(
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+) -> None:
+    respuesta = cliente.post(
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/preparar",
+        json={"bloques": ["OB1_MAIN", 123]},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert respuesta.status_code == 400
+    assert lanzador.trabajos == []
+
+
+@pytest.mark.parametrize("cuerpo", [[1, 2, 3], "texto", 5])
+def test_cuerpo_que_no_es_objeto_responde_400(
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+    cuerpo: Any,
+) -> None:
+    """Un cuerpo JSON que no es objeto da 400, no 500.
+
+    Antes ``datos.get(...)`` lanzaba ``AttributeError`` sobre una lista y el
+    handler 500 respondia "Error interno." en las tres rutas del PLC.
+    """
+    rutas = [
+        "/api/v1/tia/plcs/seleccionar",
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/preparar",
+        "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
+    ]
+
+    for ruta in rutas:
+        respuesta = cliente.post(ruta, json=cuerpo, base_url=BASE, headers={"Origin": BASE})
+        assert respuesta.status_code == 400, ruta
+
+    assert lanzador.trabajos == []
+
+
 def test_editar_responde_202_con_el_job_id(cliente: Any) -> None:
     respuesta = cliente.post(
         "/api/v1/tia/plcs/ZC_PLC_STD/bloques/editar",
@@ -321,6 +404,36 @@ def test_editar_responde_202_con_el_job_id(cliente: Any) -> None:
 
     assert respuesta.status_code == 202
     assert respuesta.get_json()["job_id"]
+
+
+def test_preparar_y_editar_con_plc_desconocido_responden_400(
+    app: Flask,
+    cliente: Any,
+    lanzador: _LanzadorDoble,
+) -> None:
+    """El parametro de ruta ``<plc>`` se valida contra la lista de la sesion.
+
+    Sin esta validacion el nombre viaja crudo hasta TIA y el fallo llega
+    despues por el stream SSE, en vez de un 400 inmediato.
+    """
+    _sesion_de(app).guardar_plcs([{"nombre": "ZC_PLC_A"}])
+
+    preparar = cliente.post(
+        "/api/v1/tia/plcs/PLC-inventado/bloques/preparar",
+        json={"bloques": ["OB1_MAIN"]},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+    editar = cliente.post(
+        "/api/v1/tia/plcs/PLC-inventado/bloques/editar",
+        json={"cambios": {"OB1_MAIN": {"Name": "OB1_NUEVO"}}},
+        base_url=BASE,
+        headers={"Origin": BASE},
+    )
+
+    assert preparar.status_code == 400
+    assert editar.status_code == 400
+    assert lanzador.trabajos == []
 
 
 def test_editar_sin_cambios_responde_400(cliente: Any) -> None:

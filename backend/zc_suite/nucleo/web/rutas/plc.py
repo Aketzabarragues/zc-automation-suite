@@ -48,17 +48,15 @@ def seleccionar() -> tuple[Response, int]:
     el PLC por parametro, asi que encolarlo antes de seleccionar no hace que
     se escanee otro PLC.
     """
-    datos = request.get_json(silent=True) or {}
+    datos = _cuerpo()
     plc = str(datos.get("plc") or "").strip()
     if not plc:
         return jsonify({"error": "No se ha indicado el PLC."}), 400
 
     sesion = _sesion()
-    # Solo se valida contra la lista de PLCs cuando ya hay alguna: una
-    # sesion sin listar bloquearia la seleccion de un PLC valido.
-    nombres = {str(item.get("nombre") or "") for item in sesion.plcs}
-    if nombres and plc not in nombres:
-        return jsonify({"error": f"El PLC '{plc}' no esta en la lista de PLCs."}), 400
+    desconocido = _plc_desconocido(sesion, plc)
+    if desconocido is not None:
+        return desconocido
 
     escaneo = sesion.escaneo_fresco(plc)
     if escaneo is not None:
@@ -78,24 +76,38 @@ def escanear_plc(plc: str) -> tuple[Response, int]:
     Esto es el "Actualizar" de la vista: fuerza el escaneo, aunque el de la
     sesion siga en vigor.
     """
-    return lanzar(escanear, plc=plc, sesion=_sesion())
+    sesion = _sesion()
+    desconocido = _plc_desconocido(sesion, plc)
+    if desconocido is not None:
+        return desconocido
+    return lanzar(escanear, plc=plc, sesion=sesion)
 
 
 @rutas.post("/plcs/<plc>/bloques/preparar")
 def preparar_bloques(plc: str) -> tuple[Response, int]:
     """Encola la lectura de las propiedades de los bloques indicados."""
-    datos = request.get_json(silent=True) or {}
-    nombres = [str(nombre) for nombre in (datos.get("bloques") or [])]
-    if not nombres:
+    sesion = _sesion()
+    desconocido = _plc_desconocido(sesion, plc)
+    if desconocido is not None:
+        return desconocido
+    datos = _cuerpo()
+    bloques = datos.get("bloques")
+    if not isinstance(bloques, list) or not bloques:
         return jsonify({"error": "No se han indicado bloques."}), 400
-    return lanzar(preparar, plc=plc, nombres=nombres)
+    if not all(isinstance(nombre, str) and nombre.strip() for nombre in bloques):
+        return jsonify({"error": "Cada bloque debe ser un nombre no vacio."}), 400
+    return lanzar(preparar, plc=plc, nombres=bloques)
 
 
 @rutas.post("/plcs/<plc>/bloques/editar")
 def editar_bloques(plc: str) -> tuple[Response, int]:
     """Encola la aplicacion de los cambios de los bloques: nombre, numero y
     propiedades de cabecera (Title, Comment, Author, Version)."""
-    datos = request.get_json(silent=True) or {}
+    sesion = _sesion()
+    desconocido = _plc_desconocido(sesion, plc)
+    if desconocido is not None:
+        return desconocido
+    datos = _cuerpo()
     cambios = datos.get("cambios") or {}
     if not isinstance(cambios, dict) or not cambios:
         return jsonify({"error": "No hay cambios que aplicar."}), 400
@@ -135,6 +147,32 @@ def editar_bloques(plc: str) -> tuple[Response, int]:
     if valores_invalidos:
         return jsonify({"error": "; ".join(valores_invalidos)}), 400
     return lanzar(aplicar, plc=plc, cambios=cambios, sesion=_sesion())
+
+
+def _cuerpo() -> dict[str, Any]:
+    """El cuerpo JSON de la peticion, que debe ser un objeto.
+
+    Raises:
+        HTTPError: ``400`` si el cuerpo no es un objeto JSON.
+    """
+    datos = request.get_json(silent=True)
+    if datos is None:
+        return {}
+    if not isinstance(datos, dict):
+        raise HTTPError("El cuerpo de la peticion debe ser un objeto JSON.", 400)
+    return datos
+
+
+def _plc_desconocido(sesion: Sesion, plc: str) -> tuple[Response, int] | None:
+    """``400`` si el PLC no esta en la lista de la sesion, si ``None`` si vale.
+
+    Solo se valida contra la lista cuando ya hay alguna: una sesion sin
+    listar bloquearia la operacion de un PLC valido.
+    """
+    nombres = {str(item.get("nombre") or "") for item in sesion.plcs}
+    if nombres and plc not in nombres:
+        return jsonify({"error": f"El PLC '{plc}' no esta en la lista de PLCs."}), 400
+    return None
 
 
 def _sesion() -> Sesion:
