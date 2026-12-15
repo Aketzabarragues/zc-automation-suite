@@ -164,32 +164,52 @@ Decisiones documentadas (no son bugs, son decisiones de contrato):
 
 #### P3 - Correccion de validacion (entradas que llegan sin filtrar)
 
-- L6-1: un cuerpo JSON que no es objeto da 500 en vez de 400
+- L6-1 `[RESUELTO]`: un cuerpo JSON que no es objeto da 500 en vez de 400
   (`nucleo/web/rutas/plc.py:49-50, 87-88`).
-- L6-2: `bloques` se itera sin comprobar que es lista (`plc.py:88`).
-- L6-3: validar el parametro de ruta `<plc>` en las tres rutas que lo usan
+- L6-2 `[RESUELTO]`: `bloques` se itera sin comprobar que es lista (`plc.py:88`).
+- L6-3 `[RESUELTO]`: validar el parametro de ruta `<plc>` en las tres rutas que lo usan
   (`plc.py:81, 91, 98`).
-- L4-2: la ruta de escaneo valida el PLC contra `sesion.plcs`
+- L4-2 `[RESUELTO]`: la ruta de escaneo valida el PLC contra `sesion.plcs`
   (`nucleo/funciones/plc/escanear.py:20`).
-- L11-1: `isdigit()` acepta digitos unicode que `int()` no parsea
+- L11-1 `[RESUELTO]`: `isdigit()` acepta digitos unicode que `int()` no parsea
   (`areas/alimentacion/rutas.py:408-409`).
-- L11-5: `_plc()` no valida el tipo (`areas/alimentacion/rutas.py:393-394`).
-- L12-2: las celdas de error de Excel (`#N/A`, `#REF!`) pasan como texto real
+- L11-5 `[RESUELTO]`: `_plc()` no valida el tipo (`areas/alimentacion/rutas.py:393-394`).
+- L12-2 `[RESUELTO]`: las celdas de error de Excel (`#N/A`, `#REF!`) pasan como texto real
   (`excel/parser.py:370-385`).
-- L12-3: un decimal con separador de miles se convierte en 0.0
+- L12-3 `[RESUELTO]`: un decimal con separador de miles se convierte en 0.0
   (`excel/parser.py:413-425`).
-- L12-4: un Excel corrupto lanza excepcion no tipada (`excel/parser.py:65`).
-- L15-2: `minimos` del manifest sin validar (`procesos/plantillas.py:141-145`).
-- L1-3: el puerto no se valida por rango (`nucleo/app/main.py:403`).
-- L1-2: el config se escribe en disco antes de validar
+- L12-4 `[RESUELTO]`: un Excel corrupto lanza excepcion no tipada (`excel/parser.py:65`).
+- L15-2 `[RESUELTO]`: `minimos` del manifest sin validar (`procesos/plantillas.py:141-145`).
+- L1-3 `[RESUELTO]`: el puerto no se valida por rango (`nucleo/app/main.py:403`).
+- L1-2 `[RESUELTO]`: el config se escribe en disco antes de validar
   (`nucleo/app/main.py:274`).
-- L9-3, L12-4: `ParseError`/`OSError` crudos donde deberia haber
+- L9-3, L12-4 `[RESUELTO]`: `ParseError`/`OSError` crudos donde deberia haber
   `OperacionError` (`simatic/ml/constantes_modificador.py:50, 57`,
   `constantes_parser.py:55, 58`).
-- L2-2: `cargar_config` duplica la lectura y pierde el tipado de `OSError`
+- L2-2 `[RESUELTO]`: `cargar_config` duplica la lectura y pierde el tipado de `OSError`
   (`nucleo/app/config.py:379-386`).
-- L11-9: el modelo de config no rechaza cadenas vacias
+- L11-9 `[RESUELTO]`: el modelo de config no rechaza cadenas vacias
   (`areas/alimentacion/config.py:75-99`).
+
+Los 15 puntos del bloque P3 estan resueltos (rama `feature/ui-shadcn-puro`).
+Cada correccion lleva su test. Cuatro ajustes de alcance que se hicieron con
+el cambio:
+
+- **L6-1/L6-3/L4-2**: la validacion de `<plc>` que tenia `seleccionar` se
+  extrajo a `_plc_desconocido()` y se aplico a las tres rutas con `<plc>` en
+  la URL; el cuerpo se lee con `_cuerpo()` (400 si no es objeto). El mismo
+  patron (`get_json(silent=True) or {}`) se repetia en las rutas de
+  `alimentacion` (`_plc`, `_proc_uid`, `_dir_plantilla`): tambien ahi se
+  corrigio en la misma pasada.
+- **L11-5**: `_dir_plantilla()` rechaza tambien lo que no es cadena (mismo
+  defecto que `_plc`, misma linea).
+- **L12-3**: solo se acoto `_decimal`. `_entero("1.234")` sigue leyendo el
+  punto como decimal: sin coma no hay forma de saber si es 1234 o 1.234, y
+  la auditoria no prescribe fix para el.
+- **L11-9**: `min_length=1` en los ocho campos de nombre que lista la
+  auditoria (los nombres se repiten en `ConfigDispositivo` y
+  `ConfigEntidades`). `plantillas_procesos` y `comentario` conservan su
+  default vacio (valido por diseno).
 
 #### P4 - Limpieza (DRY, codigo muerto, robustez)
 
@@ -225,7 +245,8 @@ Decisiones documentadas (no son bugs, son decisiones de contrato):
 - **No ejecutada la suite** durante la auditoria (modo solo lectura). Los
   hallazgos L4-2, L6-1, L6-2, L12-1, L12-2, L12-3, L12-4, L13-1, L13-2, L14-1,
   L14-2, L17-1 y L17-7 no estan cubiertos por tests existentes: la correccion
-  deberia anadir uno.
+  deberia anadir uno. Las correcciones de P1, P2 y P3 llevan test cada una;
+  quedan sin cobertura L14-2 y L17-7 (pendientes de P4).
 - El L11-2 (`{"ok": False}` en la compilacion post-commit) y el L2-3 (el
   `tia_ops` importa del nucleo) son **decisiones de arquitectura pendientes**,
   no bugs: necesitan una regla escrita, no un cambio de codigo.
@@ -254,7 +275,7 @@ Verificados releyendo las lineas citadas y comprobando los llamadores con `rg`.
 **Correccion:** que `perder_tia()` delegue en `vaciar()` (ya toma su propio
 lock) y corregir el docstring para que describa lo que hace.
 
-### L1-2 `main.py:274` — el config en disco se escribe antes de validar
+### L1-2 `[RESUELTO]` `main.py:274` — el config en disco se escribe antes de validar
 **Severidad: Media** — regla: manejo de errores / integridad de datos.
 
 `recargar_config_app` llama a `escribir_config(ruta, datos)` (linea 274) y solo
@@ -273,7 +294,7 @@ app carga un config que la propia app rechazo, contradiciendo el docstring
 quiere mantener el orden actual, re-escribir los `datos` anteriores en el
 `except`.
 
-### L1-3 `main.py:403` — el puerto no se valida por rango
+### L1-3 `[RESUELTO]` `main.py:403` — el puerto no se valida por rango
 **Severidad: Baja** — regla: validacion de entrada.
 
 `if not host or not puerto_texto.isdigit()` acepta `0` y cualquier valor
@@ -345,7 +366,7 @@ Consecuencias encadenadas:
 **Correccion:** en `OcupadoError`, esperar con cota a que `servicio.ocupado` sea
 `False` y reintentar `lanzar` antes de pasar a la espera y a `parar()`.
 
-### L2-2 `config.py:379-386` frente a `config.py:311-316` — lectura duplicada que pierde el tipado de `OSError`
+### L2-2 `[RESUELTO]` `config.py:379-386` frente a `config.py:311-316` — lectura duplicada que pierde el tipado de `OSError`
 **Severidad: Media** — regla: DRY / "fallos esperados = subclases de `ZCError`".
 
 `cargar_config` reimplementa la lectura y el parseo en vez de reutilizar
@@ -561,7 +582,7 @@ nadie se entere**. Los tests no lo pillan (Linux, `tmp_path`, sin bloqueos).
 `test_limpiar_una_carpeta_inexistente_no_falla` (`test_workdir.py:249`) y hace
 que un bloqueo tumbe el trabajo con error explicito en vez de contaminar TIA.
 
-### L4-2 `escanear.py:20` y `rutas/plc.py:81` — la ruta no valida el PLC antes de encolar
+### L4-2 `[RESUELTO]` `escanear.py:20` y `rutas/plc.py:81` — la ruta no valida el PLC antes de encolar
 **Severidad: Baja** — regla: validacion de entrada.
 
 `POST /api/v1/tia/plcs/<plc>/escanear` ("Actualizar") con un nombre de PLC
@@ -735,7 +756,7 @@ Ficheros: `nucleo/web/rutas/conexion.py`, `nucleo/web/rutas/config.py`,
 `nucleo/web/rutas/plc.py`, `nucleo/web/rutas/sesion.py`. Es la frontera de
 entrada: todo lo que entra por aqui puede acabar tocando TIA.
 
-### L6-1 `plc.py:49-50, 87-88` — un cuerpo JSON que no es objeto da 500 en vez de 400
+### L6-1 `[RESUELTO]` `plc.py:49-50, 87-88` — un cuerpo JSON que no es objeto da 500 en vez de 400
 **Severidad: Media** — regla: contrato de codigos (400 entrada invalida, 500
 error interno).
 
@@ -752,7 +773,7 @@ Caso concreto: `POST /api/v1/tia/plcs/seleccionar` con `Origin` correcto y body
 `get_json(silent=True) or {}` se repite ademas en
 `areas/alimentacion/rutas.py:393,405,425`.
 
-### L6-2 `plc.py:88` — `bloques` se itera sin comprobar que es una lista
+### L6-2 `[RESUELTO]` `plc.py:88` — `bloques` se itera sin comprobar que es una lista
 **Severidad: Media** — regla: validacion del tipo del dato.
 
 `nombres = [str(nombre) for nombre in (datos.get("bloques") or [])]` itera una
@@ -767,7 +788,7 @@ SSE. Un dict (`{"bloques": {"OB1": true}}`) itera claves.
 **Correccion:** `if not isinstance(bloques, list) or not bloques or not
 all(isinstance(n, str) and n.strip() for n in bloques): 400`.
 
-### L6-3 `plc.py:81, 91, 98` — el parametro de ruta `<plc>` no se valida
+### L6-3 `[RESUELTO]` `plc.py:81, 91, 98` — el parametro de ruta `<plc>` no se valida
 **Severidad: Media** — regla: validacion de parametros de ruta / DRY.
 
 La validacion **ya existe** en `seleccionar` (`plc.py:59-61`, con test
@@ -1162,7 +1183,7 @@ dice proteger.
 `f"{*_AL}AttributeList/{TEXT_TAG}"`), anadiendo las constantes que falten a
 `rutas_xml.py`.
 
-### L9-3 `constantes_modificador.py:50, 57` — excepciones crudas en vez de `OperacionError`
+### L9-3 `[RESUELTO]` `constantes_modificador.py:50, 57` — excepciones crudas en vez de `OperacionError`
 **Severidad: Media** — regla: "fallos esperados = subclases de `ZCError` (warning,
 sin traceback)".
 
@@ -1493,7 +1514,7 @@ reales; el `RuntimeError` de `siguiente_id_mlc` es inalcanzable en la practica
 Ficheros: `areas/alimentacion/config.py`, `areas/alimentacion/diferencias.py`,
 `areas/alimentacion/sincronizacion_comun.py`, `areas/alimentacion/rutas.py`.
 
-### L11-1 `rutas.py:408-409` — `isdigit()` acepta digitos unicode que `int()` no parsea
+### L11-1 `[RESUELTO]` `rutas.py:408-409` — `isdigit()` acepta digitos unicode que `int()` no parsea
 **Severidad: Media** — regla: validacion de entrada (400, no 500).
 
 `_proc_uid()` usa `valor.isdigit()`, que es `True` para digitos unicode que
@@ -1562,7 +1583,7 @@ lote).
 **Correccion:** alinear el aviso con el resumen ("no se puede comparar; no se
 propone ningun cambio").
 
-### L11-5 `rutas.py:393-394` — `_plc()` no valida el tipo
+### L11-5 `[RESUELTO]` `rutas.py:393-394` — `_plc()` no valida el tipo
 **Severidad: Baja** — regla: validacion de entrada.
 
 `str(datos.get("plc") or "")` sin validar el tipo. `{"plc": 123}` o
@@ -1605,7 +1626,7 @@ divergen, la limpieza se rompe en silencio.
 **Correccion:** unificar en `sincronizacion_comun` un helper comun que devuelva
 `Path | None` y que el llamador decida.
 
-### L11-9 `config.py:75-99` — el modelo valida tipos pero no cadenas vacias
+### L11-9 `[RESUELTO]` `config.py:75-99` — el modelo valida tipos pero no cadenas vacias
 **Severidad: Baja** — regla: validacion de la configuracion del area.
 
 `ConfigDispositivo` y los modelos analogos usan `extra="forbid"` y validan
@@ -1679,7 +1700,7 @@ Caso concreto: el operario deja en blanco la celda N_MAX de un PLC esperando
 **Correccion:** en `_registro_dimensiones`, `if _vacio(valor): continue` antes de
 asignar, y no contar en `leidos`.
 
-### L12-2 `parser.py:370-385` — las celdas de error de Excel pasan como texto real
+### L12-2 `[RESUELTO]` `parser.py:370-385` — las celdas de error de Excel pasan como texto real
 **Severidad: Media** — regla: validacion de la entrada del operario.
 
 Con `data_only=True`, openpyxl devuelve el error cacheado como cadena
@@ -1696,7 +1717,7 @@ tag literal `"#N/A"`.
 (`#N/A`, `#REF!`, `#VALUE!`, `#DIV/0!`, `#NAME?`, `#NULL!`, `#NUM!`) como
 vacias, o como aviso.
 
-### L12-3 `parser.py:413-425` — un decimal con separador de miles se convierte en 0.0
+### L12-3 `[RESUELTO]` `parser.py:413-425` — un decimal con separador de miles se convierte en 0.0
 **Severidad: Media** — regla: no perder datos en silencio.
 
 `_decimal` solo cambia `,` por `.`. Verificado empiricamente:
@@ -1710,7 +1731,7 @@ Derivado: `_entero("1.234")` devuelve `1` (el punto se lee como decimal).
 **Correccion:** en `_decimal`, si estan ambos simbolos,
 `texto.replace(".", "").replace(",", ".")`.
 
-### L12-4 `parser.py:65` — un Excel corrupto lanza una excepcion no tipada
+### L12-4 `[RESUELTO]` `parser.py:65` — un Excel corrupto lanza una excepcion no tipada
 **Severidad: Media** — regla: "fallos esperados = subclases de `ZCError`".
 
 Solo "no existe" se mapea a `OperacionError` (62-63).
@@ -2128,7 +2149,7 @@ precisamente para "la transaccion no llego a ejecutarse" (y lo usan
 texto)`; `ctx.__enter__()` en su propio `try` que anote `estado_no_ejecutada` y
 relance; el cuerpo en el `try` que ya existe (revertida).
 
-### L15-2 `plantillas.py:141-145` — `minimos` del manifest sin validar
+### L15-2 `[RESUELTO]` `plantillas.py:141-145` — `minimos` del manifest sin validar
 **Severidad: Media** — regla: "fallos esperados = subclases de `ZCError`"; el
 manifest es fichero editable por el operario (frontera de confianza).
 
