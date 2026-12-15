@@ -1,6 +1,10 @@
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
-import { useTrabajosStore } from "../stores/trabajos.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ESPERAS,
+  TIMEOUT_ESPERA,
+  useTrabajosStore,
+} from "../stores/trabajos.js";
 
 describe("store de trabajos", () => {
   beforeEach(() => {
@@ -84,5 +88,73 @@ describe("store de trabajos", () => {
     expect(Object.keys(trabajos.terminados)).toHaveLength(50);
     expect(trabajos.terminados.j0).toBeUndefined();
     expect(trabajos.terminados.j59).toBeDefined();
+  });
+
+  it("esperar expira con error si el trabajo no termina", async () => {
+    vi.useFakeTimers();
+    try {
+      const trabajos = useTrabajosStore();
+      const espera = trabajos.esperar("j1");
+      expect(ESPERAS.has("j1")).toBe(true);
+
+      let resuelto = null;
+      espera.then((registro) => {
+        resuelto = registro;
+      });
+      await vi.advanceTimersByTimeAsync(TIMEOUT_ESPERA);
+
+      expect(resuelto).toEqual({
+        job: "j1",
+        estado: "error",
+        error: "El trabajo no termina: el backend no responde.",
+      });
+      // La espera expirada se borra de ESPERAS: no queda entrada colgada.
+      expect(ESPERAS.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("el evento del trabajo cancela su temporizador", async () => {
+    vi.useFakeTimers();
+    try {
+      const trabajos = useTrabajosStore();
+      const espera = trabajos.esperar("j1");
+      expect(vi.getTimerCount()).toBe(1);
+
+      trabajos.aplicar({ type: "job", job: "j1", estado: "ok", resultado: {}, error: null });
+      await espera;
+
+      // Resuelta la espera, no debe quedar timer vivo.
+      expect(vi.getTimerCount()).toBe(0);
+      expect(ESPERAS.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tras expirar el timeout se puede esperar del mismo job sin arrastrar la espera vieja", async () => {
+    vi.useFakeTimers();
+    try {
+      const trabajos = useTrabajosStore();
+      trabajos.esperar("j1");
+      await vi.advanceTimersByTimeAsync(TIMEOUT_ESPERA);
+      expect(ESPERAS.size).toBe(0);
+
+      const segunda = trabajos.esperar("j1");
+      expect(ESPERAS.get("j1")).toHaveLength(1);
+
+      let resuelta = false;
+      segunda.then(() => {
+        resuelta = true;
+      });
+      // La segunda espera tiene su propio timeout: no se resuelve antes.
+      await vi.advanceTimersByTimeAsync(TIMEOUT_ESPERA - 1);
+      expect(resuelta).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(resuelta).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

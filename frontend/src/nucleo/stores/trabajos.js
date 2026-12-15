@@ -31,10 +31,18 @@ export const PROGRESO_VACIO = {
 export const MAXIMO_TERMINADOS = 50;
 
 /**
- * Los resolutores de las esperas, fuera del store: son funciones y no
- * tienen por que ser reactivas.
+ * Cuanto se espera a que termine un trabajo antes de rendirse, en ms.
+ * Holgado a proposito: un trabajo puede tardar minutos (compilar, importar);
+ * el timeout solo muerde cuando el backend deja de responder.
  */
-const ESPERAS = new Map();
+export const TIMEOUT_ESPERA = 300_000;
+
+/**
+ * Las esperas, fuera del store: son promesas y temporizadores y no tienen por
+ * que ser reactivos. Exportada para poder comprobar su limpieza en los tests.
+ * Cada entrada es `{resolver, temporizador}`.
+ */
+export const ESPERAS = new Map();
 
 export const useTrabajosStore = defineStore("trabajos", {
   state: () => ({
@@ -93,16 +101,24 @@ export const useTrabajosStore = defineStore("trabajos", {
         }
       }
 
-      // Despertar a quien esperaba este trabajo.
+      // Despertar a quien esperaba este trabajo y cancelar su temporizador,
+      // para que no quede un timer vivo tras resolverse.
       const esperas = ESPERAS.get(evento.job);
       if (esperas) {
         ESPERAS.delete(evento.job);
-        for (const resolver of esperas) resolver(registro);
+        for (const { resolver, temporizador } of esperas) {
+          clearTimeout(temporizador);
+          resolver(registro);
+        }
       }
     },
 
     /**
      * Espera a que termine un trabajo.
+     *
+     * Si el trabajo no termina (el backend deja de responder), la espera
+     * expira a los ``TIMEOUT_ESPERA`` ms con estado ``error``: quien llama
+     * siempre recibe una resolucion y puede liberar sus flags.
      *
      * @param {string} job_id identificador del trabajo.
      * @returns {Promise<object>} ``{job, estado, resultado, error}``. Se
@@ -112,8 +128,22 @@ export const useTrabajosStore = defineStore("trabajos", {
       const terminado = this.terminados[job_id];
       if (terminado) return Promise.resolve(terminado);
       return new Promise((resolve) => {
+        const entrada = { resolver: resolve, temporizador: null };
+        entrada.temporizador = setTimeout(() => {
+          // La espera expirada se borra: no debe arrastrarse a una espera
+          // posterior del mismo job.
+          const esperas = ESPERAS.get(job_id) || [];
+          const restante = esperas.filter((otra) => otra !== entrada);
+          if (restante.length) ESPERAS.set(job_id, restante);
+          else ESPERAS.delete(job_id);
+          entrada.resolver({
+            job: job_id,
+            estado: "error",
+            error: "El trabajo no termina: el backend no responde.",
+          });
+        }, TIMEOUT_ESPERA);
         const esperas = ESPERAS.get(job_id) || [];
-        esperas.push(resolve);
+        esperas.push(entrada);
         ESPERAS.set(job_id, esperas);
       });
     },
