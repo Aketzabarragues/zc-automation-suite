@@ -33,11 +33,11 @@ import {
 
 defineProps({
   /** `true` mientras el dialogo esta abierto. */
-  abierto: Boolean,
+  abierto: { type: Boolean, required: true },
   /** El texto de la confirmacion. */
-  texto: String,
+  texto: { type: String, required: true },
   /** Prefijo de los testids: `entidades`, `dispositivos`, `procesos`. */
-  prefijo: String,
+  prefijo: { type: String, required: true },
 });
 
 const emit = defineEmits(["confirmar", "cancelar"]);
@@ -80,7 +80,7 @@ function alCerrar(abierto) {
     />
 
     <AlertDialogContent
-      class="sm:max-w-md"
+      class="sm:max-w-md!"
       role="dialog"
       aria-modal="true"
       :data-testid="`${prefijo}-confirmar-dialogo`"

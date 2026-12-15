@@ -51,7 +51,7 @@ const area = computed(() => areas.area);
   >
     <div
       v-if="area"
-      class="w-10 h-10 rounded-xl bg-card flex items-center justify-center text-2xl mb-4"
+      class="size-10 rounded-xl bg-card flex items-center justify-center text-2xl mb-4"
       aria-hidden="true"
     >
       {{ area.icono }}
@@ -70,7 +70,7 @@ const area = computed(() => areas.area);
              icono y el texto en fila, sin su padding propio. -->
         <CardHeader class="flex min-w-0 flex-1 flex-row items-center gap-4 p-0">
           <div
-            class="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0"
+            class="size-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0"
             aria-hidden="true"
           >
             {{ accion.icono }}

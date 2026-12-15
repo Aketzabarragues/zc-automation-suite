@@ -5,6 +5,7 @@
  * con defineExpose: una instancia por pestana, cada una conserva el suyo.
  */
 import { computed, ref } from "vue";
+import { cn } from "cn";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -244,7 +245,7 @@ defineExpose({ estado });
             <TableHead
               v-for="columna in columnasVisibles"
               :key="columna.clave"
-              :class="columna.alineacion === 'derecha' ? 'text-right' : ''"
+              :class="cn({ 'text-right': columna.alineacion === 'derecha' })"
             >
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
@@ -255,11 +256,13 @@ defineExpose({ estado });
                         estado.orden === columna.clave &&
                         estado.direccion === 'asc'
                       "
+                      data-icon="inline-end"
                     />
                     <ArrowDownIcon
                       v-else-if="estado.orden === columna.clave"
+                      data-icon="inline-end"
                     />
-                    <ChevronsUpDownIcon v-else />
+                    <ChevronsUpDownIcon v-else data-icon="inline-end" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">

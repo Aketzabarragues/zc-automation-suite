@@ -54,7 +54,8 @@ function claseNivel(nivel) {
 </script>
 
 <template>
-  <footer class="flex h-full shrink-0 flex-col border-t border-border bg-card">
+  <footer class="flex h-full shrink-0 flex-col bg-card">
+    <Separator />
     <!-- La linea entre la cabecera y el cuerpo es el <Separator /> de abajo:
          el header no lleva borde propio para no duplicarla. -->
     <header class="flex items-center justify-between gap-3 px-4 py-1.5">

@@ -9,6 +9,7 @@
  * el resultado llega por el stream de eventos.
  */
 import { computed, onMounted, ref } from "vue";
+import { cn } from "cn";
 import {
   CircleAlertIcon,
   CpuIcon,
@@ -193,7 +194,12 @@ onMounted(() => {
             <dd class="mt-1 flex items-center gap-1.5 text-sm">
               <span
                 class="size-1.5 rounded-full"
-                :class="tia.conectado ? 'bg-green-500' : 'bg-muted-foreground/50'"
+                :class="
+                  cn({
+                    'bg-green-500': tia.conectado,
+                    'bg-muted-foreground/50': !tia.conectado,
+                  })
+                "
               ></span>
               <span>{{ tia.etiqueta }}</span>
             </dd>

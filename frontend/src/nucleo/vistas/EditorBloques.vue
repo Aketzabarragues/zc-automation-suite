@@ -8,6 +8,7 @@
  * (SimaticSD), que necesita TIA Portal V21 o superior.
  */
 import { computed, ref } from "vue";
+import { cn } from "cn";
 import {
   ClipboardListIcon,
   PlugIcon,
@@ -553,7 +554,7 @@ function etiquetaTipo(tipo) {
     <div v-else class="grid min-h-0 flex-1 grid-cols-3 gap-4">
       <Card
         class="col-span-1 min-h-0 gap-3"
-        :class="bloqueado ? 'pointer-events-none opacity-50' : ''"
+        :class="cn({ 'pointer-events-none opacity-50': bloqueado })"
         data-testid="editor-arbol"
       >
         <CardHeader>
@@ -640,7 +641,12 @@ function etiquetaTipo(tipo) {
               </span>
 
               <span
-                :class="nodo.tipo === 'carpeta' ? 'font-semibold text-foreground' : 'font-mono text-foreground'"
+                :class="
+                  cn({
+                    'font-semibold text-foreground': nodo.tipo === 'carpeta',
+                    'font-mono text-foreground': nodo.tipo !== 'carpeta',
+                  })
+                "
                 class="truncate"
               >
                 {{ nodo.tipo === 'carpeta' ? nodo.nombre : nodo.bloque.nombre }}

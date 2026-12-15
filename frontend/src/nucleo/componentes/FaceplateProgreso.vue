@@ -106,14 +106,14 @@ function cerrar() {
 <template>
   <Card
     v-if="hayContenido"
-    class="w-96 bg-card text-card-foreground shadow-lg"
+    class="w-96 shadow-lg"
     data-testid="faceplate-progreso"
     :data-mode="modo"
   >
     <CardHeader>
       <div class="flex items-center justify-between gap-2">
         <div class="flex min-w-0 flex-1 items-center gap-2">
-          <Badge :variant="modo === 'error' ? 'destructive' : 'secondary'" class="shrink-0">
+          <Badge :variant="modo === 'error' ? 'destructive' : 'secondary'">
             <Spinner v-if="modo === 'running'" data-testid="faceplate-icono" />
             <component v-else-if="iconoTitulo" :is="iconoTitulo" data-testid="faceplate-icono" />
             {{ textoTitulo }}
@@ -128,7 +128,7 @@ function cerrar() {
           data-testid="faceplate-cerrar"
           @click="cerrar()"
         >
-          <XIcon />
+          <XIcon data-icon="inline-start" />
           <span class="sr-only">Cerrar</span>
         </Button>
       </div>
