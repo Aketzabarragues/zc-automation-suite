@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, cast
@@ -77,12 +78,26 @@ class ModificadorConstantesUsuario:
         abre el fichero en modo texto y mete el salto de la plataforma: en
         Windows ``\\r\\n`` (lo que hacia main y lo que recibe TIA), en Linux
         ``\\n``. Se fija aqui para no depender del sistema.
+
+        La escritura es atomica (temporal + ``os.replace``): un proceso que
+        muera a mitad no deja un XML truncado en ``modified/`` que el import
+        posterior rechace sin causa obvia.
         """
         ruta_salida = Path(ruta_salida)
         ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+        # Registrar el namespace del root como predeterminado: sin el,
+        # ElementTree escribe todos los tags con el prefijo inventado
+        # ``ns0:``. La lectura es namespace-agnostica; la escritura debe
+        # preservar el formato del original.
+        uri = self._root.tag.split("}", 1)[0][1:] if "}" in self._root.tag else ""
+        if uri:
+            ET.register_namespace("", uri)
         buffer = io.BytesIO()
         self._tree.write(buffer, encoding="utf-8", xml_declaration=True)
-        ruta_salida.write_bytes(buffer.getvalue().replace(b"\n", b"\r\n"))
+        datos = buffer.getvalue().replace(b"\n", b"\r\n")
+        temporal = ruta_salida.with_suffix(ruta_salida.suffix + ".tmp")
+        temporal.write_bytes(datos)
+        os.replace(temporal, ruta_salida)
 
     def modificado(self) -> bool:
         """Devuelve ``True`` si anadir o eliminar mutaron el DOM."""
