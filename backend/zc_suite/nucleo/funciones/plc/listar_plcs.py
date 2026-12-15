@@ -5,14 +5,11 @@ dentro del hilo de TIA.
 """
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from zc_suite.nucleo.sesion import Sesion
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.tia_ops import proyecto
-
-logger = logging.getLogger(__name__)
 
 
 def listar_plcs(job: Job, sesion: Sesion) -> dict[str, Any]:

@@ -658,7 +658,7 @@ def test_si_falla_el_import_fija_el_error_exacto(entorno_apply: Any) -> None:
     assert evento["resultado"] is None
     error = evento["error"]
     # El fallo del import se envuelve con el directorio de origen.
-    assert "Importar proceso: revertida. No se pudo importar" in error
+    assert "Importar proceso: revertida. No se pudieron importar" in error
     assert "fallo simulado de tablas" in error
     # El mensaje termina con el resumen de transacciones.
     assert error.endswith("Transacciones: Importar proceso: revertida.")

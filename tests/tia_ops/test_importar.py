@@ -108,7 +108,7 @@ def test_importar_bloques_falla_si_tia_rechaza(origen: Path) -> None:
     portal, plc = _portal()
     plc.error = RuntimeError("Import failed because an object with the name X already exists")
 
-    with pytest.raises(OperacionError, match="No se pudo importar los bloques"):
+    with pytest.raises(OperacionError, match="No se pudieron importar los bloques"):
         ops.importar_bloques(portal, "PLC_1", origen)
 
 
@@ -148,7 +148,7 @@ def test_importar_tablas_falla_si_tia_rechaza(origen: Path) -> None:
     portal, plc = _portal()
     plc.error = RuntimeError("TIA dice que no")
 
-    with pytest.raises(OperacionError, match="No se pudo importar las tablas"):
+    with pytest.raises(OperacionError, match="No se pudieron importar las tablas"):
         ops.importar_tablas(portal, "PLC_1", origen)
 
 

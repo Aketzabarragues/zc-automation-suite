@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from zc_suite.nucleo.sesion import TTL_ESCANEO, Sesion
 from zc_suite.nucleo.tia.job import HECHO
 
@@ -18,6 +20,7 @@ from .conftest import (
     NOMBRE_PLC,
     PROC_UID,
     TABLA_PROCESO,
+    TablaFalsa,
     _etapas_finales,
 )
 
@@ -293,3 +296,27 @@ def test_falta_el_proceso_del_excel(entorno_prevision: Any) -> None:
 
     assert evento["estado"] == "error"
     assert "uid=999" in evento["error"]
+
+
+def test_cada_aviso_se_publica_una_sola_vez_en_el_bus(
+    entorno_prevision: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Un aviso, un evento en el bus.
+
+    El FB emite cada aviso una sola vez por ``logging``: antes lo repetia
+    con ``job.log`` al lado del ``logger.warning`` y el operario veia la
+    misma linea dos veces en la consola.
+    """
+    # La tabla del proceso no se exporta: el diff de N_MAX avisa de que no
+    # se puede comparar, el caso que tenia el par duplicado.
+    monkeypatch.setattr(TablaFalsa, "export", lambda self, *args, **kwargs: None)
+
+    entorno_prevision.prevision(PROC_UID, _sesion_con_escaneo())
+
+    avisos = [
+        carga["mensaje"]
+        for tipo, carga in entorno_prevision.eventos
+        if tipo == "log" and carga.get("nivel") == "warning"
+    ]
+    assert avisos, "la prevision de prueba debe dejar avisos"
+    assert len(avisos) == len(set(avisos)), f"avisos duplicados en el bus: {avisos}"

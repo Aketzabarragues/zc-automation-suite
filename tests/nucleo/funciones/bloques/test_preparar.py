@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from zc_suite.nucleo.funciones.bloques.preparar import preparar
 
@@ -59,21 +62,53 @@ def test_preparar_en_v18_salta_la_exportacion(
 def test_preparar_avisa_de_los_bloques_que_no_estan_en_el_plc(
     entorno: Any,
     esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Un bloque que no existe en el PLC no se exporta: el detalle lo dice.
+    """Un bloque que no existe en el PLC no se exporta: se avisa.
 
-    El detalle cuenta los exportados de verdad, no los pedidos, y nombra
-    los que el PLC no tiene.
+    El detalle del paso solo cuenta los exportados; el aviso con los que
+    faltan va por ``logger.warning``, no por el detalle (si no el operario
+    lee la misma frase dos veces).
     """
     servicio, _ts, _bloques, eventos = entorno
 
-    job_id = servicio.lanzar(preparar, plc="ZC_PLC_STD", nombres=["DB10", "DB404"])
-    evento = esperar_job(eventos, job_id)
+    with caplog.at_level(logging.WARNING):
+        job_id = servicio.lanzar(preparar, plc="ZC_PLC_STD", nombres=["DB10", "DB404"])
+        evento = esperar_job(eventos, job_id)
 
     assert evento["estado"] == "ok"
     detalle = _detalle_paso(eventos, "exportar")
     assert "1 bloques exportados" in detalle
-    assert "DB404" in detalle
+    assert "DB404" not in detalle
+    assert any(
+        "No se encontraron en el PLC: DB404" in registro.getMessage()
+        for registro in caplog.records
+        if registro.name == "zc_suite.nucleo.funciones.bloques.preparar"
+    )
+
+
+def test_preparar_en_v18_el_aviso_del_comentario_va_al_log(
+    entorno_v18: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """El detalle del paso ``leer`` solo lleva contadores.
+
+    El aviso de que en V18 no hay comentario va por ``logger.warning``.
+    """
+    servicio, _ts, _bloques, eventos = entorno_v18
+
+    with caplog.at_level(logging.WARNING):
+        job_id = servicio.lanzar(preparar, plc="ZC_PLC_STD", nombres=["DB10"])
+        evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "ok"
+    assert _detalle_paso(eventos, "leer") == "1 bloques leidos"
+    assert any(
+        "El comentario solo se puede leer" in registro.getMessage()
+        for registro in caplog.records
+        if registro.name == "zc_suite.nucleo.funciones.bloques.preparar"
+    )
 
 
 def test_preparar_sin_bloques_falla(

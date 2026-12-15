@@ -23,7 +23,6 @@ No se porta ``export_udts``: no tiene ningun llamador.
 """
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 from typing import Any
 
@@ -34,8 +33,6 @@ from zc_suite.tia_ops._resolver import (
     nombre_bloque,
     nombre_tabla,
 )
-
-logger = logging.getLogger(__name__)
 
 #: Formato de export de los bloques: SimaticSD (``.s7dcl`` + ``.s7res``).
 FORMATO_SD = "SimaticSD"

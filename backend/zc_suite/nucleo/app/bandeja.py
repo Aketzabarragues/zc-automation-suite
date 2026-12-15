@@ -111,7 +111,7 @@ class Bandeja:
         try:
             self._parar_todo()
         except Exception as exc:
-            logger.error("No se pudo parar todo cleanly; se continua con stop: %s", exc)
+            logger.error("No se pudo parar todo de forma ordenada; se continua con stop: %s", exc)
         icono.stop()
 
     # ── ayudantes ─────────────────────────────────────────────────────────

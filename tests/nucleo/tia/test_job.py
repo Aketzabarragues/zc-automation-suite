@@ -200,8 +200,8 @@ def test_el_log_del_trabajo_normaliza_el_nivel(
 
     def trabajo(job: Any) -> dict[str, Any]:
         job.empezar("Trabajo", ["uno"])
-        job.log("todo bien", nivel="ok")
-        job.log("queda pendiente algo", nivel="aviso")
+        job.log("todo bien", nivel="success")
+        job.log("queda pendiente algo", nivel="warning")
         job.log("sin nivel")
         with job.paso("uno"):
             pass
@@ -249,7 +249,7 @@ def test_el_log_del_trabajo_queda_en_el_log_de_fichero(
 
     def trabajo(job: Any) -> dict[str, Any]:
         job.empezar("Trabajo", ["uno"])
-        job.log("aviso de prueba", nivel="aviso")
+        job.log("aviso de prueba", nivel="warning")
         job.log("exito de prueba", nivel="success")
         with job.paso("uno"):
             pass
@@ -266,6 +266,39 @@ def test_el_log_del_trabajo_queda_en_el_log_de_fichero(
     }
     assert registros["aviso de prueba"].levelno == logging.WARNING
     assert registros["exito de prueba"].levelno == NIVEL_OK
+
+
+def test_un_nivel_fuera_del_vocabulario_cae_a_info(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``Job.log`` solo acepta el vocabulario cerrado de la consola web.
+
+    ``warning`` deja un registro WARNING en el logger del modulo; un nivel
+    que no esta en el vocabulario cae a INFO en vez de fallar en silencio.
+    """
+    servicio, _ts, eventos = entorno
+
+    def trabajo(job: Any) -> dict[str, Any]:
+        job.empezar("Trabajo", ["uno"])
+        job.log("aviso del vocabulario", nivel="warning")
+        job.log("nivel inventado", nivel="inventado")  # type: ignore[arg-type]
+        with job.paso("uno"):
+            pass
+        return {}
+
+    with caplog.at_level(logging.INFO):
+        job_id = servicio.lanzar(trabajo)
+        esperar_job(eventos, job_id)
+
+    registros = {
+        registro.getMessage(): registro
+        for registro in caplog.records
+        if registro.name == "zc_suite.nucleo.tia.job"
+    }
+    assert registros["aviso del vocabulario"].levelno == logging.WARNING
+    assert registros["nivel inventado"].levelno == logging.INFO
 
 
 def test_el_fallo_del_trabajo_se_registra_una_sola_vez(

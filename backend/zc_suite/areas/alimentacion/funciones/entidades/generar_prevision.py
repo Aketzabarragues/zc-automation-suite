@@ -100,8 +100,6 @@ def generar_prevision(
     destino_disp = carpeta.preview_de("disp")
     destino_bloques = carpeta.preview_de("bloques")
 
-    avisos: list[str] = []
-
     with _pasos(job, "exportar", con_pasos) as paso:
         exportar_tablas(
             job.tia.portal,
@@ -132,14 +130,12 @@ def generar_prevision(
                 "no se puede comparar, no se propone ningun cambio de N_MAX."
             )
             logger.warning(aviso)
-            avisos.append(aviso)
         elif diff_n_max.xml_corrupto:
             aviso = (
                 f"La tabla '{tabla_config}' no se pudo leer (XML corrupto): "
                 "no se puede comparar, no se propone ningun cambio de N_MAX."
             )
             logger.warning(aviso)
-            avisos.append(aviso)
         paso["detail"] = (
             f"{diff_n_max.resumen['actualizar']} a actualizar de {diff_n_max.resumen['total']}"
         )
@@ -158,7 +154,6 @@ def generar_prevision(
                 "sus entidades salen como altas."
             )
             logger.warning(aviso)
-            avisos.append(aviso)
         paso["detail"] = (
             f"{len(diff_constantes.agregados)} agregadas, "
             f"{len(diff_constantes.eliminados)} eliminadas"
@@ -179,7 +174,6 @@ def generar_prevision(
                 "sus comentarios no se pueden comparar."
             )
             logger.warning(aviso)
-            avisos.append(aviso)
         paso["detail"] = (
             f"{len(diff_comentarios.actualizados)} actualizados, "
             f"{len(diff_comentarios.sin_cambios)} sin cambios"
@@ -192,7 +186,6 @@ def generar_prevision(
             diff_n_max,
             tabla_config,
             destino_disp,
-            avisos,
         )
         paso["detail"] = f"{resultado['summary']['total']} cambios en la vista"
 
@@ -207,9 +200,13 @@ def componer_respuesta(
     diff_n_max: Any,
     tabla_config: str,
     destino_disp: Path,
-    avisos: list[str],
 ) -> dict[str, Any]:
-    """Compone el shape final que consume la SPA."""
+    """Compone el shape final que consume la SPA.
+
+    ``warnings`` solo lleva las inconsistencias de las constantes: los
+    avisos de comparacion ya salen por ``logger.warning`` y la consola los
+    recibe por el puente; repetarlos aqui los duplicaria en la SPA.
+    """
     return {
         "precondiciones_ok": True,
         "missing_blocks": [],
@@ -255,7 +252,7 @@ def componer_respuesta(
         },
         "nmax": _bloque_de_n_max(diff_n_max, tabla_config, destino_disp),
         "summary": ent_resumen(diff_constantes, diff_comentarios),
-        "warnings": [*avisos, *ent_detectar_inconsistencias(diff_constantes)],
+        "warnings": ent_detectar_inconsistencias(diff_constantes),
     }
 
 

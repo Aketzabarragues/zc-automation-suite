@@ -17,6 +17,9 @@ crear) se copian entre si, en un solo sitio:
   primero), para que la consola lo muestre completo.
   :func:`compilar_con_aviso` es su envoltorio que solo devuelve el detalle,
   para los FB que no necesitan mas.
+- **Los avisos de lo que no se pudo comparar**: :func:`aviso_xml_ausente` y
+  :func:`aviso_xml_corrupto` son el unico texto de esos avisos, compartido
+  por los tres dominios.
 - **Las operaciones de N_MAX** que hay que aplicar en linea:
   :func:`calcular_operaciones_n_max` las calcula a partir del diff del
   N_MAX, con el mismo criterio en los tres dominios.
@@ -37,8 +40,6 @@ from pathlib import Path
 from typing import Any
 
 from zc_suite.areas.alimentacion.diferencias import DiffNMax
-
-logger = logging.getLogger(__name__)
 
 #: La transaccion se confirmo: TIA guardo los cambios.
 ESTADO_CONFIRMADA = "confirmada"
@@ -132,6 +133,27 @@ def calcular_operaciones_n_max(tabla: str, diff: DiffNMax) -> list[dict[str, Any
         for fila in diff.todos
         if fila["status"] == "actualizar" and str(fila["name"]) in diff.actual
     ]
+
+
+# ── los avisos de lo que no se pudo comparar ────────────────────────────────
+
+
+def aviso_xml_ausente(logger: logging.Logger, que: str) -> None:
+    """El aviso de un recurso que no esta en TIA."""
+    logger.warning(
+        "%s no existe en TIA (o no se pudo exportar): no se puede comparar, "
+        "no se propone ningun cambio.",
+        que,
+    )
+
+
+def aviso_xml_corrupto(logger: logging.Logger, que: str) -> None:
+    """El aviso de un recurso que existe pero no se pudo leer."""
+    logger.warning(
+        "%s no se pudo leer (XML corrupto): no se puede comparar, "
+        "no se propone ningun cambio.",
+        que,
+    )
 
 
 # ── la compilacion fuera de transaccion ─────────────────────────────────────

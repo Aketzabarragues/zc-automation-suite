@@ -150,7 +150,7 @@ def montar_app(
         config_app, config_en_uso, secciones, ids_areas
     )
     if app.config[CLAVE_ESTADO_CONFIG]["incompatible"]:
-        logger.error(
+        logger.warning(
             "Config incompatible: %s", app.config[CLAVE_ESTADO_CONFIG]["motivo"]
         )
     app.config[CLAVE_SESION] = sesion if sesion is not None else Sesion()

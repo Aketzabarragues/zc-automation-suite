@@ -161,6 +161,34 @@ def test_se_puede_inyectar_la_configuracion() -> None:
     assert app.config["ZC_CONFIG"].areas["alimentacion"]["tabla_nmax"] == "INYECTADA"
 
 
+def test_la_config_incompatible_se_registra_como_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Un config de otra version es un estado esperado, no un fallo.
+
+    El motivo ya se muestra en el banner de la UI: en el log es un aviso,
+    no un error (no hay nada que arreglar en el codigo).
+    """
+    import logging
+
+    from zc_suite.nucleo.app.config import Config
+
+    bus_eventos = BusEventos()
+    servicio = ServicioTIA(cargador=lambda: TsFalso())
+    propia = Config.model_validate({"areas": {"otro_area": {}}})
+
+    with caplog.at_level(logging.WARNING):
+        montar_app(servicio, bus_eventos, config=propia)
+
+    registros = [
+        registro
+        for registro in caplog.records
+        if "Config incompatible" in registro.getMessage()
+    ]
+    assert registros, "el config de prueba debe quedar incompatible"
+    assert all(registro.levelno == logging.WARNING for registro in registros)
+
+
 def test_el_modo_desarrollo_admite_los_origenes_de_vite() -> None:
     bus_eventos = BusEventos()
     servicio = ServicioTIA(cargador=lambda: TsFalso())

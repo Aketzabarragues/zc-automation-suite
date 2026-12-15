@@ -57,7 +57,6 @@ BACKUP_COUNT = 3
 #: Loggers externos que, con el root en DEBUG, inundan el fichero con ruido
 #: operacional (no son errores nuestros). Se suben a ``WARNING``.
 LOGGERS_RUIDOSOS: tuple[str, ...] = (
-    "asyncio",
     "PIL",
     "PIL.Image",
     "PIL.PngImagePlugin",

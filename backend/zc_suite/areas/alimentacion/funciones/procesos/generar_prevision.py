@@ -262,13 +262,9 @@ def generar_prevision(
                 destino_bloques, mapa.db_alm_name
             )
         else:
-            avisos.append(
-                "Los comentarios de los DB necesitan TIA Portal V21 o superior."
-            )
-            job.log(
-                "Los comentarios de los DB necesitan TIA Portal V21 o superior.",
-                nivel="warning",
-            )
+            aviso = "Los comentarios de los DB necesitan TIA Portal V21 o superior."
+            logger.warning(aviso)
+            avisos.append(aviso)
             texto_dcl_param = ""
             texto_res_param = ""
             texto_dcl_alm = ""
@@ -318,7 +314,6 @@ def generar_prevision(
                 )
                 logger.warning(aviso)
                 avisos.append(aviso)
-                job.log(aviso, nivel="warning")
             elif diff_n_max.xml_corrupto:
                 aviso = (
                     f"La tabla '{mapa.table_name}' no se pudo leer (XML corrupto): "
@@ -326,7 +321,6 @@ def generar_prevision(
                 )
                 logger.warning(aviso)
                 avisos.append(aviso)
-                job.log(aviso, nivel="warning")
             nmax_block = {
                 "current": diff_n_max.actual,
                 "desired": diff_n_max.deseado,

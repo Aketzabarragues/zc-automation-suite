@@ -72,7 +72,7 @@ def importar_bloques(
             objetivo.import_blocks(import_root_directory=str(carpeta))
     except Exception as exc:
         raise OperacionError(
-            f"No se pudo importar los bloques desde '{carpeta}': "
+            f"No se pudieron importar los bloques desde '{carpeta}': "
             f"{type(exc).__name__}: {exc}"
         ) from exc
     # SimaticSD exporta dos ficheros por bloque (``.s7dcl`` + ``.s7res``):
@@ -123,7 +123,7 @@ def importar_tablas(
             objetivo.import_plc_tags(import_root_directory=str(carpeta))
     except Exception as exc:
         raise OperacionError(
-            f"No se pudo importar las tablas desde '{carpeta}': "
+            f"No se pudieron importar las tablas desde '{carpeta}': "
             f"{type(exc).__name__}: {exc}"
         ) from exc
     return {

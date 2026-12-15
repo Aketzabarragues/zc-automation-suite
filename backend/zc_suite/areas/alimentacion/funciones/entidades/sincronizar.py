@@ -59,6 +59,8 @@ from zc_suite.areas.alimentacion.funciones.entidades.generar_prevision import (
 )
 from zc_suite.areas.alimentacion.sincronizacion_comun import (
     EXTENSION_XML,
+    aviso_xml_ausente,
+    aviso_xml_corrupto,
     calcular_operaciones_n_max,
     compilar_con_aviso,
     estado_no_ejecutada,
@@ -169,7 +171,7 @@ def sincronizar(
         with job.paso("editar") as paso:
             edicion = _editar_ficheros(config, carpeta, ops_constantes, ops_comentarios)
             for aviso in edicion["avisos"]:
-                job.log(aviso, nivel="warning")
+                logger.warning(aviso)
             paso["detail"] = (
                 f"{edicion['anadidos']} constantes anadidas, "
                 f"{edicion['eliminados']} eliminadas, "
@@ -266,7 +268,18 @@ def _calcular_y_preparar(
         diff_constantes, diff_n_max, diff_comentarios = _calcular_diferencias(
             almacen, filas, config, carpeta, plc
         )
-        _avisar_xml_ausentes(job, config, diff_constantes, diff_n_max, diff_comentarios)
+        # Sin el aviso de lo que no se pudo comparar, el trabajo informa de
+        # "no habia nada que aplicar" cuando en realidad no se pudo
+        # comprobar nada: el operario no se entera de que falta la tabla.
+        entidades = config.entidades
+        if getattr(diff_constantes, "xml_ausente", False):
+            aviso_xml_ausente(logger, f"la tabla de tags '{entidades.tabla_tags}'")
+        if getattr(diff_n_max, "xml_ausente", False):
+            aviso_xml_ausente(logger, f"la tabla de N_MAX '{entidades.tabla_config}'")
+        elif getattr(diff_n_max, "xml_corrupto", False):
+            aviso_xml_corrupto(logger, f"la tabla de N_MAX '{entidades.tabla_config}'")
+        if getattr(diff_comentarios, "xml_ausente", False):
+            aviso_xml_ausente(logger, f"el bloque '{entidades.db}'")
         paso["detail"] = (
             f"{len(diff_constantes.agregados)} agregadas, "
             f"{len(diff_constantes.eliminados)} eliminadas, "
@@ -281,48 +294,6 @@ def _calcular_y_preparar(
             f"{len(ops_comentarios)} comentarios"
         )
     return ops_n_max, ops_constantes, ops_comentarios
-
-
-def _avisar_xml_ausentes(
-    job: Job,
-    config: ConfigArea,
-    diff_constantes: Any,
-    diff_n_max: Any,
-    diff_comentarios: Any,
-) -> None:
-    """Avisa de lo que no se pudo comparar.
-
-    Sin el aviso, el trabajo informa de "no habia nada que aplicar"
-    cuando en realidad no se pudo comprobar nada: el operario no se
-    entera de que falta la tabla en TIA.
-    """
-    entidades = config.entidades
-    if getattr(diff_constantes, "xml_ausente", False):
-        _aviso_xml_ausente(job, f"la tabla de tags '{entidades.tabla_tags}'")
-    if getattr(diff_n_max, "xml_ausente", False):
-        _aviso_xml_ausente(job, f"la tabla de N_MAX '{entidades.tabla_config}'")
-    elif getattr(diff_n_max, "xml_corrupto", False):
-        _aviso_xml_corrupto(job, f"la tabla de N_MAX '{entidades.tabla_config}'")
-    if getattr(diff_comentarios, "xml_ausente", False):
-        _aviso_xml_ausente(job, f"el bloque '{entidades.db}'")
-
-
-def _aviso_xml_ausente(job: Job, que: str) -> None:
-    """El aviso de un recurso que no esta en TIA."""
-    aviso = (
-        f"{que} no existe en TIA (o no se pudo exportar): no se puede "
-        "comparar, no se propone ningun cambio."
-    )
-    logger.warning(aviso)
-
-
-def _aviso_xml_corrupto(job: Job, que: str) -> None:
-    """El aviso de un recurso que existe pero no se pudo leer."""
-    aviso = (
-        f"{que} no se pudo leer (XML corrupto): no se puede comparar, "
-        "no se propone ningun cambio."
-    )
-    logger.warning(aviso)
 
 
 def _calcular_diferencias(
@@ -592,7 +563,7 @@ def _compilacion_defensiva(job: Job, plc: str, db: str) -> None:
         compilar_bloques(job.tia.portal, plc, [db])
     except Exception as exc:
         logger.warning(
-            "[ent sync] La compilacion defensiva de '%s' fallo (el sync sigue): %s",
+            "La compilacion defensiva de '%s' fallo (el sync sigue): %s",
             db,
             exc,
         )

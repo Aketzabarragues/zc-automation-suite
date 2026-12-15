@@ -8,6 +8,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from zc_suite.areas.alimentacion.funciones.entidades.generar_prevision import (
     generar_prevision,
 )
@@ -83,6 +85,36 @@ def test_la_prevision_avisa_de_los_plc_tags_no_canonicos(entorno_sync: Any) -> N
 
     avisos = evento["resultado"]["warnings"]
     assert any("ENT_099" in aviso for aviso in avisos)
+
+
+def test_los_avisos_de_xml_no_se_repiten_en_el_payload(
+    entorno_sync: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """El aviso de XML sale por el log, no por el payload.
+
+    El puente ya lo lleva a la consola: acumularlo tambien en ``warnings``
+    lo duplicaria en la SPA. ``warnings`` solo lleva las inconsistencias
+    de las constantes.
+    """
+    tabla_config = entorno_sync.modelo.entidades.tabla_config
+    for tabla in entorno_sync.plc.get_plc_tag_tables():
+        if tabla._nombre == tabla_config:
+            monkeypatch.setattr(tabla, "export", lambda *a, **k: None)
+            break
+    else:
+        raise AssertionError(f"no hay tabla '{tabla_config}' en el PLC falso")
+
+    evento = _lanzar(entorno_sync)
+
+    assert evento["estado"] == "ok", evento.get("error")
+    avisos_bus = [
+        carga["mensaje"]
+        for tipo, carga in entorno_sync.eventos
+        if tipo == "log" and carga.get("nivel") == "warning"
+    ]
+    assert any(tabla_config in aviso for aviso in avisos_bus), avisos_bus
+    assert not any(tabla_config in aviso for aviso in evento["resultado"]["warnings"])
 
 
 def test_la_prevision_se_guarda_en_la_sesion(entorno_sync: Any) -> None:

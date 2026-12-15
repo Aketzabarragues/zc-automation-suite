@@ -14,7 +14,7 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from zc_suite.errores import ZCError
 from zc_suite.nucleo.tia.errores import CanceladoError, texto_error
@@ -143,7 +143,7 @@ class Job:
     def cancelar(self) -> None:
         """Pide la cancelacion. Se respeta entre pasos."""
         self._cancelado.set()
-        self.log("Cancelacion solicitada.", nivel="aviso")
+        self.log("Cancelacion solicitada.", nivel="warning")
 
     # ── ciclo de vida ────────────────────────────────────────────────────
 
@@ -222,14 +222,14 @@ class Job:
             nivel_paso = logging.WARNING if isinstance(exc, ZCError) else logging.ERROR
             logger.log(
                 nivel_paso,
-                "  Paso '%s' fallo: %s",
+                "Paso '%s' fallo: %s",
                 etapa["label"],
                 texto_error(exc),
             )
             raise
         else:
             etapa._set_interno(status=HECHO, finished_at=_ahora())
-            logger.info("  Paso '%s': %s", etapa["label"], etapa["detail"] or "sin detalle")
+            logger.info("Paso '%s': %s", etapa["label"], etapa["detail"] or "sin detalle")
 
     def finalizar(self, estado: str, error: str | None) -> None:
         """Cierra el trabajo y publica el estado final.
@@ -283,8 +283,16 @@ class Job:
 
     # ── publicacion ──────────────────────────────────────────────────────
 
-    def log(self, mensaje: str, nivel: str = "info") -> None:
+    def log(
+        self,
+        mensaje: str,
+        nivel: Literal["info", "success", "warning", "error"] = "info",
+    ) -> None:
         """Emite una linea de log del trabajo.
+
+        El ``nivel`` es el vocabulario cerrado de la consola web:
+        ``info``, ``success``, ``warning`` o ``error``. Un nivel que no
+        este en el vocabulario cae a ``info``.
 
         Pasa por ``logging`` (el logger del modulo): el puente con el bus la
         publica en la consola web y el handler de fichero la deja en

@@ -850,7 +850,7 @@ def _copiar_bloques(
             _copiar_par(par, destino_par)
         else:
             logger.warning(
-                "[proc sync] No se encontro '%s' en la exportacion: se omite "
+                "No se encontro '%s' en la exportacion: se omite "
                 "del sync.",
                 par,
             )

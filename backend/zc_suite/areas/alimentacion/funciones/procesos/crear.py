@@ -223,12 +223,6 @@ def _armar_resultado(
 ) -> dict[str, Any]:
     """El resumen observable del apply: generado, transacciones y compilacion."""
     process_label = f"{proc_uid}_{codigo_nuevo}"
-    logger.info(
-        "Proceso %s creado en '%s': %d archivos generados.",
-        process_label,
-        plc,
-        len(archivos_generados),
-    )
     return {
         "plc": plc,
         "proc_uid": proc_uid,

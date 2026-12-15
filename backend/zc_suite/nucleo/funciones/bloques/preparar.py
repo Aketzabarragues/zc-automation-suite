@@ -61,7 +61,6 @@ def preparar(job: Job, plc: str, nombres: list[str]) -> dict[str, Any]:
                 "El comentario solo se puede leer del XML exportado en SimaticSD, "
                 f"que necesita TIA V21. El TIA conectado es {version or 'V?'}: se salta."
             )
-            paso["detail"] = f"{len(leidos)} bloques leidos. {aviso}"
             logger.warning("Preparar bloques en %s: %s", plc, aviso)
 
     cabeceras: dict[str, dict[str, str]] = {}
@@ -79,7 +78,6 @@ def preparar(job: Job, plc: str, nombres: list[str]) -> dict[str, Any]:
             omitidos = resultado["omitidos"]
             if omitidos:
                 aviso = f"No se encontraron en el PLC: {', '.join(omitidos)}"
-                paso["detail"] = f"{paso['detail']}. {aviso}"
                 logger.warning("Preparar bloques en %s: %s", plc, aviso)
         with job.paso("parsear") as paso:
             for bloque in leidos:

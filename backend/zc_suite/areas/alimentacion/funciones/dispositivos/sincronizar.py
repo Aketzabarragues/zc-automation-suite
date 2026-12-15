@@ -60,6 +60,8 @@ from zc_suite.areas.alimentacion.funciones.dispositivos.generar_prevision import
     generar_prevision,
 )
 from zc_suite.areas.alimentacion.sincronizacion_comun import (
+    aviso_xml_ausente,
+    aviso_xml_corrupto,
     calcular_operaciones_n_max,
     compilar_con_aviso,
     estado_no_ejecutada,
@@ -504,19 +506,9 @@ def _calcular_diff_n_max(
         xml if xml is not None else export / f"{config.tabla_nmax}.xml",
     )
     if diff.xml_ausente:
-        aviso = (
-            f"La tabla de N_MAX '{config.tabla_nmax}' no existe en TIA (o no se "
-            "pudo exportar): no se puede comparar, no se propone ningun cambio "
-            "de N_MAX."
-        )
-        logger.warning(aviso)
+        aviso_xml_ausente(logger, f"la tabla de N_MAX '{config.tabla_nmax}'")
     elif diff.xml_corrupto:
-        aviso = (
-            f"La tabla de N_MAX '{config.tabla_nmax}' no se pudo leer (XML "
-            "corrupto): no se puede comparar, no se propone ningun cambio "
-            "de N_MAX."
-        )
-        logger.warning(aviso)
+        aviso_xml_corrupto(logger, f"la tabla de N_MAX '{config.tabla_nmax}'")
     return diff
 
 
@@ -661,7 +653,7 @@ def _confirmar_comentarios(
         res = base / f"{db}.s7res"
         if not dcl.is_file() or not res.is_file():
             logger.warning(
-                "[disp sync] No se encontro el bloque '%s' en la exportacion: "
+                "No se encontro el bloque '%s' en la exportacion: "
                 "sus comentarios se omiten.",
                 db,
             )

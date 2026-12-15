@@ -121,8 +121,9 @@ def test_transaccion_sin_proyecto_lanza_sin_proyecto_error(
     evento = esperar_job(eventos, job_id)
 
     assert evento["estado"] == "error"
-    assert "SinProyectoError" in str(evento["error"])
+    # El mensaje es texto de operario: sin el nombre de la clase delante.
     assert "No hay ningun proyecto abierto" in str(evento["error"])
+    assert not str(evento["error"]).startswith("SinProyectoError")
 
 
 def test_el_error_sin_proyecto_es_un_error_esperado() -> None:

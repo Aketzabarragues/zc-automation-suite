@@ -395,6 +395,27 @@ def test_una_exception_normal_termina_en_error_sin_perder_el_portal(
     assert servicio.ocupado is False
 
 
+def test_el_mensaje_de_un_fallo_esperado_no_lleva_el_nombre_de_la_clave(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+) -> None:
+    """El operario ve el mensaje de la excepcion, sin prefijo de clase.
+
+    ``ZCError`` ya lleva texto de operario ("No hay conexion..."):
+    anteponer ``SinPortalError:`` es ruido tecnico.
+    """
+    servicio, _ts, eventos = entorno
+
+    def trabajo_fallido(job: Any) -> dict[str, Any]:
+        raise SinPortalError("No hay conexion con el portal de TIA.")
+
+    job_id = servicio.lanzar(trabajo_fallido)
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert evento["error"] == "No hay conexion con el portal de TIA."
+
+
 def test_el_estado_detecta_el_portal_caido(entorno: Any, esperar_job: Callable[..., Any]) -> None:
     servicio, ts, eventos = entorno
 

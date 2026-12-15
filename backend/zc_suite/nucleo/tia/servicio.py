@@ -545,10 +545,11 @@ class ServicioTIA:
             error = texto_error(exc)
             logger.info("Trabajo %s cancelado.", job.id)
         except ZCError as exc:
-            # Fallo esperado: TIA cerrado, sin proyecto, sin permiso. Se
-            # registra en una linea; el traceback solo para lo inesperado.
+            # Fallo esperado: TIA cerrado, sin proyecto, sin permiso. El
+            # mensaje de ZCError ya es texto de operario: se usa tal cual,
+            # sin el nombre de la clase. El traceback solo para lo inesperado.
             estado = ERROR
-            error = texto_error(exc)
+            error = str(exc)
             logger.warning("Trabajo %s fallo: %s", job.id, error)
         except Exception as exc:
             estado = ERROR
