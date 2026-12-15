@@ -15,6 +15,11 @@ sin test, duplicacion, codigo muerto), `Baja` (mejora menor).
 estrictamente secuencial (un subagente por vez). Ningun fichero `.py` se modifico
 durante la auditoria.
 
+**Estado de la correccion**: los bloques P1 (12 puntos), P2 (8), P3 (15) y el
+bloque P4 (41 en P4-A y P4-B, mas L14-4 y L16-4/L16-5/L17-5) estan resueltos
+en la rama `feature/ui-shadcn-puro`, cada correccion con su test. Queda **L7-5**
+(`abrir_proyecto` sin llamador en produccion), que es decision del operario.
+
 | Severidad | Count | Que significa |
 |---|---|---|
 | Alta | 11 | Bug con perdida de datos o violacion de contrato, alcanzable hoy |
@@ -213,22 +218,27 @@ el cambio:
 
 #### P4 - Limpieza (DRY, codigo muerto, robustez)
 
-- **DRY** (pendiente, P4-B): L16-3 (`_recalcular_prevision` en 3 dominios),
-  L16-6 (`_paso` en 3 dominios), L17-7 (logica de crear duplicada),
-  L11-8 + L13-8 + L13-10 (localizador de XML triplicado), L7-3 (`_propiedad` y
-  `_ruta` duplicados), L10-12 (`textos_mlc` duplica `mapa_mlc`; constantes de
-  encoding en triplicado), L9-8 (recorrido Name/Value en 4 sitios),
-  L13-4 (`COMENTARIO_SLOT_CERO`), L13-7 (`TIPO_ARRAY`, `ENCODING_SD`),
-  L15-5 (`PREFIJO_TEMPORAL`).
+- **DRY** `[RESUELTO]` (P4-B): L16-3 (`_recalcular_prevision` en 3 dominios) y
+  L16-6 (`_paso` en 3 dominios) viven ahora en `funciones/_recalcular.py` y
+  `funciones/_pasos.py`; L17-7 (logica de crear duplicada) en
+  `proc_datos_manifest` y `proc_copiar_carpeta`; L11-8 + L13-8 + L13-10
+  (localizador de XML triplicado) en `sincronizacion_comun.localizar_xml`, con
+  `EXTENSION_XML` en un solo sitio; L7-3 (`_propiedad` y `_ruta` duplicados) en
+  `tia_ops/_resolver.py`; L10-12 (`textos_mlc` duplica `mapa_mlc`;
+  constantes de encoding en triplicado) con `textos_mlc` delegando en
+  `mapa_mlc` y las constantes en `simatic/sd/_constantes.py`; L9-8 (recorrido
+  Name/Value en 4 sitios) en `simatic/ml/_constantes.py`; L13-4
+  (`COMENTARIO_SLOT_CERO`) y L13-7 (`TIPO_ARRAY`, `ENCODING_SD`) con una sola
+  fuente de verdad; L15-5 (`PREFIJO_TEMPORAL`) con la constante del nucleo.
 - **Capas**: L7-1 `[RESUELTO]`: `tia_ops` ya no importa del nucleo —
   `proyecto_activo` se movio a `tia_ops/_resolver.py` (lanza `OperacionError`)
   y `nucleo/tia/transaccion.py` lo importa de alli, traduciendolo a
   `SinProyectoError` en el borde. La comprobacion `tia_ops -> nucleo` esta en
   `tests/test_fronteras.py`. `SinProyectoError` se queda en el nucleo:
   moverlo a `zc_suite.errores` romperia la jerarquia `TIAError`.
-- **Codigo muerto** (pendiente, P4-B): L1-4, L2-4, L2-5, L3-5, L5-5, L9-10,
-  L10-7, L12-8, L12-10, L12-11, L13-5, L13-6, L14-4, L16-4, L16-5, L17-3,
-  L17-5.
+- **Codigo muerto** `[RESUELTO]` (P4-B): L1-4, L2-4, L2-5, L2-6, L3-4, L3-5,
+  L5-5, L7-2, L7-4, L8-1..L8-7, L9-6, L9-7, L9-9, L9-10, L10-7, L12-8, L12-10,
+  L12-11, L13-5, L13-6, L14-4, L16-4, L16-5, L17-3, L17-5.
 - **Robustez** `[RESUELTO]` (P4-A): escrituras no atomicas (L5-3 resuelto por
   efecto del fix de L4-1, L6-6, L9-5, L10-6, L10-9), namespaces sin registrar
   (L9-4), segmentos XML sin cualificar (L9-2), estado compartido sin lock
@@ -242,7 +252,41 @@ cancelacion del hilo de TIA (L3-3), el check-then-act de `seleccionar`
 L10-4), el `re.escape` del identificador (L10-5), la perdida de otros idiomas
 al reconstruir el `.s7res` (L10-8), la lectura de la cabecera (L10-10,
 L10-11) y el `Num.DB` vacio del Excel que producia nombres `DB0` (L14-2).
-Quedan para P4-B: DRY, codigo muerto, L10-7 (campo `reused`) y L10-12.
+
+El sub-lote P4-B (DRY y codigo muerto) esta resuelto tambien en la rama
+`feature/ui-shadcn-puro` (19 commits, `2c54f12`..`ee9f9be`). Cada correccion
+lleva su test. Los hallazgos que no son solo limpieza, y que por eso se
+anotan aparte:
+
+- **L14-4** (`current_count`): el campo contaba los slots del mapa de
+  comentarios, que trae una entrada por cada slot del Excel **y** de TIA.
+  Con el Excel pidiendo mas slots de los que hay, el conteo daba igual
+  que el deseado y la prevision tapaba los slots que faltaban. Ahora
+  cuenta los indices del `.s7dcl`.
+- **L16-4**: dos tipos del config con la misma `tabla_tags` se pisaban
+  (los diffs se indexaban por tabla): el segundo reemplazaba al primero y
+  sus datos se perdian sin aviso. Los diffs se indexan por `(tipo, tabla)`
+  y el tipo lo da el config.
+- **L16-5**: los slots que anade el Excel no estan en `slots_tia`, asi que
+  la vista unificada no los pintaba y el resumen no cuadraba con lo que
+  veia el operario.
+- **L17-5**: los FB de procesos declaraban cinco y ocho pasos y, sin
+  escaneo fresco, no ejecutaban ninguno: el trabajo terminaba "ok" con
+  todos en "pending" y el faceplate al 0%.
+- **L5-5**: un cambio con las props vacias terminaba "ok" sin aplicar
+  nada: un no-op con estado ok engana a la SPA.
+- **L8-1**, **L8-2**, **L8-5**, **L8-7**: el SDK dejaba de tragarse sus
+  fallos (un `Name` indescodificable tumbaba el sync; una lectura del
+  resultado de compilar fallida se leia como "compilacion limpia"; un
+  filtro de exportacion vacio y una carpeta de importacion vacia eran
+  no-ops silenciosos).
+- **L2-6**: un `OSError` al crear la carpeta de reserva de los logs
+  tumbaba `main()` antes de instalar el handler: en el `.exe`, sin
+  `sys.stderr`, era una muerte silenciosa.
+
+Queda **L7-5** (`abrir_proyecto` en `tia_ops/proyecto.py`, sin llamador en
+produccion): es una operacion del SDK, no codigo muerto por descuido, y su
+borrado es decision del operario.
 
 ### Cobertura y limites de esta auditoria
 
@@ -260,8 +304,8 @@ Quedan para P4-B: DRY, codigo muerto, L10-7 (campo `reused`) y L10-12.
 - **No ejecutada la suite** durante la auditoria (modo solo lectura). Los
   hallazgos L4-2, L6-1, L6-2, L12-1, L12-2, L12-3, L12-4, L13-1, L13-2, L14-1,
   L14-2, L17-1 y L17-7 no estan cubiertos por tests existentes: la correccion
-  deberia anadir uno. Las correcciones de P1, P2, P3 y el sub-lote P4-A llevan
-  test cada una; queda sin cobertura L17-7 (pendiente de P4-B).
+  deberia anadir uno. Todas las correcciones de P1, P2, P3, P4-A y P4-B llevan
+  test cada una.
 - El L11-2 (`{"ok": False}` en la compilacion post-commit) es una **decision
   de arquitectura pendiente**, no un bug: necesita una regla escrita, no un
   cambio de codigo. (Esta linea citaba antes "L2-3" para el import de
@@ -274,7 +318,7 @@ Quedan para P4-B: DRY, codigo muerto, L10-7 (campo `reused`) y L10-12.
 Ficheros: `errores.py`, `nucleo/sesion.py`, `nucleo/app/main.py`, `nucleo/app/servidor.py`.
 Verificados releyendo las lineas citadas y comprobando los llamadores con `rg`.
 
-### L1-1 `sesion.py:231-244` y `sesion.py:271-281` — codigo duplicado y docstring que miente
+### L1-1 `[RESUELTO]` `sesion.py:231-244` y `sesion.py:271-281` — codigo duplicado y docstring que miente
 **Severidad: Media** — regla: DRY / contrato de la sesion.
 
 `perder_tia()` y `vaciar()` tienen cuerpo identico (los cinco campos: `_plcs`,
@@ -321,7 +365,7 @@ nunca bindea, y el `wait_until_alive` de la bandeja caduca a los 10 s.
 
 **Correccion:** `if not host or not puerto_texto.isdigit() or not 0 < int(puerto_texto) < 65536`.
 
-### L1-4 `main.py:208, 286, 302` — literal `"ZC_CATALOGO"` en vez de la constante
+### L1-4 `[RESUELTO]` `main.py:208, 286, 302` — literal `"ZC_CATALOGO"` en vez de la constante
 **Severidad: Baja** — regla: DRY / constantes.
 
 El literal aparece en 3 sitios de `main.py` mientras existe `CLAVE_CATALOGO`
@@ -409,7 +453,7 @@ crudo.
 
 **Correccion:** `isinstance(datos, dict)` en `leer_datos`, y `ConfigError` si no.
 
-### L2-4 `config.py:116-118` — `ruta_config_usuario()` sin ningun llamador
+### L2-4 `[RESUELTO]` `config.py:116-118` — `ruta_config_usuario()` sin ningun llamador
 **Severidad: Baja** — regla: codigo muerto.
 
 `rg` sobre `backend/`, `tests/`, `build_exe.py` y `scripts/`: solo aparece su
@@ -418,7 +462,7 @@ definicion. `resolver_config` inlinea la misma expresion en la linea 187.
 **Correccion:** borrarla, o llamar a `ruta_config_usuario()` desde
 `resolver_config` y eliminar la duplicacion de la expresion.
 
-### L2-5 `config.py:65-72, 83` — `ConfigRutas` y el campo `paths` sin consumidor
+### L2-5 `[RESUELTO]` `config.py:65-72, 83` — `ConfigRutas` y el campo `paths` sin consumidor
 **Severidad: Baja** — regla: codigo muerto / superficie de config sin uso.
 
 Ni `ConfigRutas` ni `Config.paths` los consume codigo de produccion: `rg` solo
@@ -429,7 +473,7 @@ de las claves que pone el operario viaja por los datos crudos
 
 **Correccion:** borrar la clase y el campo, y retirar el assert del test.
 
-### L2-6 `logs.py:100-101` — la carpeta de reserva puede fallar sin proteccion
+### L2-6 `[RESUELTO]` `logs.py:100-101` — la carpeta de reserva puede fallar sin proteccion
 **Severidad: Baja** — regla: manejo de errores / contrato del docstring.
 
 El docstring de `carpeta_de_logs` promete que la carpeta "siempre existe tras la
@@ -530,7 +574,7 @@ peticion se pierde en silencio y el trabajo se ejecuta entero.
 **Correccion:** asignar `_job_actual` dentro del mismo bloque `with self._lock:`
 donde `_bucle` retira el pendiente.
 
-### L3-4 `servicio.py:709` y `servicio.py:713` — `conectar` salta `pid_del_portal`
+### L3-4 `[RESUELTO]` `servicio.py:709` y `servicio.py:713` — `conectar` salta `pid_del_portal`
 **Severidad: Baja** — regla: DRY / manejo de errores del SDK.
 
 `conectar` llama a `portal.get_process_id()` en crudo (dos llamadas COM, lineas
@@ -544,7 +588,7 @@ Caso concreto: si el portal muere tras el attach, el detalle queda como
 **Correccion:** `pid = pid_del_portal(portal)` una vez, y reutilizar la variable
 en el `detail` y en el resultado.
 
-### L3-5 `eventos.py:394-409` — `eventos_de()` sin ningun llamador
+### L3-5 `[RESUELTO]` `eventos.py:394-409` — `eventos_de()` sin ningun llamador
 **Severidad: Baja** — regla: codigo muerto.
 
 `rg` sobre `backend/`, `tests/` y `scripts/` no encuentra ningun import de
@@ -727,7 +771,7 @@ solo el caso de compilar.
 
 **Correccion:** anadir al error de `importar` la misma nota de estado.
 
-### L5-5 `aplicar.py:152-153` — un cambio vacio termina "ok" sin hacer nada
+### L5-5 `[RESUELTO]` `aplicar.py:152-153` — un cambio vacio termina "ok" sin hacer nada
 **Severidad: Baja** — regla: validacion de entrada.
 
 `_validar` rechaza `cambios={}`, pero no los props internos vacios.
@@ -931,7 +975,7 @@ moverlo a `zc_suite.errores`, pero dejaria de colgar de `TIAError`. La
 comprobacion `tia_ops -> nucleo` esta en
 `tests/test_fronteras.py::test_tia_ops_no_importa_nucleo`.
 
-### L7-2 `bloques.py:218-219` — `validar_numero` acepta enteros negativos
+### L7-2 `[RESUELTO]` `bloques.py:218-219` — `validar_numero` acepta enteros negativos
 **Severidad: Baja** — regla: validacion de entrada.
 
 El mensaje de error del propio helper anuncia "Debe ser un numero entero (0,
@@ -944,7 +988,7 @@ parametrizado (`tests/tia_ops/test_bloques.py:540`) no incluye negativos.
 
 **Correccion:** rechazar `< 0` con el mismo `OperacionError`.
 
-### L7-3 `bloques.py:362-374`, `proyecto.py:90-98`, `tablas.py:40-49` — helpers duplicados
+### L7-3 `[RESUELTO]` `bloques.py:362-374`, `proyecto.py:90-98`, `tablas.py:40-49` — helpers duplicados
 **Severidad: Baja** — regla: DRY.
 
 `_propiedad` es identica en `bloques.py:362` y `proyecto.py:90` (mismo `getattr`
@@ -954,7 +998,7 @@ parametrizado (`tests/tia_ops/test_bloques.py:540`) no incluye negativos.
 **Correccion:** mover ambos helpers a `_resolver.py`, que los dos modulos ya
 importan.
 
-### L7-4 `_resolver.py:93-109` — `buscar_bloque` no valida el nombre vacio
+### L7-4 `[RESUELTO]` `_resolver.py:93-109` — `buscar_bloque` no valida el nombre vacio
 **Severidad: Baja** — regla: validacion de entrada.
 
 Sus hermanos si validan: `buscar_plc` (`_resolver.py:26`) y `buscar_tabla_tags`
@@ -986,6 +1030,15 @@ excepcion cruda en vez de `TIAError`, contra "los errores de TIA cuelgan de
 **Correccion:** cablear una ruta o eliminar. Si se queda, envolver
 `open_project` en `try/except` -> `TIAError`.
 
+**Estado (P4-B): el fallo de TIA ya se tipa; el borrado queda para el
+operario.** `abrir_proyecto` envuelve `open_project` y relanza
+`OperacionError`, asi que un fallo .NET (version incompatible, proyecto
+ya abierto) no sale crudo. Si la funcion se queda, el contrato de TIA
+quedaria mejor con `TIAError` en vez de `OperacionError`: `TIAError` cuelga
+de `ZCError`, asi que el cambio es compatible con quien la llama.
+Cablear una ruta o borrar la funcion es decision del operario: es una
+operacion del SDK, no codigo muerto por descuido.
+
 ### Verificado y correcto (sin hallazgos)
 
 - El patron `set_property` -> comprobar codigo de retorno -> re-leer con
@@ -1014,7 +1067,7 @@ frontera antes de escribir) mas el 400 en la ruta.
 Ficheros: `tia_ops/constantes.py`, `tia_ops/compilar.py`, `tia_ops/exportar.py`,
 `tia_ops/importar.py`.
 
-### L8-1 `constantes.py:48` y `constantes.py:159` — la lectura de `Name` no tolera `UnicodeDecodeError`
+### L8-1 `[RESUELTO]` `constantes.py:48` y `constantes.py:159` — la lectura de `Name` no tolera `UnicodeDecodeError`
 **Severidad: Media** — regla: manejo de errores del SDK / consistencia con el
 propio paquete.
 
@@ -1034,7 +1087,7 @@ fallo inesperado en vez de warning sin traceback.
 la constante en `leer_constantes` y tratarla como no encontrada en
 `_buscar_constante`.
 
-### L8-2 `compilar.py:73-85`, consumidas en `compilar.py:126` — la lectura del resultado falla en abierto
+### L8-2 `[RESUELTO]` `compilar.py:73-85`, consumidas en `compilar.py:126` — la lectura del resultado falla en abierto
 **Severidad: Media** — regla: manejo de errores del SDK.
 
 `leer_resultado` traga cualquier excepcion de `get_errors()` y
@@ -1052,7 +1105,7 @@ Impacto acotado: `compilar_plc` solo se llama en `scripts/smoke/compilar.py:90`
 **Correccion:** que `_lista` y `get_result_state` propaguen la excepcion, o que
 `compilar_plc` trate el fallo de lectura como error o estado desconocido.
 
-### L8-3 `constantes.py:149` — `get_user_constants()` sin la guarda `or []`
+### L8-3 `[RESUELTO]` `constantes.py:149` — `get_user_constants()` sin la guarda `or []`
 **Severidad: Baja** — regla: consistencia con las guardas del propio paquete.
 
 `list(buscar_tabla_tags(...).get_user_constants())` no lleva el `or []` que si
@@ -1064,7 +1117,7 @@ Caso concreto: tabla de constantes vacia donde el wrapper devuelve `None` →
 
 **Correccion:** `list(...get_user_constants() or [])`.
 
-### L8-4 `compilar.py:173` y `exportar.py:116` — `get_program_blocks()` en crudo
+### L8-4 `[RESUELTO]` `compilar.py:173` y `exportar.py:116` — `get_program_blocks()` en crudo
 **Severidad: Baja** — regla: DRY / robustez.
 
 Ambos recorren `objetivo.get_program_blocks()` en vez de reutilizar
@@ -1077,7 +1130,7 @@ Caso concreto: si el SDK devuelve `None` en un PLC sin bloques,
 
 **Correccion:** `for bloque in bloques_del_plc(objetivo):` en ambos sitios.
 
-### L8-5 `exportar.py:227-231` — `_filtro` acepta una whitelist que se vacia
+### L8-5 `[RESUELTO]` `exportar.py:227-231` — `_filtro` acepta una whitelist que se vacia
 **Severidad: Baja** — regla: validacion de entrada.
 
 `_filtro` no distingue "sin filtro" (`None`) de "filtro que no deja nada":
@@ -1092,7 +1145,7 @@ ejecucion actual.
 **Correccion:** lanzar `OperacionError` si la whitelist no vacia queda en
 conjunto vacio.
 
-### L8-6 `importar.py:78` — el log dice "bloques" y cuenta ficheros
+### L8-6 `[RESUELTO]` `importar.py:78` — el log dice "bloques" y cuenta ficheros
 **Severidad: Baja** — regla: el mensaje al operario debe ser honesto.
 
 `logger.info("Importados %d bloques desde '%s'.", len(rutas), carpeta)` cuenta
@@ -1105,7 +1158,7 @@ resultado si es honesto.
 
 **Correccion:** decir "ficheros" en el mensaje.
 
-### L8-7 `importar.py:134-147` — no se comprueba que la carpeta de origen no este vacia
+### L8-7 `[RESUELTO]` `importar.py:134-147` — no se comprueba que la carpeta de origen no este vacia
 **Severidad: Baja** — regla: validacion de entrada.
 
 `_preparar_origen` comprueba que la carpeta existe (143) pero no que tenga
@@ -1253,7 +1306,7 @@ obvia. Ficheros pequenos y app de escritorio, luego el riesgo es bajo.
 **Correccion:** escribir a `ruta_salida.with_suffix(".xml.tmp")` y hacer
 `os.replace` al final.
 
-### L9-6 `constantes_modificador.py:123, 162` — los dicts por `<Value>` pierden duplicados
+### L9-6 `[RESUELTO]` `constantes_modificador.py:123, 162` — los dicts por `<Value>` pierden duplicados
 **Severidad: Baja** — regla: el resultado no debe perder datos en silencio.
 
 El propio parser advierte de que esto ocurre en datos reales
@@ -1270,7 +1323,7 @@ dispositivo unico) lo hace improbable, pero la API pierde datos en silencio.
 **Correccion:** documentar la limitacion en el docstring, o incluir tambien el
 nombre en la clave o en el valor devuelto.
 
-### L9-7 `constantes_modificador.py:491` — el log del comentario siempre dice nombre vacio
+### L9-7 `[RESUELTO]` `constantes_modificador.py:491` — el log del comentario siempre dice nombre vacio
 **Severidad: Baja** — regla: mensajes utiles al operario.
 
 `const.find(NAME_TAG)` busca solo hijos directos, pero `<Name>` esta dentro de
@@ -1290,7 +1343,7 @@ el modificador no valida `int` en escritura mientras el lector si filtra.
 **Correccion:** un iterador privado unico
 `_constantes_leidas(root) -> Iterator[tuple[str, str]]` usado por los cuatro.
 
-### L9-9 `constantes_parser.py:55, 58` — excepciones crudas documentadas como API
+### L9-9 `[RESUELTO]` `constantes_parser.py:55, 58` — excepciones crudas documentadas como API
 **Severidad: Baja** — regla: "fallos esperados = subclases de `ZCError`".
 
 Misma regla que L9-3, con menos impacto: su unico llamador en backend
@@ -1452,7 +1505,7 @@ import no llega a ejecutarse).
 
 **Correccion:** escribir ambos a temporal y `os.replace`, o el `.s7res` primero.
 
-### L10-7 `comentarios_array.py:129` y `:559` — el campo `ResultadoArray.reused` nunca se asigna
+### L10-7 `[RESUELTO]` `comentarios_array.py:129` y `:559` — el campo `ResultadoArray.reused` nunca se asigna
 **Severidad: Baja** — regla: codigo muerto.
 
 Declarado y logueado (siempre 0), **nunca asignado**: `rg` sobre `backend/`,
@@ -1509,7 +1562,7 @@ cualquier `X := "y"` o `}` antes del bloque romperia el parseo.
 **Correccion:** calcular `inicio`/`fin` directamente sobre `datos` (ventana por
 conteo de lineas, sin re-join).
 
-### L10-12 `cabecera.py:76-103` y `cabecera.py:126-132` — logica duplicada y codificacion divergente
+### L10-12 `[RESUELTO]` `cabecera.py:76-103` y `cabecera.py:126-132` — logica duplicada y codificacion divergente
 **Severidad: Media** — regla: DRY / convencion de codificacion del repo.
 
 `textos_mlc` (`cabecera.py:76-103`) duplica `mlc.py:97-155` (`mapa_mlc`): mismo
@@ -1641,7 +1694,7 @@ divergen, la limpieza se rompe en silencio.
 **Correccion:** una sola definicion (el FB ya la tiene; importarla o moverla a
 `excel/`).
 
-### L11-8 `sincronizacion_comun.py:308-320` y `dispositivos/sincronizacion.py:43-63` — `localizar_xml` triplicado
+### L11-8 `[RESUELTO]` `sincronizacion_comun.py:308-320` y `dispositivos/sincronizacion.py:43-63` — `localizar_xml` triplicado
 **Severidad: Baja** — regla: DRY.
 
 `localizar_xml` y `disp_localizar_xml` son el mismo algoritmo (ruta directa →
@@ -1814,7 +1867,7 @@ fuera de Excel pueden traerlo.
 **Correccion:** detectar duplicados en `nombres` y emitir aviso, o guardar la
 primera, coherente con el "gana la primera cabecera" de `_bruto`.
 
-### L12-8 `parser.py:215-218` — bloque redundante en `_registro_dimensiones`
+### L12-8 `[RESUELTO]` `parser.py:215-218` — bloque redundante en `_registro_dimensiones`
 **Severidad: Baja** — regla: codigo muerto.
 
 `n_max_de(config)` ya incluye las entidades (`config.py:234-243`),
@@ -1839,7 +1892,7 @@ unica senal es `filas_totales` en el resultado del FB, `cargar.py:93`).
 
 **Correccion:** aviso cuando una tabla esperada rinde 0 filas.
 
-### L12-10 `parser.py:76` — la clave `"archivo"` del volcado no tiene lectores
+### L12-10 `[RESUELTO]` `parser.py:76` — la clave `"archivo"` del volcado no tiene lectores
 **Severidad: Baja** — regla: codigo muerto.
 
 `rg` en todo el repo: nadie lee `datos["archivo"]`; `estado()["archivo"]` sale
@@ -1848,7 +1901,7 @@ de `_archivo` (`almacen.py:65`) y el resultado del FB de `almacen.archivo`
 
 **Correccion:** quitar la clave.
 
-### L12-11 `modelo.py:61-63, 77` — el campo `Dominio.catalogo` no se lee nunca
+### L12-11 `[RESUELTO]` `modelo.py:61-63, 77` — el campo `Dominio.catalogo` no se lee nunca
 **Severidad: Baja** — regla: codigo muerto.
 
 Se asigna en los 16 dominios de `tablas.py` (lineas 40, 57, 77, 84, 101, 128,
@@ -1944,7 +1997,7 @@ fila cuyo tag se descarto.
 **Correccion:** alinear el criterio (filtrar `numero >= 1` en el diff de
 dispositivos) y deduplicar con el mismo orden en ambos sitios.
 
-### L13-4 `dispositivos/sincronizacion.py:34` y `procesos/mapa.py:40` — `COMENTARIO_SLOT_CERO` duplicado
+### L13-4 `[RESUELTO]` `dispositivos/sincronizacion.py:34` y `procesos/mapa.py:40` — `COMENTARIO_SLOT_CERO` duplicado
 **Severidad: Baja** — regla: DRY (lo comun a dispositivos y procesos vive en un
 sitio).
 
@@ -1953,7 +2006,7 @@ Misma constante `"NO USAR"` definida en los dos modulos.
 **Correccion:** definirla una vez (en `sincronizacion_comun.py` o en el modulo
 dueno) e importarla.
 
-### L13-5 `entidades/diferencias.py:63-66` — `DiffEntidades.vacio` sin llamador
+### L13-5 `[RESUELTO]` `entidades/diferencias.py:63-66` — `DiffEntidades.vacio` sin llamador
 **Severidad: Baja** — regla: codigo muerto.
 
 `rg` de `.vacio` en todo el repo solo encuentra usos de `DiffTabla.vacio` en
@@ -1962,7 +2015,7 @@ llamador de `DiffEntidades.vacio` en `backend/` ni `tests/`.
 
 **Correccion:** borrarla.
 
-### L13-6 `entidades/diferencias.py:97-100` — `DiffComentarios.total_cambios` sin llamador
+### L13-6 `[RESUELTO]` `entidades/diferencias.py:97-100` — `DiffComentarios.total_cambios` sin llamador
 **Severidad: Baja** — regla: codigo muerto.
 
 `rg` de `total_cambios` solo devuelve las definiciones y los tests de
@@ -1970,7 +2023,7 @@ llamador de `DiffEntidades.vacio` en `backend/` ni `tests/`.
 
 **Correccion:** borrarlo.
 
-### L13-7 `entidades/diferencias.py:34, 106` — `TIPO_ARRAY` y `ENCODING_SD` duplicados
+### L13-7 `[RESUELTO]` `entidades/diferencias.py:34, 106` — `TIPO_ARRAY` y `ENCODING_SD` duplicados
 **Severidad: Baja** — regla: DRY / una sola fuente de verdad.
 
 `TIPO_ARRAY = "UDT"` esta en `entidades/diferencias.py:34` y en
@@ -1981,7 +2034,7 @@ el sync escribe como UDT con otro tipo.
 
 **Correccion:** importar de un unico dueno en cada caso.
 
-### L13-8 `entidades/sincronizacion.py:372-386` — tercera variante del localizador de XML
+### L13-8 `[RESUELTO]` `entidades/sincronizacion.py:372-386` — tercera variante del localizador de XML
 **Severidad: Baja** — regla: DRY.
 
 `_localizar_xml` es la **tercera** variante del localizador de XML de una tabla
@@ -2010,7 +2063,7 @@ ninguno.
 **Correccion:** usar en `_editar_comentarios_db` la misma busqueda tolerante que
 en la lectura.
 
-### L13-10 `entidades/sincronizacion.py:36` — `EXTENSION_XML` duplicada
+### L13-10 `[RESUELTO]` `entidades/sincronizacion.py:36` — `EXTENSION_XML` duplicada
 **Severidad: Baja** — regla: DRY.
 
 Duplicada en `dispositivos/sincronizacion.py:37` y re-escrita inline en
@@ -2096,7 +2149,7 @@ mensaje no senala la causa real.
 **Correccion:** `OperacionError` o aviso en `proc_construir_mapa` si `codigo` o
 `nombre` vienen vacios.
 
-### L14-4 `procesos/diferencias.py:204` — `current_count` cuenta los slots del Excel, no los de TIA
+### L14-4 `[RESUELTO]` `procesos/diferencias.py:204` — `current_count` cuenta los slots del Excel, no los de TIA
 **Severidad: Baja** — regla: el dato debe decir lo que dice.
 
 `current_count = len(actual)` no cuenta los slots de TIA:
@@ -2310,7 +2363,7 @@ Las otras dos tablas y DB si quedan cubiertas en fase de edicion
 **Correccion:** en `_calcular_y_preparar`, tras `_calcular_diferencias`, avisar
 por `job.log` de cada `xml_ausente` (los tres flags ya existen).
 
-### L16-3 `dispositivos/sincronizar.py:397-431` — `_recalcular_prevision` duplicado literal
+### L16-3 `[RESUELTO]` `dispositivos/sincronizar.py:397-431` — `_recalcular_prevision` duplicado literal
 **Severidad: Media** — regla: DRY (la norma 3 del repo prohibe copiar logica ya
 existente).
 
@@ -2326,7 +2379,7 @@ Precedente ya establecido para codigo compartido que recibe el `job`:
 ponga el detalle desde `summary.total`, y ante `Exception` avise
 (`logger.warning` + `job.log`) y devuelva `None`.
 
-### L16-4 `dispositivos/generar_prevision.py:154` — dos tipos con la misma `tabla_tags` pisan el diff
+### L16-4 `[RESUELTO]` `dispositivos/generar_prevision.py:154` — dos tipos con la misma `tabla_tags` pisan el diff
 **Severidad: Baja** — regla: no perder datos en silencio.
 
 `tablas_de_dispositivos` (48-56) devuelve una pareja por **tipo**, pero `diffs`
@@ -2342,7 +2395,7 @@ ningun aviso. La validacion de config es solo de forma
 **Correccion:** indexar por `(tipo, tabla)` en el bucle y en
 `componer_respuesta`, o rechazar `tabla_tags` repetidas en `problema()`.
 
-### L16-5 `entidades/generar_prevision.py:321-327` — rama inalcanzable por tipo
+### L16-5 `[RESUELTO]` `entidades/generar_prevision.py:321-327` — rama inalcanzable por tipo
 **Severidad: Baja** — regla: codigo muerto + shape engañoso.
 
 `_filas_de_slots` itera `sorted(diff.slots_tia)` pero la rama
@@ -2359,7 +2412,7 @@ consume `procesos`).
 **Correccion:** iterar `sorted(diff.slots_tia | set(diff.agregados))` (y
 `diff.deseados.get(slot)` ya da el comentario del alta).
 
-### L16-6 `entidades/generar_prevision.py:52-58` — `_paso` duplicado en los tres dominios
+### L16-6 `[RESUELTO]` `entidades/generar_prevision.py:52-58` — `_paso` duplicado en los tres dominios
 **Severidad: Baja** — regla: DRY.
 
 `_paso` es byte a byte identico a `dispositivos/generar_prevision.py:59-65` y a
@@ -2446,7 +2499,7 @@ rollback correcto, donde "revertida" si es correcto.
 **Correccion:** si `isinstance(exc, TransaccionError)`, no anteponer "revertida"
 ni marcar `estado_revertida`; dejar que el mensaje de `exc` hable.
 
-### L17-3 `procesos/generar_prevision.py:167-202` — salida anticipada con 5 pasos declarados y ninguno ejecutado
+### L17-3 `[RESUELTO]` `procesos/generar_prevision.py:167-202` — salida anticipada con 5 pasos declarados y ninguno ejecutado
 **Severidad: Baja** — regla: los pasos declarados deben ejecutarse (o el
 trabajo no debe declararlos).
 
@@ -2474,7 +2527,7 @@ del primer paso: sin escaneo fresco el trabajo falla con los 11 pasos en
 **Correccion:** envolver `_validar_previos` en un paso `"validar"` declarado, o
 aceptarlo como patron y documentarlo.
 
-### L17-5 `procesos/sincronizar.py:553` — parametro muerto `tabla` en `_aplicar_n_max`
+### L17-5 `[RESUELTO]` `procesos/sincronizar.py:553` — parametro muerto `tabla` en `_aplicar_n_max`
 **Severidad: Baja** — regla: codigo muerto.
 
 El cuerpo (557-564) usa `operacion["tabla"]`; el parametro `tabla` (que
@@ -2499,7 +2552,7 @@ es idempotente (`cambiar_valor`).
 `OperacionError` con `resumen_transacciones(transacciones)` al final, como hace
 `_transaccion`. Dispositivos y entidades comparten este hueco.
 
-### L17-7 `procesos/crear.py:298-301`, `generar_prevision_crear.py:231-236, 280-282`, `generar_prevision.py:397-401` — logica duplicada entre los FB de procesos
+### L17-7 `[RESUELTO]` `procesos/crear.py:298-301`, `generar_prevision_crear.py:231-236, 280-282`, `generar_prevision.py:397-401` — logica duplicada entre los FB de procesos
 **Severidad: Media** — regla: DRY (norma 3 del repo).
 
 Cuatro duplicaciones:
