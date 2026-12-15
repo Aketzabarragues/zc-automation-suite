@@ -74,6 +74,44 @@ def test_inject_comment_actualiza_existente_sin_duplicar() -> None:
     assert text_node.text == "Linea 1"
 
 
+def test_inject_comment_con_namespace_reutiliza_el_item_existente() -> None:
+    """Con namespace declarado, la reutilizacion encuentra el item existente.
+
+    Los segmentos XPath sin comodin solo matchean tags sin namespace: con
+    un XML que declare ``xmlns=``, la rama de reutilizacion no encontraba
+    el ``MultilingualTextItem`` existente y creaba un segundo dentro del
+    mismo ``MultilingualText`` (dos items: el viejo y el nuevo).
+    """
+    from zc_suite.simatic.ml import ModificadorConstantesUsuario
+
+    ns = "{http://siemens.example.test}"
+    const = ET.Element(f"{ns}SW.Tags.PlcUserConstant")
+    const.set("ID", "1")
+    al = ET.SubElement(const, f"{ns}AttributeList")
+    ET.SubElement(al, f"{ns}Name").text = "ENT_001"
+    ET.SubElement(al, f"{ns}Value").text = "1"
+    ol = ET.SubElement(const, f"{ns}ObjectList")
+    mlt = ET.SubElement(ol, f"{ns}MultilingualText", {"CompositionName": "Comment"})
+    inner_ol = ET.SubElement(mlt, f"{ns}ObjectList")
+    mlti = ET.SubElement(
+        inner_ol, f"{ns}MultilingualTextItem", {"CompositionName": "Items"}
+    )
+    mlti_al = ET.SubElement(mlti, f"{ns}AttributeList")
+    ET.SubElement(mlti_al, f"{ns}Culture").text = "es-ES"
+    ET.SubElement(mlti_al, f"{ns}Text").text = "d"
+
+    modifier = ModificadorConstantesUsuario.__new__(ModificadorConstantesUsuario)
+    modifier._inyectar_comentario_multilingue(const, "Linea 1")
+
+    items = const.findall(
+        f"{ns}ObjectList/{ns}MultilingualText/{ns}ObjectList/{ns}MultilingualTextItem"
+    )
+    assert len(items) == 1, f"Esperaba 1 MultilingualTextItem, encontre {len(items)}."
+    text_node = items[0].find(f"{ns}AttributeList/{ns}Text")
+    assert text_node is not None
+    assert text_node.text == "Linea 1"
+
+
 def test_inject_comment_string_vacio_deja_text_vacio() -> None:
     """``text`` vacio deja ``Text`` vacio (no elimina la entrada)."""
     from zc_suite.simatic.ml import ModificadorConstantesUsuario
