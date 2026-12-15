@@ -97,3 +97,23 @@ logs: la consola fija del pie pasa a ser una vista a página completa.
 - La auditoría de backend sigue con dos puntos pendientes por decisión del
   operario: L7-5 (`abrir_proyecto` sin llamador en producción) y L2-7 (dos
   instancias compartiendo `zc.log`). Detalle en `docs/AUDITORIA_BACKEND.md`.
+
+## Editor de bloques (commits `e97e771` y `2826d23`)
+
+- La vista del editor queda alineada con la vista PLC, que es el diseño
+  guía: cabecera de vista, raíz con `max-w-6xl`, estados vacíos dentro de
+  una `Card`, `Card` de contexto con el PLC que se edita, filas del árbol
+  con `Item` y marca de selección por `data-state`, carpetas plegadas con
+  el primitivo `collapsible` y tabla de edición compacta con marco único.
+- El tope de altura va en la escala de Tailwind (`max-h-72`), nunca en
+  porcentaje: el `%` se resuelve contra la `Card`, que crece con el
+  contenido. Con el árbol desplegado la vista iba a 1904px; con el tope
+  fijo se queda en 695px.
+- Al medir, dos trampas de medición falsearon un diagnóstico: hay dos
+  `<main>` anidados y el que scrollea es el interno
+  (`querySelectorAll('main')[1]`), y leer el DOM en el mismo `eval` tras
+  cambiar el estado ve el DOM viejo (falta el `nextTick` de Vue). Un
+  servidor de Vite con HMR rancio sobre un componente nuevo también
+  falsea: hay que recargar con la caché limpia antes de medir.
+- Pendiente de este bloque: smoke en vivo contra un proyecto de PRUEBA de
+  TIA (solo el operario), y el push de los dos commits.
