@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
-echo [1/3] Sincronizando ramas remotas...
+echo [1/4] Sincronizando ramas remotas...
 git fetch --all --prune
 if %ERRORLEVEL% NEQ 0 (
     echo =========================================
@@ -58,7 +58,7 @@ if not "%CHOICE%"=="" (
 )
 
 echo.
-echo [2/3] Bajando ultimos commits de [%CURRENT_BRANCH%]...
+echo [2/4] Bajando ultimos commits de [%CURRENT_BRANCH%]...
 git pull --ff-only origin "%CURRENT_BRANCH%"
 if %ERRORLEVEL% NEQ 0 (
     echo =========================================
@@ -70,4 +70,21 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 echo.
-pause
+cd /d "%~dp0frontend"
+echo [3/4] Instalando dependencias en frontend...
+call npm install
+if errorlevel 1 (
+    echo ERROR al ejecutar npm install. Revisa que Node.js este instalado.
+    pause
+    exit /b 1
+)
+echo [4/4] Compilando frontend (npm run build)...
+call npm run build
+if errorlevel 1 (
+    echo ERROR al compilar el frontend.
+    pause
+    exit /b 1
+)
+
+echo.
+pause
