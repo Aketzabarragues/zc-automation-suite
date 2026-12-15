@@ -317,11 +317,11 @@ def test_slot_que_no_existe_y_texto_vacio_es_noop(tmp_path: Path) -> None:
 
 
 def test_error_si_no_hay_end_data_block(tmp_path: Path) -> None:
-    """Sin END_DATA_BLOCK no se puede inyectar (CASO A): falla explicita."""
+    """Sin END_DATA_BLOCK no se puede inyectar (CASO A): falla tipado."""
     dcl_p, res_p = _write_pair(
         tmp_path, "DATA_BLOCK DB\n  VAR\n  END_VAR\n", _BASE_RES,
     )
-    with pytest.raises(ValueError, match="END_DATA_BLOCK"):
+    with pytest.raises(OperacionError, match="END_DATA_BLOCK"):
         confirmar_comentarios_array(
             dcl_p, res_p, "PReal", {1: "x"}, tipo_array="UDT",
         )
@@ -365,3 +365,118 @@ def test_slot_map_vacio_no_modifica_archivos(tmp_path: Path) -> None:
     assert result.injected == {}
     assert result.updated == {}
     assert result.removed == []
+
+
+# ── Robustez de lectura y escritura ─────────────────────────────────────────
+
+
+def test_un_s7res_ausente_falla_tipado(tmp_path: Path) -> None:
+    """El .s7res que no existe sale como OperacionError, no como OSError crudo."""
+    dcl_p, _res_p = _write_pair(tmp_path, _BASE_DCL, _BASE_RES)
+
+    with pytest.raises(OperacionError, match="No se pudo leer"):
+        confirmar_comentarios_array(
+            dcl_p, tmp_path / "no-existe.s7res", "PReal", {1: "x"},
+        )
+
+
+def test_un_s7res_yaml_invalido_falla_tipado(tmp_path: Path) -> None:
+    """El .s7res corrupto sale como OperacionError, no como yaml.YAMLError crudo."""
+    dcl_p, res_p = _write_pair(tmp_path, _BASE_DCL, "MultiLingualTexts: {roto\n")
+
+    with pytest.raises(OperacionError, match="YAML"):
+        confirmar_comentarios_array(
+            dcl_p, res_p, "PReal", {1: "x"}, tipo_array="UDT",
+        )
+
+
+def test_comentario_largo_sigue_en_una_sola_linea(tmp_path: Path) -> None:
+    """Un comentario de mas de 80 caracteres no parte la entrada del .s7res.
+
+    El ancho por defecto de ``yaml.dump`` (80) partia los comentarios
+    largos en varias lineas YAML; TIA espera una entrada por linea.
+    """
+    texto = "Comentario de dispositivo con palabras " * 5
+    dcl = _BASE_DCL.replace(
+        "END_DATA_BLOCK", "        PReal[1] := ();\nEND_DATA_BLOCK",
+    )
+    dcl_p, res_p = _write_pair(tmp_path, dcl, _BASE_RES)
+
+    confirmar_comentarios_array(dcl_p, res_p, "PReal", {1: texto}, tipo_array="UDT")
+
+    lineas = (tmp_path / "modificado_DB.s7res").read_text(
+        encoding="utf-8-sig"
+    ).splitlines()
+    assert sum(1 for linea in lineas if "Comentario de dispositivo" in linea) == 1
+
+
+def test_al_actualizar_se_conservan_otros_idiomas_y_entradas_no_mlc(
+    tmp_path: Path,
+) -> None:
+    """Solo se muta el campo ``es-ES`` de la entrada tocada.
+
+    Reconstruir ``MultiLingualTexts`` desde ``mapa_mlc`` perdia las
+    entradas en otros idiomas (en-US, de-DE), las que no son MLC y
+    fabricaba ``es-ES`` a partir del fallback.
+    """
+    res = (
+        "MultiLingualTexts:\n"
+        "  - id: MLC_keep\n"
+        "    es-ES: Viejo\n"
+        "    en-US: Old\n"
+        "  - id: MLC_only_en\n"
+        "    en-US: Just english\n"
+        "  - id: OTRA_CLAVE\n"
+        "    es-ES: No es MLC\n"
+    )
+    dcl = _BASE_DCL.replace(
+        "END_DATA_BLOCK",
+        '        { S7_MLC := "MLC_keep"; }\n'
+        "        PReal_Vis[1] := FALSE;\nEND_DATA_BLOCK",
+    )
+    dcl_p, res_p = _write_pair(tmp_path, dcl, res)
+
+    confirmar_comentarios_array(
+        dcl_p, res_p, "PReal_Vis", {1: "Nuevo"}, tipo_array="Simple",
+    )
+
+    datos = yaml.safe_load(
+        (tmp_path / "modificado_DB.s7res").read_text(encoding="utf-8-sig")
+    )
+    entradas = {e["id"]: e for e in datos["MultiLingualTexts"]}
+    # La entrada tocada cambia solo su es-ES; el resto de idiomas se queda.
+    assert entradas["MLC_keep"] == {
+        "id": "MLC_keep",
+        "es-ES": "Nuevo",
+        "en-US": "Old",
+    }
+    # La que solo tenia en-US no se fabrica es-ES desde el fallback.
+    assert "es-ES" not in entradas["MLC_only_en"]
+    # La entrada que no es MLC se conserva tal cual.
+    assert entradas["OTRA_CLAVE"]["es-ES"] == "No es MLC"
+
+
+def test_si_falla_la_escritura_el_original_queda_intacto(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """La escritura es atomica: el destino solo cambia al confirmarse el temporal."""
+    dcl_p, res_p = _write_pair(tmp_path, _BASE_DCL, _BASE_RES)
+    antes_dcl = dcl_p.read_bytes()
+    antes_res = res_p.read_bytes()
+
+    def replace_fallando(*args: object, **kwargs: object) -> None:
+        raise OSError("disco lleno")
+
+    monkeypatch.setattr(
+        "zc_suite.simatic.sd.comentarios_array.os.replace", replace_fallando
+    )
+
+    with pytest.raises(OSError, match="disco lleno"):
+        confirmar_comentarios_array(
+            dcl_p, res_p, "PReal", {1: "x"},
+            tipo_array="UDT", escribir_en_original=True,
+        )
+
+    assert dcl_p.read_bytes() == antes_dcl
+    assert res_p.read_bytes() == antes_res

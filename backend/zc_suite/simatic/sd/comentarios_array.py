@@ -60,6 +60,7 @@ Tipo del array:
 from __future__ import annotations
 
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -346,10 +347,24 @@ def _leer_estado(
 
     Returns:
         La tupla ``(texto_dcl, datos_res, textos_mlc, ids_usados)``.
+
+    Raises:
+        OperacionError: si alguno de los dos ficheros no se puede leer o el
+            ``.s7res`` no es un YAML valido.
     """
-    texto_dcl = ruta_dcl.read_text(encoding=SD_ENCODING)
-    texto_res = ruta_res.read_text(encoding=SD_ENCODING)
-    datos_res = yaml.safe_load(texto_res) or {}
+    try:
+        texto_dcl = ruta_dcl.read_text(encoding=SD_ENCODING)
+        texto_res = ruta_res.read_text(encoding=SD_ENCODING)
+    except OSError as exc:
+        raise OperacionError(
+            f"No se pudo leer el par '{ruta_dcl.name}' / '{ruta_res.name}': {exc}"
+        ) from exc
+    try:
+        datos_res = yaml.safe_load(texto_res) or {}
+    except yaml.YAMLError as exc:
+        raise OperacionError(
+            f"El .s7res '{ruta_res.name}' no es un YAML valido: {exc}"
+        ) from exc
     textos_mlc = [
         {"id": k, "es-ES": v}
         for k, v in mapa_mlc(texto_res).items()
@@ -402,9 +417,9 @@ def _caso_a(
         f"        {nombre_array}[{indice}] := ();"
     )
     if "\nEND_DATA_BLOCK" not in texto_dcl:
-        raise ValueError(
-            f"confirmar_comentarios_array: '{ruta_dcl}' no contiene "
-            f"'END_DATA_BLOCK'; no se donde inyectar '{nombre_array}[{indice}]'."
+        raise OperacionError(
+            f"El .s7dcl '{ruta_dcl}' no contiene 'END_DATA_BLOCK'; no se "
+            f"donde inyectar '{nombre_array}[{indice}]'."
         )
     texto_dcl = texto_dcl.replace(
         "\nEND_DATA_BLOCK", f"{inyeccion}\nEND_DATA_BLOCK", 1,
@@ -513,6 +528,44 @@ def _caso_d(
     return texto_dcl, ids_usados, textos_mlc
 
 
+def _fusionar_multilingual_texts(
+    datos_res: dict[str, Any],
+    textos_mlc: list[dict[str, str]],
+    resultado: ResultadoArray,
+    ids_a_eliminar: set[str],
+) -> None:
+    """Reescribe ``MultiLingualTexts`` del ``.s7res`` preservando lo original.
+
+    Reconstruir la lista desde ``mapa_mlc`` perdia las entradas en otros
+    idiomas (en-US, de-DE), las que no son MLC y fabricaba ``es-ES`` a
+    partir del fallback para las que solo tenian otro idioma. Solo se muta
+    el campo ``es-ES`` de las entradas que la operacion toco (actualizadas
+    o inyectadas); las eliminadas salen y las MLC nuevas se anaden al
+    final.
+    """
+    originales = datos_res.get("MultiLingualTexts") or []
+    texto_final = {t["id"]: t.get("es-ES", "") for t in textos_mlc}
+    tocados = set(resultado.updated.values()) | set(resultado.injected.values())
+    fusion: list[Any] = []
+    ids_originales: set[str] = set()
+    for entrada in originales:
+        if isinstance(entrada, dict):
+            mlc_id = str(entrada.get("id", ""))
+            ids_originales.add(mlc_id)
+            if mlc_id in ids_a_eliminar:
+                continue
+            if mlc_id in tocados:
+                entrada["es-ES"] = texto_final.get(mlc_id, "")
+        fusion.append(entrada)
+    for t in textos_mlc:
+        mlc_id = t["id"]
+        if mlc_id in ids_originales or mlc_id in ids_a_eliminar:
+            continue
+        if mlc_id in tocados:
+            fusion.append({"id": mlc_id, "es-ES": t.get("es-ES", "")})
+    datos_res["MultiLingualTexts"] = fusion
+
+
 def _escribir_resultados(
     ruta_dcl: Path,
     ruta_res: Path,
@@ -525,6 +578,11 @@ def _escribir_resultados(
     Por defecto a ``modificado_<fichero>`` (no toca los originales, igual
     que el script original del operario); con ``escribir_en_original``
     sobre los originales, para acumular cambios sobre el mismo DB.
+
+    La escritura es atomica (temporal + ``os.replace``) y el ``.s7res`` va
+    primero: una muerte del proceso a mitad del par deja entradas MLC
+    huerfanas en el ``.s7res`` (inofensivas), no el ``.s7dcl`` apuntando a
+    un MLC que no existe.
     """
     if escribir_en_original:
         salida_dcl = ruta_dcl
@@ -532,12 +590,20 @@ def _escribir_resultados(
     else:
         salida_dcl = ruta_dcl.parent / f"modificado_{ruta_dcl.name}"
         salida_res = ruta_res.parent / f"modificado_{ruta_res.name}"
-    salida_dcl.write_text(texto_dcl, encoding=SD_ENCODING, newline=SD_NEWLINE)
-    salida_res.write_text(
-        yaml.dump(datos_res, allow_unicode=True, sort_keys=False),
-        encoding=SD_ENCODING,
-        newline=SD_NEWLINE,
+    # ``width`` grande: el ancho por defecto de 80 parte los comentarios
+    # largos en varias lineas YAML y TIA espera una entrada por linea.
+    texto_res = yaml.dump(
+        datos_res, allow_unicode=True, sort_keys=False, width=10**6
     )
+    _escribir_atomico(salida_res, texto_res)
+    _escribir_atomico(salida_dcl, texto_dcl)
+
+
+def _escribir_atomico(ruta: Path, texto: str) -> None:
+    """Escribe ``texto`` en ``ruta`` sin dejar el destino a medias."""
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    temporal.write_text(texto, encoding=SD_ENCODING, newline=SD_NEWLINE)
+    os.replace(temporal, ruta)
 
 
 def confirmar_comentarios_array(
@@ -602,10 +668,7 @@ def confirmar_comentarios_array(
             ids_a_eliminar,
         )
 
-    # Limpiar entradas eliminadas del .s7res.
-    datos_res["MultiLingualTexts"] = [
-        t for t in textos_mlc if t.get("id") not in ids_a_eliminar
-    ]
+    _fusionar_multilingual_texts(datos_res, textos_mlc, resultado, ids_a_eliminar)
 
     _escribir_resultados(
         ruta_dcl,
