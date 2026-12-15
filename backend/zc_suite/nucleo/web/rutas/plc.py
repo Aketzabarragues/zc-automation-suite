@@ -47,6 +47,13 @@ def seleccionar() -> tuple[Response, int]:
     borra los datos de area del PLC anterior. El trabajo ``escanear`` recibe
     el PLC por parametro, asi que encolarlo antes de seleccionar no hace que
     se escanee otro PLC.
+
+    El chequeo contra la lista y la seleccion con escaneo fresco van bajo un
+    solo lock de la sesion (``seleccionar_plc``): si el hilo de TIA pierde el
+    portal entre medias, la seleccion no queda en una sesion vaciada. En la
+    ruta 202 la seleccion va despues de encolar (para no tocar la sesion con
+    un 409): ahi queda una ventana minima, cosmetica, que el siguiente GET
+    corrige.
     """
     datos = _cuerpo()
     plc = str(datos.get("plc") or "").strip()
@@ -54,14 +61,11 @@ def seleccionar() -> tuple[Response, int]:
         return jsonify({"error": "No se ha indicado el PLC."}), 400
 
     sesion = _sesion()
-    desconocido = _plc_desconocido(sesion, plc)
-    if desconocido is not None:
-        return desconocido
-
-    escaneo = sesion.escaneo_fresco(plc)
+    conocido, escaneo = sesion.seleccionar_plc(plc)
+    if not conocido:
+        return jsonify({"error": f"El PLC '{plc}' no esta en la lista de PLCs."}), 400
     if escaneo is not None:
         # Sin trabajo que encolar no puede haber 409: la seleccion se aplica.
-        sesion.seleccionar(plc)
         return jsonify({"plc": plc, "escaneo": escaneo.estado()}), 200
     respuesta, codigo = lanzar(escanear, plc=plc, sesion=sesion)
     if codigo == 202:

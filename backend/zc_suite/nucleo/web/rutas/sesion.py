@@ -21,15 +21,21 @@ rutas = Blueprint("sesion", __name__, url_prefix="/api/v1")
 
 @rutas.get("/sesion")
 def estado_sesion() -> Response:
-    """El estado de la sesion: lo que la SPA necesita para hidratarse."""
+    """El estado de la sesion: lo que la SPA necesita para hidratarse.
+
+    La sesion y los datos de las areas se leen en un solo snapshot
+    (``estado_hidratacion``): si entre medias el hilo de TIA perdiera el
+    portal, la respuesta no mezclaria la seleccion con las areas vaciadas.
+    """
     sesion = _sesion()
-    estado = sesion.estado()
-    estado["tia"] = servicio().estado()
-    estado["areas"] = {
-        id_area: {**obtener(), **sesion.datos_area(id_area)}
+    snapshot = sesion.estado_hidratacion()
+    datos_area = snapshot.pop("datos_area")
+    snapshot["tia"] = servicio().estado()
+    snapshot["areas"] = {
+        id_area: {**obtener(), **datos_area.get(id_area, {})}
         for id_area, obtener in current_app.config.get(CLAVE_SESION_AREAS, {}).items()
     }
-    return jsonify(estado)
+    return jsonify(snapshot)
 
 
 def _sesion() -> Sesion:
