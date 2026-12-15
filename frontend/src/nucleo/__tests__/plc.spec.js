@@ -42,6 +42,17 @@ describe("VistaPlc", () => {
     expect(wrapper.find('[data-testid="plc-actualizar"]').attributes("disabled")).toBeDefined();
   });
 
+  it("con un trabajo en curso los botones de conexion quedan deshabilitados", () => {
+    const tia = useTiaStore();
+    tia.aplicar({ conectado: true, trabajo_actual: "conectar" });
+
+    const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
+
+    // Ni conectar ni desconectar durante un trabajo del hilo de TIA.
+    expect(wrapper.find('[data-testid="plc-conectar"]').attributes("disabled")).toBeDefined();
+    expect(wrapper.find('[data-testid="plc-desconectar"]').attributes("disabled")).toBeDefined();
+  });
+
   it("con un error de conexion se ve la franja de aviso", () => {
     const tia = useTiaStore();
     tia.ultimo_error = "TIA Portal no responde.";

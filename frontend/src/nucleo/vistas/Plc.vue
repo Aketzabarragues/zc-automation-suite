@@ -142,7 +142,7 @@ onMounted(() => {
             <Button
               type="button"
               data-testid="plc-conectar"
-              :disabled="tia.conectado"
+              :disabled="tia.conectado || !!tia.trabajo_actual"
               @click="tia.conectar()"
             >
               <PlugZapIcon data-icon="inline-start" />
@@ -152,7 +152,7 @@ onMounted(() => {
               type="button"
               variant="outline"
               data-testid="plc-desconectar"
-              :disabled="!tia.conectado"
+              :disabled="!tia.conectado || !!tia.trabajo_actual"
               @click="tia.desconectar()"
             >
               <PowerIcon data-icon="inline-start" />
