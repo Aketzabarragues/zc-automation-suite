@@ -14,6 +14,9 @@ Atributos:
         sub-elementos, p.ej. ``<MultilingualText>`` para comments).
     MULTI_LINGUAL_TEXT_TAG: XPath para ``<MultilingualText>``
         (estructura del comment per-constant en TIA V21).
+    MULTI_LINGUAL_TEXT_ITEM_TAG: XPath para ``<MultilingualTextItem>``
+        (la entrada de idioma dentro del ``<MultilingualText>``).
+    ATTRIBUTE_LIST_TAG: XPath para ``<AttributeList>``.
     TEXT_TAG: XPath para ``<Text>`` dentro de AttributeList del
         ``<MultilingualTextItem>``.
 """
@@ -25,11 +28,15 @@ VALUE_TAG: str = "{*}Value"
 COMMENT_TAG: str = "{*}Comment"
 OBJECT_LIST_TAG: str = "{*}ObjectList"
 MULTI_LINGUAL_TEXT_TAG: str = "{*}MultilingualText"
+MULTI_LINGUAL_TEXT_ITEM_TAG: str = "{*}MultilingualTextItem"
+ATTRIBUTE_LIST_TAG: str = "{*}AttributeList"
 TEXT_TAG: str = "{*}Text"
 
 
 __all__ = [
+    "ATTRIBUTE_LIST_TAG",
     "COMMENT_TAG",
+    "MULTI_LINGUAL_TEXT_ITEM_TAG",
     "MULTI_LINGUAL_TEXT_TAG",
     "NAME_TAG",
     "OBJECT_LIST_TAG",

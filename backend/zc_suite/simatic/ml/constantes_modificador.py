@@ -23,6 +23,8 @@ from typing import Any, cast
 
 from zc_suite.errores import OperacionError
 from zc_suite.simatic.ml.rutas_xml import (
+    ATTRIBUTE_LIST_TAG,
+    MULTI_LINGUAL_TEXT_ITEM_TAG,
     MULTI_LINGUAL_TEXT_TAG,
     NAME_TAG,
     OBJECT_LIST_TAG,
@@ -594,9 +596,11 @@ class ModificadorConstantesUsuario:
             ET.SubElement(mlti_al, local_ns + "Culture").text = "es-ES"
             return ET.SubElement(mlti_al, local_ns + text_local)
         # Reusar el primer <MultilingualTextItem> existente.
-        # Usar wildcard XPath porque element.find() requiere el
-        # nombre con namespace completo para matchear.
-        mlti = mlt.find(f"{OBJECT_LIST_TAG}/MultilingualTextItem")
+        # Todos los segmentos llevan el comodin de namespace: uno sin
+        # cualificar solo matchea tags sin namespace, y con un XML que
+        # declare ``xmlns=`` la reutilizacion no encontraba el item y
+        # creaba un segundo dentro del mismo MultilingualText.
+        mlti = mlt.find(f"{OBJECT_LIST_TAG}/{MULTI_LINGUAL_TEXT_ITEM_TAG}")
         if mlti is None:
             # Tag local: usar el mismo namespace que mlt (heredado).
             local_ns = mlt.tag.split("}", 1)[0] + "}" if "}" in mlt.tag else ""
@@ -609,10 +613,10 @@ class ModificadorConstantesUsuario:
             mlti_al = ET.SubElement(mlti, local_ns + "AttributeList")
             ET.SubElement(mlti_al, local_ns + "Culture").text = "es-ES"
             return ET.SubElement(mlti_al, local_ns + text_local)
-        text_el = mlti.find(f"AttributeList/{TEXT_TAG}")
+        text_el = mlti.find(f"{ATTRIBUTE_LIST_TAG}/{TEXT_TAG}")
         if text_el is None:
             text_el = ET.SubElement(
-                mlti.find("AttributeList"),
+                mlti.find(ATTRIBUTE_LIST_TAG),
                 text_local,
             )
         return text_el
