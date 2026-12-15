@@ -255,6 +255,8 @@ export function crearFuenteDemo({ factor = 1 } = {}) {
 
   function programar(espera, accion) {
     const temporizador = setTimeout(() => {
+      // El id se retira al dispararse: sin esto el arreglo crece sin cota.
+      temporizadores = temporizadores.filter((otro) => otro !== temporizador);
       if (cerrado) return;
       accion();
     }, Math.max(0, Math.round(espera * factor)));
