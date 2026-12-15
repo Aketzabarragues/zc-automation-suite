@@ -15,8 +15,9 @@ los mismos criterios:
   con ese ``codigo`` para el DB de parametros y ``Alarmas`` con ese
   ``proceso == nombre`` para el DB de alarmas. El DB_PARAM **solo** mira a
   ``ParametrosReales`` (como ``main``), aunque PInt comparta ese DB.
-- Sin filas que pasen el filtro, ``num_db = uid`` del proceso (convencion
-  legacy) y un aviso.
+- Sin filas que pasen el filtro con ``Num.DB`` valido, ``num_db = uid``
+  del proceso (convencion legacy) y un aviso. ``DB0`` no es un numero de
+  DB valido en TIA.
 - La tabla de variables del proceso es ``<uid>_<codigo>``.
 - Cada slot map empieza en ``0`` con el placeholder ``"NO USAR"``: las
   filas con ``numero <= 0`` se descartan y las demas se numeran ``1..N`` en
@@ -104,17 +105,22 @@ def _num_db_de(
     """El ``num_db`` de la primera fila que pasa el filtro.
 
     El filtro es una comparacion exacta (sin ``strip``), como ``main``.
-    Sin filas que pasen el filtro, ``num_db = uid`` del proceso
-    (convencion legacy) y un aviso.
+    Sin filas que pasen el filtro **y traigan ``Num.DB`` valido**,
+    ``num_db = uid`` del proceso (convencion legacy) y un aviso: ``DB0``
+    no es un numero de DB valido en TIA y una celda vacia se coerce a 0.
     """
     filtradas = [
         fila for fila in filas if str(fila.get(campo, "") or "") == valor
     ]
+    filtradas = [
+        fila for fila in filtradas if int(fila.get("num_db", 0) or 0) > 0
+    ]
     if filtradas:
         return int(filtradas[0].get("num_db", 0) or 0)
     msg = (
-        f"Proceso uid={proc_uid} ({etiqueta}): no hay filas en el Excel; "
-        f"se usa num_db={proc_uid} como fallback (convencion legacy)."
+        f"Proceso uid={proc_uid} ({etiqueta}): ninguna fila del Excel trae "
+        f"Num.DB valido; se usa num_db={proc_uid} como fallback "
+        f"(convencion legacy)."
     )
     warnings.append(msg)
     logger.warning(msg)

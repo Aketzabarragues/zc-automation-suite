@@ -110,12 +110,12 @@ def test_el_num_db_por_defecto_es_el_uid_con_warning() -> None:
     assert tabla == "100_CPR"
     assert len(warnings) == 2
     assert warnings[0] == (
-        "Proceso uid=100 (PReal/PInt): no hay filas en el Excel; "
-        "se usa num_db=100 como fallback (convencion legacy)."
+        "Proceso uid=100 (PReal/PInt): ninguna fila del Excel trae "
+        "Num.DB valido; se usa num_db=100 como fallback (convencion legacy)."
     )
     assert warnings[1] == (
-        "Proceso uid=100 (ALM): no hay filas en el Excel; "
-        "se usa num_db=100 como fallback (convencion legacy)."
+        "Proceso uid=100 (ALM): ninguna fila del Excel trae "
+        "Num.DB valido; se usa num_db=100 como fallback (convencion legacy)."
     )
 
 
@@ -129,8 +129,8 @@ def test_el_num_db_de_param_no_mira_a_pint() -> None:
 
     assert db_param == "DB100_CPR_PARAM"
     assert warnings == [
-        "Proceso uid=100 (PReal/PInt): no hay filas en el Excel; "
-        "se usa num_db=100 como fallback (convencion legacy)."
+        "Proceso uid=100 (PReal/PInt): ninguna fila del Excel trae "
+        "Num.DB valido; se usa num_db=100 como fallback (convencion legacy)."
     ]
 
 
@@ -143,9 +143,40 @@ def test_el_filtro_de_codigo_es_exacto_sin_strip() -> None:
 
     assert db_param == "DB100_CPR_PARAM"
     assert warnings == [
-        "Proceso uid=100 (PReal/PInt): no hay filas en el Excel; "
-        "se usa num_db=100 como fallback (convencion legacy)."
+        "Proceso uid=100 (PReal/PInt): ninguna fila del Excel trae "
+        "Num.DB valido; se usa num_db=100 como fallback (convencion legacy)."
     ]
+
+
+def test_un_num_db_vacio_no_produce_db0() -> None:
+    """Una fila que pasa el filtro con ``Num.DB`` vacio no da ``DB0``.
+
+    El parser coerce la celda vacia a 0 y ``DB0`` no es un numero de DB
+    valido en TIA: la fila se descarta y, si no queda ninguna, aplica el
+    fallback a ``uid`` con su aviso.
+    """
+    warnings: list[str] = []
+    preal = [{"codigo": "CPR", "numero": 1, "num_db": 0}]
+    db_param, db_alm, _ = _nombres(_proceso(), preal, _alm(), 100, warnings)
+
+    assert db_param == "DB100_CPR_PARAM"
+    # Alarmas si trae Num.DB: su nombre sale normal, sin aviso.
+    assert db_alm == "DB55100_CPR_ALM"
+    assert warnings == [
+        "Proceso uid=100 (PReal/PInt): ninguna fila del Excel trae "
+        "Num.DB valido; se usa num_db=100 como fallback (convencion legacy)."
+    ]
+
+
+def test_se_descarta_la_fila_con_num_db_vacio_y_gana_la_primera_valida() -> None:
+    """Con varias filas del mismo codigo, gana la primera con ``Num.DB``."""
+    preal = [
+        {"codigo": "CPR", "numero": 1, "num_db": 0},
+        {"codigo": "CPR", "numero": 2, "num_db": 53100},
+    ]
+    db_param, _, _ = _nombres(_proceso(), preal, _alm(), 100, [])
+
+    assert db_param == "DB53100_CPR_PARAM"
 
 
 def test_alm_filtra_por_nombre_y_no_por_codigo() -> None:
