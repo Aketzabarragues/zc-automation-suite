@@ -18,6 +18,7 @@ from zc_suite.nucleo.app.config import (
     config_incompatible,
     escribir_config,
     estado_config,
+    leer_datos,
     resolver_ruta_config,
     ruta_plantilla,
 )
@@ -169,6 +170,20 @@ def test_un_config_que_no_es_json_falla(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="JSON valido"):
         cargar_config(ruta)
+
+
+def test_un_config_que_no_es_un_objeto_falla(tmp_path: Path) -> None:
+    """Un JSON valido que no es un objeto (``[1, 2, 3]``) sale tipado.
+
+    ``leer_datos`` devolvia la lista tal cual y ``recargar_config_app``
+    ejecutaba ``datos.get("areas", {})`` sobre ella: AttributeError y un
+    500 generico en vez de ConfigError.
+    """
+    ruta = tmp_path / "config.json"
+    ruta.write_text("[1, 2, 3]", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="objeto"):
+        leer_datos(ruta)
 
 
 def test_un_config_bloqueado_falla_tipado(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

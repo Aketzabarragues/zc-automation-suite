@@ -9,6 +9,17 @@ from typing import Any
 from zc_suite.nucleo.funciones.bloques.preparar import preparar
 
 
+def _detalle_paso(eventos: list[tuple[str, dict[str, Any]]], paso: str) -> str:
+    """El detalle de un paso del ultimo trabajo."""
+    for tipo, carga in reversed(eventos):
+        if tipo != "progress":
+            continue
+        for etapa in carga["stages"]:
+            if etapa["id"] == paso:
+                return etapa.get("detail") or ""
+    return ""
+
+
 def test_preparar_en_v21_exporta_y_parsea(
     entorno: Any,
     esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
@@ -43,6 +54,26 @@ def test_preparar_en_v18_salta_la_exportacion(
     preparado = evento["resultado"]["bloques"][0]
     assert preparado["extended"]["comment"] == ""
     assert preparado["extended"]["title"] is None
+
+
+def test_preparar_avisa_de_los_bloques_que_no_estan_en_el_plc(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+) -> None:
+    """Un bloque que no existe en el PLC no se exporta: el detalle lo dice.
+
+    El detalle cuenta los exportados de verdad, no los pedidos, y nombra
+    los que el PLC no tiene.
+    """
+    servicio, _ts, _bloques, eventos = entorno
+
+    job_id = servicio.lanzar(preparar, plc="ZC_PLC_STD", nombres=["DB10", "DB404"])
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "ok"
+    detalle = _detalle_paso(eventos, "exportar")
+    assert "1 bloques exportados" in detalle
+    assert "DB404" in detalle
 
 
 def test_preparar_sin_bloques_falla(

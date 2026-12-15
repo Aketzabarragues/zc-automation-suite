@@ -290,7 +290,8 @@ def leer_datos(ruta: Path) -> dict[str, Any]:
     llamador).
 
     Raises:
-        ConfigError: si el fichero no existe o no es JSON valido.
+        ConfigError: si el fichero no existe, no es JSON valido o no es un
+            objeto JSON.
     """
     try:
         # ``utf-8-sig`` lee igual un fichero con BOM que sin el: hay
@@ -299,11 +300,16 @@ def leer_datos(ruta: Path) -> dict[str, Any]:
     except OSError as exc:
         raise ConfigError(f"No se pudo leer el {NOMBRE_CONFIG} de {ruta}: {exc}") from exc
     try:
-        return json.loads(texto)
+        datos = json.loads(texto)
     except json.JSONDecodeError as exc:
         raise ConfigError(
             f"El {NOMBRE_CONFIG} de {ruta} no es JSON valido: {exc}"
         ) from exc
+    # Sin el chequeo, un JSON de primer nivel que no es objeto (``[1,2,3]``)
+    # llega a los llamadores como lista y revientan en ``datos.get(...)``.
+    if not isinstance(datos, dict):
+        raise ConfigError(f"El {NOMBRE_CONFIG} de {ruta} no es un objeto JSON.")
+    return datos
 
 
 def escribir_config(ruta: Path, datos: dict[str, Any]) -> None:

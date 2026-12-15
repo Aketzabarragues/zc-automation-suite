@@ -68,14 +68,19 @@ def preparar(job: Job, plc: str, nombres: list[str]) -> dict[str, Any]:
     if con_comentario:
         editor = workdir_editor_bloques()
         with job.paso("exportar") as paso:
-            exportar_bloques(
+            resultado = exportar_bloques(
                 job.tia.portal,
                 plc,
                 editor.preview,
                 nombres,
                 version_tia=version,
             )
-            paso["detail"] = f"{len(nombres)} bloques exportados"
+            paso["detail"] = f"{resultado['cantidad']} bloques exportados"
+            omitidos = resultado["omitidos"]
+            if omitidos:
+                aviso = f"No se encontraron en el PLC: {', '.join(omitidos)}"
+                paso["detail"] = f"{paso['detail']}. {aviso}"
+                logger.warning("Preparar bloques en %s: %s", plc, aviso)
         with job.paso("parsear") as paso:
             for bloque in leidos:
                 cabeceras[str(bloque["nombre"])] = titulo_y_comentario(
