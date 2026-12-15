@@ -68,6 +68,7 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
 )
 from zc_suite.errores import OperacionError
 from zc_suite.nucleo.sesion import Sesion
+from zc_suite.nucleo.tia.errores import CanceladoError
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.workdir import Workdir, workdir
 from zc_suite.simatic.sd import confirmar_comentarios_array
@@ -150,7 +151,7 @@ def sincronizar(
 
     # ── 2. Calcular diferencias de dispositivos ──────────────────────────
     with job.paso("diferencias") as paso:
-        diffs, diff_n_max = _calcular_diferencias(almacen, config, plc, carpeta)
+        diffs, diff_n_max = _calcular_diferencias(almacen, config, plc, carpeta, job)
         paso["detail"] = _resumen_diferencias(diffs)
 
     # ── 3. Preparar operaciones ─────────────────────────────────────────
@@ -170,27 +171,38 @@ def sincronizar(
         time.sleep(PAUSA_CONSOLIDACION_S)
         paso["detail"] = f"TIA consolida ({PAUSA_CONSOLIDACION_S:g} s)"
 
-    # ── 6. Re-exportar etiquetas ────────────────────────────────────────
-    with job.paso("reexportar") as paso:
-        _reexportar_etiquetas(job, plc, carpeta, cambios, paso)
+    # ── 6-10. Re-exportar, editar, importar, compilar y comentar. Van
+    # dentro de un try: si algo falla **despues** de que la transaccion de
+    # N_MAX quedara confirmada, el error tiene que decir que el N_MAX se
+    # confirmo (si no, el operario cree que no se cambio nada en TIA).
+    try:
+        # ── 6. Re-exportar etiquetas ────────────────────────────────────
+        with job.paso("reexportar") as paso:
+            _reexportar_etiquetas(job, plc, carpeta, cambios, paso)
 
-    # ── 7. Editar los XML en disco ──────────────────────────────────────
-    with job.paso("editar") as paso:
-        edicion = _editar_xml(carpeta, cambios, paso)
+        # ── 7. Editar los XML en disco ──────────────────────────────────
+        with job.paso("editar") as paso:
+            edicion = _editar_xml(carpeta, cambios, paso)
 
-    # ── 8. Tx B: los dispositivos (offline) ─────────────────────────────
-    with job.paso("tx_dispositivos") as paso:
-        _paso_dispositivos(job, plc, carpeta, transacciones, cambios, paso)
+        # ── 8. Tx B: los dispositivos (offline) ─────────────────────────
+        with job.paso("tx_dispositivos") as paso:
+            _paso_dispositivos(job, plc, carpeta, transacciones, cambios, paso)
 
-    # ── 9. Compilar los bloques ─────────────────────────────────────────
-    with job.paso("compilar") as paso:
-        detalle_compilacion = _compilar_dispositivos(job, plc, config, paso)
+        # ── 9. Compilar los bloques ─────────────────────────────────────
+        with job.paso("compilar") as paso:
+            detalle_compilacion = _compilar_dispositivos(job, plc, config, paso)
 
-    # ── 10. Tx C: los comentarios (offline, solo V21+) ──────────────────
-    with job.paso("tx_comentarios") as paso:
-        paso["detail"] = _aplicar_comentarios(
-            job, plc, almacen, config, carpeta, transacciones
-        )
+        # ── 10. Tx C: los comentarios (offline, solo V21+) ──────────────
+        with job.paso("tx_comentarios") as paso:
+            paso["detail"] = _aplicar_comentarios(
+                job, plc, almacen, config, carpeta, transacciones
+            )
+    except CanceladoError:
+        raise
+    except Exception as exc:
+        raise OperacionError(
+            f"{exc}. {resumen_transacciones(transacciones)}"
+        ) from exc
 
     # ── 11. Recalcular la prevision ─────────────────────────────────────
     with job.paso("prevision") as paso:
@@ -236,11 +248,12 @@ def _calcular_diferencias(
     config: ConfigArea,
     plc: str,
     carpeta: Workdir,
+    job: Job,
 ) -> tuple[dict[str, DiffTabla], DiffNMax]:
     """El diff de cada tabla de dispositivos y el de los N_MAX."""
     return (
         _calcular_diffs(almacen, config, plc, carpeta.variables_export),
-        _calcular_diff_n_max(almacen, config, plc, carpeta.variables_export),
+        _calcular_diff_n_max(job, almacen, config, plc, carpeta.variables_export),
     )
 
 
@@ -505,18 +518,41 @@ def _calcular_diffs(
 
 
 def _calcular_diff_n_max(
+    job: Job,
     almacen: AlmacenExcel,
     config: ConfigArea,
     plc: str,
     export: Path,
 ) -> DiffNMax:
-    """El diff de los N_MAX, contra el XML exportado."""
+    """El diff de los N_MAX, contra el XML exportado.
+
+    Si la tabla no esta en TIA (o no se pudo exportar), se avisa: el
+    trabajo no puede comparar nada, y sin aviso diria "no habia nada que
+    aplicar" cuando en realidad no se pudo comprobar.
+    """
     xml = disp_localizar_xml(export, config.tabla_nmax)
-    return disp_calcular_diff_n_max(
+    diff = disp_calcular_diff_n_max(
         config.tabla_nmax,
         almacen.valores_n_max_de(plc),
         xml if xml is not None else export / f"{config.tabla_nmax}.xml",
     )
+    if diff.xml_ausente:
+        aviso = (
+            f"La tabla de N_MAX '{config.tabla_nmax}' no existe en TIA (o no se "
+            "pudo exportar): no se puede comparar, no se propone ningun cambio "
+            "de N_MAX."
+        )
+        logger.warning(aviso)
+        job.log(aviso, nivel="warning")
+    elif diff.xml_corrupto:
+        aviso = (
+            f"La tabla de N_MAX '{config.tabla_nmax}' no se pudo leer (XML "
+            "corrupto): no se puede comparar, no se propone ningun cambio "
+            "de N_MAX."
+        )
+        logger.warning(aviso)
+        job.log(aviso, nivel="warning")
+    return diff
 
 
 def _aplicar_n_max_y_renombres(
