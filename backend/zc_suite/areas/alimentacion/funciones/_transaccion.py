@@ -9,10 +9,12 @@ es puro respecto a TIA.
 """
 from __future__ import annotations
 
+from contextlib import ExitStack
 from typing import Any
 
 from zc_suite.areas.alimentacion.sincronizacion_comun import (
     estado_confirmada,
+    estado_no_ejecutada,
     estado_revertida,
     resumen_transacciones,
 )
@@ -44,8 +46,20 @@ def _transaccion(
         Exception: lo que falle dentro de la transaccion, con el estado de
             las transacciones anadido al mensaje.
     """
+    # La entrada al contexto y el cuerpo van por separado: si la
+    # transaccion ni siquiera se abre (no hay proyecto, o ``start_transaction``
+    # falla), no se revirtio nada. Marcarlo como revertida seria mentir:
+    # el mensaje diria que TIA no guardo nada cuando no se abrio nada.
+    pila = ExitStack()
     try:
-        with transaccion(job, texto):
+        pila.enter_context(transaccion(job, texto))
+    except Exception as exc:
+        estado_no_ejecutada(transacciones, clave, f"no se pudo abrir: {exc}")
+        raise OperacionError(
+            f"{exc}. {resumen_transacciones(transacciones)}"
+        ) from exc
+    try:
+        with pila:
             operacion()
     except CanceladoError:
         # La cancelacion del operario no es un fallo: sale tal cual para que
