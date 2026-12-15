@@ -555,7 +555,6 @@ def _preparar_operaciones(
 def _aplicar_n_max(
     job: Job,
     plc: str,
-    tabla: str,
     ops_n_max: list[dict[str, Any]],
 ) -> None:
     """Aplica en linea el valor de los N_MAX del proceso."""
@@ -591,7 +590,7 @@ def _paso_n_max(
         transacciones,
         "n_max",
         "Actualizando los N_MAX del proceso",
-        lambda: _aplicar_n_max(job, plc, mapa.table_name, ops_n_max),
+        lambda: _aplicar_n_max(job, plc, ops_n_max),
         f"{len(ops_n_max)} N_MAX",
     )
     return f"{transacciones['n_max']['estado']}: {len(ops_n_max)} N_MAX"

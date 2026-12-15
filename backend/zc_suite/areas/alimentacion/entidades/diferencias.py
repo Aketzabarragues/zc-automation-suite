@@ -60,11 +60,6 @@ class DiffEntidades:
     xml_ausente: bool = False
     operaciones: list[dict[str, Any]] = field(default_factory=list)
 
-    @property
-    def vacio(self) -> bool:
-        """``True`` si no hay ningun cambio."""
-        return not (self.agregados or self.eliminados or self.renombrados)
-
 
 @dataclass(frozen=True)
 class DiffComentarios:
@@ -93,11 +88,6 @@ class DiffComentarios:
     actualizados: list[int]
     sin_cambios: list[int]
     xml_ausente: bool = False
-
-    @property
-    def total_cambios(self) -> int:
-        """Los comentarios que hay que aplicar (agregados + actualizados)."""
-        return len(self.agregados) + len(self.actualizados)
 
 
 # ── la lectura del par SimaticSD ────────────────────────────────────────────
