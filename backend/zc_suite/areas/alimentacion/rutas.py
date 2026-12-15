@@ -47,7 +47,7 @@ from zc_suite.areas.alimentacion.funciones.entidades.generar_prevision import (
 from zc_suite.areas.alimentacion.funciones.entidades.sincronizar import (
     sincronizar as ent_sincronizar,
 )
-from zc_suite.areas.alimentacion.funciones.excel.cargar import cargar
+from zc_suite.areas.alimentacion.funciones.excel.cargar import PREFIJO_TEMPORAL, cargar
 from zc_suite.areas.alimentacion.funciones.procesos.crear import (
     crear as proc_crear_aplicar,
 )
@@ -86,9 +86,6 @@ TAMANO_MAXIMO = 20 * 1024 * 1024
 
 #: Campo del multipart donde va el fichero.
 CAMPO_FICHERO = "fichero"
-
-#: Prefijo de la carpeta temporal donde se deja la subida.
-PREFIJO_TEMPORAL = "zc_excel_"
 
 rutas = Blueprint(f"area_{ID}", __name__, url_prefix=f"/api/v1/areas/{ID}")
 
