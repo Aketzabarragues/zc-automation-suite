@@ -129,9 +129,42 @@ class Sesion:
             plc: el nombre del PLC. Vacio para deseleccionar.
         """
         with self._lock:
-            if plc != self._seleccionado:
-                self._datos_area.clear()
-            self._seleccionado = plc
+            self._seleccionar(plc)
+
+    def seleccionar_plc(self, plc: str) -> tuple[bool, Escaneo | None]:
+        """Comprueba que el PLC esta en la lista y lo selecciona, si hay escaneo fresco.
+
+        El chequeo y la seleccion van bajo un solo lock: si entre medias el
+        hilo de TIA pierde el portal (``perder_tia``), la seleccion no queda
+        en una sesion ya vaciada (la SPA se hidrataria con una seleccion
+        inexistente).
+
+        Args:
+            plc: el nombre del PLC.
+
+        Returns:
+            ``(conocido, escaneo_fresco)``. ``conocido`` es ``False`` si el
+            PLC no esta en la lista de PLCs (con la lista vacia, todos valen:
+            una sesion sin listar no debe bloquear). ``escaneo_fresco`` es el
+            escaneo vigente del PLC, o ``None``: sin el, el llamador encola el
+            escaneo y selecciona al encolarlo (``seleccionar``), porque la
+            seleccion solo se aplica si la operacion termina bien.
+        """
+        with self._lock:
+            nombres = {str(item.get("nombre") or "") for item in self._plcs}
+            if nombres and plc not in nombres:
+                return False, None
+            escaneo = self._escaneos.get(plc)
+            if escaneo is None or escaneo.caducado():
+                return True, None
+            self._seleccionar(plc)
+            return True, escaneo
+
+    def _seleccionar(self, plc: str) -> None:
+        """La seleccion, con el lock ya tomado por el llamador."""
+        if plc != self._seleccionado:
+            self._datos_area.clear()
+        self._seleccionado = plc
 
     @property
     def seleccionado(self) -> str:
@@ -290,11 +323,33 @@ class Sesion:
             ``escaneo`` (el del PLC seleccionado, o ``None``).
         """
         with self._lock:
-            seleccionado = self._seleccionado
-            escaneo = self._escaneos.get(seleccionado)
-            return {
-                "plcs": list(self._plcs),
-                "proyecto": dict(self._proyecto) if self._proyecto else None,
-                "plc_seleccionado": seleccionado,
-                "escaneo": escaneo.estado() if escaneo else None,
+            return self._estado_bloqueado()
+
+    def estado_hidratacion(self) -> dict[str, Any]:
+        """El estado de la sesion + los datos de cada area, en un solo snapshot.
+
+        La hidratacion de la SPA no puede mezclar estados: si entre leer la
+        sesion y leer los datos de las areas el hilo de TIA pierde el portal
+        (``perder_tia``), la respuesta llevaba la seleccion con las areas ya
+        vaciadas. Todo se lee bajo un solo lock.
+
+        Returns:
+            Lo de ``estado()`` mas ``datos_area`` (``{area: datos}``).
+        """
+        with self._lock:
+            estado = self._estado_bloqueado()
+            estado["datos_area"] = {
+                area: dict(datos) for area, datos in self._datos_area.items()
             }
+            return estado
+
+    def _estado_bloqueado(self) -> dict[str, Any]:
+        """El estado de la sesion, con el lock ya tomado."""
+        seleccionado = self._seleccionado
+        escaneo = self._escaneos.get(seleccionado)
+        return {
+            "plcs": list(self._plcs),
+            "proyecto": dict(self._proyecto) if self._proyecto else None,
+            "plc_seleccionado": seleccionado,
+            "escaneo": escaneo.estado() if escaneo else None,
+        }

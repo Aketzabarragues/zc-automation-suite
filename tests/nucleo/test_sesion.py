@@ -247,3 +247,112 @@ def test_vaciar_borra_los_datos_de_las_areas() -> None:
     sesion.vaciar()
 
     assert sesion.datos_area("area_x") == {}
+
+
+# ── seleccionar_plc y estado_hidratacion ────────────────────────────────────
+
+
+def test_seleccionar_plc_con_escaneo_fresco_se_selecciona() -> None:
+    """El chequeo y la seleccion son la misma operacion: queda seleccionado."""
+    sesion = _sesion_con_todo()
+    sesion.seleccionar("")  # punto de partida: sin seleccion
+
+    conocido, escaneo = sesion.seleccionar_plc("ZC_PLC_STD")
+
+    assert conocido is True
+    assert escaneo is not None
+    assert sesion.seleccionado == "ZC_PLC_STD"
+
+
+def test_seleccionar_plc_con_plc_desconocido_no_selecciona() -> None:
+    """Un PLC que no esta en la lista no se selecciona: la ruta responde 400."""
+    sesion = _sesion_con_todo()
+    sesion.seleccionar("")
+
+    conocido, escaneo = sesion.seleccionar_plc("PLC-inventado")
+
+    assert conocido is False
+    assert escaneo is None
+    assert sesion.seleccionado == ""
+
+
+def test_seleccionar_plc_sin_escaneo_fresco_no_se_selecciona() -> None:
+    """Sin escaneo fresco el llamador encola el escaneo: no se selecciona todavia."""
+    sesion = _sesion()
+    sesion.guardar_plcs([{"nombre": "ZC_PLC_STD"}])
+
+    conocido, escaneo = sesion.seleccionar_plc("ZC_PLC_STD")
+
+    assert conocido is True
+    assert escaneo is None
+    assert sesion.seleccionado == ""
+
+
+def test_seleccionar_plc_con_escaneo_caducado_no_se_selecciona() -> None:
+    sesion = _sesion()
+    sesion.guardar_plcs([{"nombre": "ZC_PLC_STD"}])
+    sesion.guardar_escaneo("ZC_PLC_STD", [{"nombre": "OB1"}], [], [])
+    escaneo = sesion.escaneo("ZC_PLC_STD")
+    assert escaneo is not None
+    escaneo.momento = datetime.now() - timedelta(seconds=TTL_ESCANEO + 10)
+
+    conocido, fresco = sesion.seleccionar_plc("ZC_PLC_STD")
+
+    assert conocido is True
+    assert fresco is None
+    assert sesion.seleccionado == ""
+
+
+def test_seleccionar_plc_con_lista_vacia_no_bloquea() -> None:
+    """Una sesion sin listar no debe bloquear la seleccion de un PLC valido."""
+    sesion = _sesion()
+
+    conocido, _ = sesion.seleccionar_plc("ZC_PLC_STD")
+
+    assert conocido is True
+
+
+def test_seleccionar_plc_cambia_de_plc_y_borra_las_areas() -> None:
+    """Cambiar por ``seleccionar_plc`` tiene el mismo efecto que ``seleccionar``."""
+    sesion = _sesion_con_todo()
+    sesion.guardar_plcs(
+        [{"nombre": "ZC_PLC_STD"}, {"nombre": "ZC_PLC_OTRO"}],
+        {"nombre": "P", "ruta": "R"},
+    )
+    sesion.guardar_escaneo("ZC_PLC_OTRO", [{"nombre": "OB1"}], [], [])
+
+    conocido, _ = sesion.seleccionar_plc("ZC_PLC_OTRO")
+
+    assert conocido is True
+    assert sesion.seleccionado == "ZC_PLC_OTRO"
+    assert sesion.datos_area("area_x") == {}
+
+
+def test_estado_hidratacion_incluye_las_areas_en_un_solo_snapshot() -> None:
+    """La hidratacion no mezcla estados: sesion y areas salen del mismo lock.
+
+    Si entre leer la sesion y leer las areas el hilo de TIA perdiera el
+    portal (``perder_tia``), la respuesta llevaba la seleccion con las areas
+    ya vaciadas.
+    """
+    sesion = _sesion_con_todo()
+
+    estado = sesion.estado_hidratacion()
+
+    assert estado["plc_seleccionado"] == "ZC_PLC_STD"
+    assert estado["datos_area"]["area_x"] == {"prevision": {"plc": "ZC_PLC_STD"}}
+    # El snapshot no comparte el dict interno: mutarlo no corrompe la sesion.
+    estado["datos_area"]["area_x"]["prevision"] = "otro"
+    assert sesion.datos_area("area_x") == {"prevision": {"plc": "ZC_PLC_STD"}}
+
+
+def test_estado_hidratacion_tras_perder_tia_sale_todo_vacio() -> None:
+    """Un snapshot hecho despues de ``perder_tia`` es coherente: todo vacio."""
+    sesion = _sesion_con_todo()
+
+    sesion.perder_tia()
+    estado = sesion.estado_hidratacion()
+
+    assert estado["plc_seleccionado"] == ""
+    assert estado["escaneo"] is None
+    assert estado["datos_area"] == {}
