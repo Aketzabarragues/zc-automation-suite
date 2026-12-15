@@ -354,6 +354,44 @@ def test_aplicar_offline_verifica_el_resultado(
     assert evento["estado"] == "error"
     assert "No coincide" in evento["error"]
     assert "El titulo" in evento["error"]
+    # La verificacion va despues del import confirmado: el mensaje propio
+    # dice que las propiedades si llegaron, con otro valor (no que el
+    # offline no se aplico, como deciria _error_offline).
+    assert "Fallo al verificar" in evento["error"]
+    assert "si se importaron y se confirmaron" in evento["error"]
+    assert "no se deshacen" not in evento["error"]
+
+
+def test_si_falla_la_importacion_lleva_la_nota_de_lo_ya_confirmado(
+    entorno: Any,
+    esperar_job: Callable[[list[tuple[str, dict[str, Any]]], str], dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """El fallo del import online-offline dice que el rename no se deshace.
+
+    Sin la nota, el operario cree que el trabajo no cambio nada en TIA,
+    cuando el rename de la transaccion online si quedo confirmado.
+    """
+    from zc_suite.nucleo.funciones.bloques import aplicar as modulo_aplicar
+
+    servicio, _ts, _bloques, eventos = entorno
+
+    def _falla(*_args: Any, **_kwargs: Any) -> None:
+        raise RuntimeError("TIA no deja importar")
+
+    monkeypatch.setattr(modulo_aplicar, "importar_bloques", _falla)
+
+    job_id = servicio.lanzar(
+        aplicar,
+        plc="ZC_PLC_STD",
+        cambios={"DB10": {"Name": "DB10_NUEVO", "Title": "El titulo"}},
+        sesion=Sesion(),
+    )
+    evento = esperar_job(eventos, job_id)
+
+    assert evento["estado"] == "error"
+    assert "TIA no deja importar" in evento["error"]
+    assert "El nombre y el numero ya estan confirmados en TIA" in evento["error"]
 
 
 def test_aplicar_offline_solo_importa_la_ultima_edicion(

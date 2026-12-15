@@ -21,6 +21,7 @@ from typing import Any
 
 from zc_suite.errores import OperacionError
 from zc_suite.nucleo.sesion import Sesion
+from zc_suite.nucleo.tia.errores import CanceladoError
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.transaccion import transaccion
 from zc_suite.nucleo.tia.workdir import workdir_editor_bloques
@@ -226,8 +227,21 @@ def _fase_offline(
         paso["detail"] = f"{len(offline)} bloques editados"
 
     with job.paso("importar") as paso:
-        with transaccion(job, "Importar propiedades de bloques"):
-            importar_bloques(job.tia.portal, plc, editor.edicion)
+        try:
+            with transaccion(job, "Importar propiedades de bloques"):
+                importar_bloques(job.tia.portal, plc, editor.edicion)
+        except CanceladoError:
+            # La cancelacion del operario no es un fallo: sale tal cual.
+            raise
+        except Exception as exc:
+            # El nombre y el numero ya estan confirmados en TIA (transaccion
+            # online, que no se deshace): el operario tiene que saberlo para
+            # no creer que el bloque esta como estaba antes.
+            raise OperacionError(
+                f"Importar propiedades de bloques: {exc}. "
+                "El nombre y el numero ya estan confirmados en TIA "
+                "(transaccion propia, no se deshacen)."
+            ) from exc
         paso["detail"] = f"{len(offline)} bloques importados"
 
     return nombres
@@ -318,9 +332,7 @@ def _verificar(
             if leidas[clave] != str(valor)
         )
         if diferencias:
-            raise _error_offline(
-                [nombre], f"verificar: {nombre}: " + "; ".join(diferencias)
-            )
+            raise _error_verificacion([nombre], diferencias)
 
 
 def _error_offline(nombres: list[str], detalle: str) -> OperacionError:
@@ -335,4 +347,22 @@ def _error_offline(nombres: list[str], detalle: str) -> OperacionError:
         f"{', '.join(nombres)}: {detalle}. "
         "El nombre y el numero ya estan confirmados en TIA "
         "(transaccion propia, no se deshacen)."
+    )
+
+
+def _error_verificacion(nombres: list[str], diferencias: list[str]) -> OperacionError:
+    """El fallo de la verificacion: las propiedades **si** se importaron.
+
+    La verificacion va **despues** de la transaccion de importacion
+    confirmada. Decir "el nombre y el numero ya estan confirmados" (lo que
+    dice ``_error_offline``) haria creer que las propiedades no llegaron:
+    lo cierto es que se importaron y se confirmaron, pero al releerlas no
+    coinciden con lo pedido (TIA puede normalizar el valor).
+    """
+    return OperacionError(
+        f"Fallo al verificar las propiedades offline de "
+        f"{', '.join(nombres)}: " + "; ".join(diferencias) + ". "
+        "Las propiedades si se importaron y se confirmaron en TIA, pero "
+        "al releerlas no coinciden con lo pedido: TIA puede haber "
+        "normalizado el valor. Revisa el bloque en TIA."
     )
