@@ -81,7 +81,7 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
 )
 from zc_suite.errores import OperacionError
 from zc_suite.nucleo.sesion import Sesion
-from zc_suite.nucleo.tia.errores import CanceladoError
+from zc_suite.nucleo.tia.errores import CanceladoError, TransaccionError
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.transaccion import transaccion
 from zc_suite.simatic.sd.cabecera import soporta_simaticsd
@@ -508,6 +508,14 @@ def _importar(
             # que el trabajo termine como cancelado y no como error.
             estado_revertida(transacciones, "importar", "el trabajo fue cancelado")
             raise
+        except TransaccionError as exc:
+            # El rollback no se pudo completar (o fallo el commit): el
+            # proyecto puede haber quedado a medias. Decir "revertida" seria
+            # mentira: el mensaje de la excepcion dice la verdad.
+            raise OperacionError(
+                f"Importar proceso: {exc}. "
+                f"{resumen_transacciones(transacciones)}"
+            ) from exc
         except Exception as exc:
             estado_revertida(transacciones, "importar", str(exc))
             raise OperacionError(

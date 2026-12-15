@@ -253,6 +253,34 @@ def test_fallo_en_importar_bloques_revirtiendo(entorno_apply: Any) -> None:
     assert rolls, "la transaccion no se revirtio"
 
 
+def test_si_falla_el_commit_no_se_dice_que_se_revirtio(
+    entorno_apply: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """El commit de la tx falla: el mensaje dice la verdad, no "revertida".
+
+    Un commit fallido puede dejar el proyecto a medias (el rollback puede
+    no completarse); decir "revertida" cuando no se sabe seria mentir.
+    El mensaje de la excepcion de nucleo dice lo que paso de verdad.
+    """
+    proyecto = entorno_apply.proyecto
+
+    def _end(rollback: bool = False) -> None:
+        proyecto.transacciones.append({"rollback": rollback})
+        if not rollback:
+            raise RuntimeError("TIA no confirma la transaccion")
+
+    monkeypatch.setattr(proyecto, "end_transaction", _end)
+
+    evento = entorno_apply.crear(proc_uid=PROC_UID)
+
+    assert evento["estado"] == "error"
+    error = evento["error"]
+    assert "revertida" not in error.lower()
+    assert "Fallo del commit" in error
+    assert "No se confirm\u00f3 nada" in error
+
+
 def test_compilacion_con_error_no_tumba(entorno_apply: Any) -> None:
     """Un error de compilacion NO tumba el apply: success True, ok False."""
     resultado_falso = {
