@@ -15,10 +15,6 @@ export const useSesionStore = defineStore("sesion", {
   state: () => ({
     /** El estado de la sesion, tal y como lo sirve el backend. */
     estado: null,
-    /** `true` cuando ya se ha hidratado (o se ha intentado). */
-    hidratada: false,
-    /** `true` mientras se pide el estado. */
-    cargando: false,
     /** Ultimo error de la hidratacion. */
     error: null,
   }),
@@ -47,15 +43,12 @@ export const useSesionStore = defineStore("sesion", {
       const tia = useTiaStore();
       if (tia.demo) {
         // En el demo no hay backend detras: la sesion la inventamos.
-        this.hidratada = true;
         return;
       }
-      this.cargando = true;
       this.error = null;
       try {
         const datos = await estadoSesion();
         this.estado = datos;
-        this.hidratada = true;
         tia.aplicarSesion(datos.tia || {});
         usePlcStore().aplicarSesion(datos);
       } catch (error) {
@@ -63,8 +56,6 @@ export const useSesionStore = defineStore("sesion", {
         // Sin toast, el fallo de hidratacion no tiene otra superficie: el
         // operario no se enteraria de que la sesion no ha cargado.
         toast.error(error.message);
-      } finally {
-        this.cargando = false;
       }
     },
   },

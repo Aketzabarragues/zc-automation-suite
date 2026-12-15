@@ -56,7 +56,6 @@ describe("store de la sesion", () => {
     expect(plc.plcs).toHaveLength(1);
     expect(plc.seleccionado).toBe("ZC_PLC_STD");
     expect(plc.bloques).toHaveLength(1);
-    expect(sesion.hidratada).toBe(true);
   });
 
   it("el estado de cada area queda accesible", async () => {

@@ -110,9 +110,6 @@ export function crearClienteEventos(opciones = {}) {
       soltar();
       onEstado({ estado: "cerrado" });
     },
-    get esperando() {
-      return temporizador !== null;
-    },
   };
 }
 
@@ -129,7 +126,7 @@ export function arrancarEventos({ demo = false } = {}) {
   const trabajos = useTrabajosStore();
   const logs = useLogsStore();
 
-  tia.demo = demo;
+  tia.fijarDemo(demo);
 
   const cliente = crearClienteEventos({
     crearFuente: demo ? () => crearFuenteDemo() : (destino) => new EventSource(destino),
@@ -147,9 +144,6 @@ export function arrancarEventos({ demo = false } = {}) {
       } else if (evento.type === "log") {
         logs.aplicar(evento);
       }
-    },
-    onEstado: (estado) => {
-      tia.estadoStream = estado.estado;
     },
   });
 

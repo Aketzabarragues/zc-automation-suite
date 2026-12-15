@@ -10,12 +10,6 @@ import { estadoConfig } from "../api.js";
 
 export const useConfigStore = defineStore("config", {
   state: () => ({
-    /** `true` si el backend ya contesto al estado de la configuracion. */
-    cargada: false,
-    /** Ruta del `config.json` en uso. */
-    ruta: "",
-    /** De donde sale: `usuario`, `copia`, `plantilla` o `entorno`. */
-    origen: "",
     /** `true` si el config no sirve. */
     incompatible: false,
     /** El motivo, para el operario. */
@@ -29,16 +23,12 @@ export const useConfigStore = defineStore("config", {
     async cargar() {
       try {
         const datos = await estadoConfig();
-        this.ruta = (datos && datos.ruta) || "";
-        this.origen = (datos && datos.origen) || "";
         this.incompatible = Boolean(datos && datos.incompatible);
         this.motivo = (datos && datos.motivo) || "";
-      } catch (error) {
+      } catch {
         // Sin backend detras (demo) no hay estado que leer.
         this.incompatible = false;
         this.motivo = "";
-      } finally {
-        this.cargada = true;
       }
     },
   },

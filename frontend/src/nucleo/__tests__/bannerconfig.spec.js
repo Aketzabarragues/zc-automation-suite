@@ -75,7 +75,6 @@ describe("BannerConfig", () => {
 
     expect(config.incompatible).toBe(true);
     expect(config.motivo).toContain("areas");
-    expect(config.ruta).toContain("config.json");
   });
 
   it("sin backend no hay banner", async () => {
@@ -83,7 +82,7 @@ describe("BannerConfig", () => {
     const config = useConfigStore();
     await config.cargar();
 
-    expect(config.cargada).toBe(true);
     expect(config.incompatible).toBe(false);
+    expect(config.motivo).toBe("");
   });
 });

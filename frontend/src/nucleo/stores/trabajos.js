@@ -50,8 +50,6 @@ export const useTrabajosStore = defineStore("trabajos", {
     progreso: { ...PROGRESO_VACIO },
     /** Ultimo trabajo terminado. */
     ultimoJob: null,
-    /** Historial de trabajos terminados, del mas reciente al mas antiguo. */
-    historial: [],
     /** Los ultimos trabajos terminados, indexados por ``job_id``. */
     terminados: {},
   }),
@@ -88,10 +86,6 @@ export const useTrabajosStore = defineStore("trabajos", {
       }
 
       this.ultimoJob = registro;
-      this.historial.unshift(registro);
-      if (this.historial.length > MAXIMO_TERMINADOS) {
-        this.historial.pop();
-      }
 
       this.terminados[evento.job] = registro;
       const ids = Object.keys(this.terminados);

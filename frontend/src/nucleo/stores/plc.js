@@ -42,11 +42,6 @@ export const usePlcStore = defineStore("plc", {
     /** `true` si ya hay un escaneo del PLC seleccionado. */
     escaneado: (state) =>
       state.bloques.length > 0 || state.tablas.length > 0 || state.tipos.length > 0,
-
-    /** El PLC seleccionado, con su designacion. */
-    plcActual(state) {
-      return state.plcs.find((plc) => plc.nombre === state.seleccionado) || null;
-    },
   },
 
   actions: {
@@ -190,6 +185,7 @@ export const usePlcStore = defineStore("plc", {
       this.bloques = [];
       this.tablas = [];
       this.tipos = [];
+      this.ocupado = false;
       this.error = null;
     },
   },

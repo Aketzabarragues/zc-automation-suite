@@ -19,8 +19,6 @@ export const useTiaStore = defineStore("tia", {
     ultimo_error: null,
     /** Identificador del trabajo en curso, si lo hay. */
     trabajo_actual: null,
-    /** Estado del stream de eventos. */
-    estadoStream: "cerrado",
     /** `true` en el modo demo (`?demo=1`): no hay backend detras. */
     demo: false,
     /** Aviso de la ultima accion. */
@@ -30,11 +28,18 @@ export const useTiaStore = defineStore("tia", {
   getters: {
     /** Texto del estado de la conexion. */
     etiqueta: (state) => (state.conectado ? "connected" : "idle"),
-    /** `true` si el stream de eventos no esta vivo. */
-    streamCaido: (state) => state.estadoStream !== "conectado",
   },
 
   actions: {
+    /**
+     * Fija el modo demo: en el demo no hay backend detras.
+     *
+     * @param {boolean} valor si estamos en demo.
+     */
+    fijarDemo(valor) {
+      this.demo = Boolean(valor);
+    },
+
     /**
      * Aplica el estado de TIA que viene del backend.
      *
