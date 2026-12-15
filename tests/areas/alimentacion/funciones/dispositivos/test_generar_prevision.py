@@ -10,7 +10,10 @@ no cambian: los cuatro casos del diff.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
+
+import pytest
 
 
 def _filas(resultado: dict[str, Any]) -> dict[int, dict[str, Any]]:
@@ -139,6 +142,45 @@ def test_avisa_de_las_tablas_que_no_estan_en_tia(entorno_disp: Any) -> None:
 
     assert any("no existe en TIA" in aviso for aviso in avisos)
     assert any("2000_Disp_EA" in aviso for aviso in avisos)
+
+
+def test_la_prevision_avisa_si_el_xml_de_n_max_esta_corrupto(
+    entorno_disp: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Un XML de N_MAX truncado se avisa como corrupto, no como inexistente.
+
+    "No existe" y "corrupto" son causas distintas y el operario tiene que
+    saber cual es; ademas el aviso coincide con el resumen: no se propone
+    ningun cambio de N_MAX.
+    """
+    tabla_nmax = entorno_disp.modelo.tabla_nmax
+
+    def _export_corrupto(
+        target_directory_path: str, keep_folder_structure: bool = False
+    ) -> None:
+        carpeta = Path(target_directory_path)
+        carpeta.mkdir(parents=True, exist_ok=True)
+        (carpeta / f"{tabla_nmax}.xml").write_text("<xml><roto>", encoding="utf-8")
+
+    for tabla in entorno_disp.plc.tablas:
+        if tabla._nombre == tabla_nmax:
+            monkeypatch.setattr(tabla, "export", _export_corrupto)
+            break
+    else:
+        raise AssertionError(f"no hay tabla '{tabla_nmax}' en el PLC falso")
+
+    resultado = entorno_disp.prevision()
+
+    avisos = [
+        carga["mensaje"]
+        for tipo, carga in entorno_disp.eventos
+        if tipo == "log" and carga.get("nivel") == "warning"
+    ]
+    assert any("corrupto" in aviso for aviso in avisos), avisos
+    assert "corrupto" in (resultado["nmax"]["nmax_error"] or "")
+    # El aviso coincide con el resumen: nada que actualizar.
+    assert resultado["nmax"]["summary"]["actualizar"] == 0
 
 
 def test_avisa_si_no_hay_tablas_que_exportar(entorno_disp: Any) -> None:

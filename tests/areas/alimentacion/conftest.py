@@ -924,11 +924,13 @@ class Entorno:
         servicio: Any,
         almacen: AlmacenExcel,
         modelo: ConfigArea,
+        plc: Any,
         eventos: list[tuple[str, dict[str, Any]]],
     ) -> None:
         self.servicio = servicio
         self.almacen = almacen
         self.modelo = modelo
+        self.plc = plc
         self.eventos = eventos
 
     def prevision(self, sesion: Any = None) -> dict[str, Any]:
@@ -979,13 +981,14 @@ def entorno_disp(
     )
 
     eventos: list[tuple[str, dict[str, Any]]] = []
+    plc = PlcFalso(constantes_tia, xml_tabla)
     servicio = ServicioTIA(
         publicador=lambda tipo, carga: eventos.append((tipo, carga)),
-        cargador=lambda: TsFalso(PlcFalso(constantes_tia, xml_tabla)),
+        cargador=lambda: TsFalso(plc),
     )
     conectar = servicio.lanzar(tia.conectar)
     _esperar_job(eventos, conectar)
-    yield Entorno(servicio, almacen, modelo, eventos)
+    yield Entorno(servicio, almacen, modelo, plc, eventos)
     servicio.parar()
 
 
