@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 from openpyxl import Workbook, load_workbook
+from openpyxl.worksheet.table import Table, TableStyleInfo
 
 from zc_suite.areas.alimentacion.config import ConfigArea
 from zc_suite.areas.alimentacion.excel import parser
@@ -1020,6 +1021,75 @@ def test_una_tabla_que_no_existe_avisa(
     assert tabla(datos, "ed")["filas"] == []
 
 
+def test_una_tabla_que_no_rinde_filas_avisa(
+    tmp_path: Path,
+    crear_excel: Callable[..., Path],
+    modelo: ConfigArea,
+    tabla: Callable[..., dict[str, Any]],
+) -> None:
+    """La tabla existe pero no rinde filas: el dominio sale vacio y con aviso.
+
+    Sin el aviso, el operario veia el dominio vacio sin saber por que.
+    """
+    ruta = crear_excel(tmp_path / "sin_filas.xlsx", [])
+
+    datos = parser.leer_excel(ruta, modelo)
+
+    assert tabla(datos, "ed")["filas"] == []
+    assert "La tabla Tabla_Disp_ED esta vacia" in datos["avisos"]
+
+
+def test_una_tabla_cuyas_filas_se_descartan_no_avisa_de_vacia(
+    tmp_path: Path,
+    modelo: ConfigArea,
+    tabla: Callable[..., dict[str, Any]],
+) -> None:
+    """Filas que el dominio descarta no son una tabla vacia.
+
+    Una fila sin UID ni numero se descarta por las reglas del dominio (se
+    descartan las que tienen los dos vacios): la tabla no esta vacia,
+    tiene filas que no valen. El aviso de "tabla vacia" solo es para la
+    tabla que no trae ninguna fila.
+    """
+    ruta = tmp_path / "sin_uid.xlsx"
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "DISP_ED"
+    hoja.append(["PLC", "UID", "Numero", "PLC.Tag"])
+    hoja.append(["PLC1", "", "", "V_ED_001"])
+    tabla_obj = Table(displayName="Tabla_Disp_ED", ref="A1:D2")
+    tabla_obj.tableStyleInfo = TableStyleInfo(name="TableStyleMedium9", showRowStripes=True)
+    hoja.add_table(tabla_obj)
+    libro.save(ruta)
+
+    datos = parser.leer_excel(ruta, modelo)
+
+    assert tabla(datos, "ed")["filas"] == []
+    assert not any("esta vacia" in aviso for aviso in datos["avisos"])
+
+
+def test_dos_columnas_con_el_mismo_nombre_avisan(tmp_path: Path, modelo: ConfigArea) -> None:
+    """Una tabla con cabeceras repetidas no pierde la columna en silencio.
+
+    Gana la ultima columna (la del dict de la fila) y queda aviso con el
+    nombre duplicado.
+    """
+    ruta = tmp_path / "duplicadas.xlsx"
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "DISP_ED"
+    hoja.append(["PLC", "UID", "PLC"])
+    hoja.append(["PLC1", "ED_001", "OTRO"])
+    tabla_obj = Table(displayName="Tabla_Disp_ED", ref="A1:C2")
+    tabla_obj.tableStyleInfo = TableStyleInfo(name="TableStyleMedium9", showRowStripes=True)
+    hoja.add_table(tabla_obj)
+    libro.save(ruta)
+
+    datos = parser.leer_excel(ruta, modelo)
+
+    assert any("duplicadas" in aviso and "PLC" in aviso for aviso in datos["avisos"])
+
+
 def test_un_excel_completo_no_avisa_de_nada(
     excel_completo: Path,
     modelo: ConfigArea,
@@ -1120,6 +1190,21 @@ def test_un_zip_sin_workbook_falla_tipado(tmp_path: Path, modelo: ConfigArea) ->
     ruta = tmp_path / "maestro.xlsx"
     with zipfile.ZipFile(ruta, "w") as libro:
         libro.writestr("leaime.txt", "no es un workbook")
+
+    with pytest.raises(OperacionError, match="No se pudo abrir"):
+        parser.leer_excel(ruta, modelo)
+
+
+def test_un_workbook_roto_falla_tipado(tmp_path: Path, modelo: ConfigArea) -> None:
+    """Un zip con el workbook.xml inutil sale tipado, no con traceback.
+
+    openpyxl cae con ``OSError`` ("File contains no valid workbook part"),
+    un tipo que la lista de excepciones tipadas no cubria.
+    """
+    ruta = tmp_path / "maestro.xlsx"
+    with zipfile.ZipFile(ruta, "w") as libro:
+        libro.writestr("[Content_Types].xml", "<Types/>")
+        libro.writestr("xl/workbook.xml", "<workbook><sheets>")
 
     with pytest.raises(OperacionError, match="No se pudo abrir"):
         parser.leer_excel(ruta, modelo)

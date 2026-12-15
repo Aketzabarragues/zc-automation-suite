@@ -11,7 +11,7 @@ Criterio de las filas:
 - Una celda con basura donde toca un numero se queda en ``0`` (o ``0.0``):
   los casts son los de ``main`` y la carga no falla por una celda sucia.
 - Una hoja o una tabla que no existe **no** es un error: ese dominio sale
-  vacio y con un aviso.
+  vacio y con un aviso. Tampoco lo es una tabla que no rinde ninguna fila.
 
 Este modulo es **offline**: no habla con el portal ni importa
 ``siemens_tia_scripting``.
@@ -19,14 +19,12 @@ Este modulo es **offline**: no habla con el portal ni importa
 from __future__ import annotations
 
 import logging
-import zipfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
-from openpyxl.utils.exceptions import InvalidFileException
 
 from zc_suite.areas.alimentacion.config import ConfigArea, n_max_de
 from zc_suite.areas.alimentacion.excel import columnas as modulo_columnas
@@ -67,16 +65,19 @@ def leer_excel(ruta: str | Path, config: ConfigArea) -> dict[str, Any]:
 
     try:
         libro = load_workbook(filename=str(path), read_only=False, data_only=True)
-    except (zipfile.BadZipFile, KeyError, InvalidFileException) as exc:
+    except Exception as exc:
+        # openpyxl cae con tipos muy dispares segun como se caiga el
+        # fichero (BadZipFile, KeyError, OSError del lector...): todos son
+        # fallos del operario, nunca del codigo.
         raise OperacionError(
             f"No se pudo abrir el Excel: '{path.name}': {exc}"
         ) from exc
     try:
-        dispositivos, avisos = _leer_dispositivos(libro, config)
+        dispositivos, avisos_dispositivos = _leer_dispositivos(libro, config)
         procesos, avisos_software = _leer_software(libro, config)
-        entidades, aviso_entidades = _leer_vista(libro, tablas.ENTIDADES, config)
-        plcs, aviso_plcs = _leer_dominio(libro, tablas.PLCS)
-        dimensiones, aviso_dimensiones = _leer_dimensiones(libro, config)
+        entidades, avisos_entidades = _leer_vista(libro, tablas.ENTIDADES, config)
+        plcs, avisos_plcs = _leer_dominio(libro, tablas.PLCS)
+        dimensiones, avisos_dimensiones = _leer_dimensiones(libro, config)
     finally:
         libro.close()
 
@@ -87,9 +88,11 @@ def leer_excel(ruta: str | Path, config: ConfigArea) -> dict[str, Any]:
         "procesos": procesos,
         "entidades": entidades,
         "avisos": [
-            aviso
-            for aviso in [*avisos, *avisos_software, aviso_entidades, aviso_plcs, aviso_dimensiones]
-            if aviso
+            *avisos_dispositivos,
+            *avisos_software,
+            *avisos_entidades,
+            *avisos_plcs,
+            *avisos_dimensiones,
         ],
     }
 
@@ -116,9 +119,8 @@ def _leer_dispositivos(
             hoja=dispositivo.excel.hoja,
             tabla=dispositivo.excel.tabla,
         )
-        registros, aviso = _leer_dominio(libro, destino)
-        if aviso:
-            avisos.append(aviso)
+        registros, avisos_dominio = _leer_dominio(libro, destino)
+        avisos.extend(avisos_dominio)
         columnas = modulo_columnas.columnas_de_dispositivo(tipo, config)
         vistas.append(
             {
@@ -136,9 +138,8 @@ def _leer_software(libro: Any, config: ConfigArea) -> tuple[dict[str, Any], list
     vistas: dict[str, Any] = {}
     avisos: list[str] = []
     for dominio in tablas.SOFTWARE:
-        registros, aviso = _leer_dominio(libro, dominio)
-        if aviso:
-            avisos.append(aviso)
+        registros, avisos_dominio = _leer_dominio(libro, dominio)
+        avisos.extend(avisos_dominio)
         columnas = modulo_columnas.columnas_de_procesos(dominio.clave, config)
         vistas[dominio.clave] = {
             "columnas": columnas,
@@ -152,9 +153,9 @@ def _leer_vista(
     libro: Any,
     dominio: Dominio,
     config: ConfigArea,
-) -> tuple[dict[str, Any], str]:
+) -> tuple[dict[str, Any], list[str]]:
     """Un dominio suelto, con sus columnas y sus etiquetas."""
-    registros, aviso = _leer_dominio(libro, dominio)
+    registros, avisos = _leer_dominio(libro, dominio)
     columnas = modulo_columnas.columnas_de_entidades(config)
     return (
         {
@@ -162,11 +163,11 @@ def _leer_vista(
             "etiquetas": modulo_columnas.etiquetas_de_entidades(config, columnas),
             "filas": registros,
         },
-        aviso,
+        avisos,
     )
 
 
-def _leer_dimensiones(libro: Any, config: ConfigArea) -> tuple[dict[str, Any], str]:
+def _leer_dimensiones(libro: Any, config: ConfigArea) -> tuple[dict[str, Any], list[str]]:
     """Los N_MAX por PLC.
 
     Las columnas salen del catalogo de N_MAX: cada tipo dice que columna
@@ -174,22 +175,24 @@ def _leer_dimensiones(libro: Any, config: ConfigArea) -> tuple[dict[str, Any], s
     ordenadas por PLC, como en ``main``.
     """
     dominio = tablas.DIMENSIONES
-    aviso = ""
+    avisos: list[str] = []
     if dominio.hoja not in libro.sheetnames:
-        aviso = f"No se encuentra la hoja {dominio.hoja} en el Excel"
+        avisos.append(f"No se encuentra la hoja {dominio.hoja} en el Excel")
     elif not _tiene_tabla(libro, dominio.hoja, dominio.tabla):
-        aviso = f"No se encuentra la tabla {dominio.tabla} en la hoja {dominio.hoja}"
+        avisos.append(f"No se encuentra la tabla {dominio.tabla} en la hoja {dominio.hoja}")
 
     mapa = _mapa_n_max(config)
     columnas = modulo_columnas.columnas_de_configuracion(config)
     filas: list[dict[str, Any]] = []
-    if not aviso:
-        for fila in _filas(libro, dominio.hoja, dominio.tabla):
+    if not avisos:
+        crudas, avisos_filas = _filas(libro, dominio.hoja, dominio.tabla)
+        for fila in crudas:
             registro = _registro_dimensiones(fila, mapa)
             if registro is not None:
                 filas.append(registro)
+        avisos.extend(avisos_filas)
     filas.sort(key=lambda fila: str(fila.get("PLC", "")))
-    return {"columnas": columnas, "etiquetas": {}, "filas": filas}, aviso
+    return {"columnas": columnas, "etiquetas": {}, "filas": filas}, avisos
 
 
 def _mapa_n_max(config: ConfigArea) -> dict[str, str]:
@@ -230,28 +233,36 @@ def _registro_dimensiones(
 # ── la lectura de una tabla ─────────────────────────────────────────────────
 
 
-def _leer_dominio(libro: Any, dominio: Dominio) -> tuple[list[dict[str, Any]], str]:
-    """Los registros de un dominio y el aviso si su tabla no esta.
+def _leer_dominio(libro: Any, dominio: Dominio) -> tuple[list[dict[str, Any]], list[str]]:
+    """Los registros de un dominio y sus avisos.
 
     Args:
         libro: el workbook abierto.
         dominio: el dominio a leer.
 
     Returns:
-        La tupla ``(registros, aviso)``. El aviso va vacio si la tabla
-        existe.
+        La tupla ``(registros, avisos)``. Hay aviso si la hoja o la tabla
+        no estan, si la tabla trae columnas duplicadas o si el dominio no
+        rinde ninguna fila.
     """
     if dominio.hoja not in libro.sheetnames:
-        return [], f"No se encuentra la hoja {dominio.hoja} en el Excel"
+        return [], [f"No se encuentra la hoja {dominio.hoja} en el Excel"]
     if not _tiene_tabla(libro, dominio.hoja, dominio.tabla):
-        return [], f"No se encuentra la tabla {dominio.tabla} en la hoja {dominio.hoja}"
+        return [], [f"No se encuentra la tabla {dominio.tabla} en la hoja {dominio.hoja}"]
 
+    crudas, avisos = _filas(libro, dominio.hoja, dominio.tabla)
+    if not crudas:
+        # La tabla existe pero no trae filas: el dominio sale vacio y el
+        # operario tiene que saber por que. Ojo: que no salgan registros
+        # no es lo mismo (puede que las filas se descarten por las reglas
+        # del dominio, p.ej. sin UID).
+        avisos.append(f"La tabla {dominio.tabla} esta vacia")
     registros: list[dict[str, Any]] = []
-    for fila in _filas(libro, dominio.hoja, dominio.tabla):
+    for fila in crudas:
         registro = _registro(fila, dominio)
         if registro is not None:
             registros.append(registro)
-    return registros, ""
+    return registros, avisos
 
 
 def _registro(fila: dict[str, Any], dominio: Dominio) -> dict[str, Any] | None:
@@ -290,22 +301,27 @@ def _tiene_tabla(libro: Any, hoja: str, tabla: str) -> bool:
     return tabla in tablas_hoja
 
 
-def _filas(libro: Any, hoja: str, tabla: str) -> list[dict[str, Any]]:
-    """Las filas de una tabla nombrada."""
+def _filas(libro: Any, hoja: str, tabla: str) -> tuple[list[dict[str, Any]], list[str]]:
+    """Las filas de una tabla nombrada y los avisos de sus cabeceras.
+
+    Con dos columnas con el mismo nombre gana la ultima (la que se queda
+    en el dict de la fila): la descartada se pierde en silencio, asi que
+    queda aviso con el nombre duplicado.
+    """
     if hoja not in libro.sheetnames:
-        return []
+        return [], []
     hoja_obj = libro[hoja]
     tablas_obj = getattr(hoja_obj, "tables", None) or {}
     tabla_obj = tablas_obj.get(tabla)
     if tabla_obj is None:
-        return []
+        return [], []
     ref = getattr(tabla_obj, "ref", None)
     if not isinstance(ref, str) or ":" not in ref:
-        return []
+        return [], []
     try:
         min_col, min_row, max_col, max_row = range_boundaries(ref)
     except (ValueError, TypeError):
-        return []
+        return [], []
 
     cabeceras = next(
         hoja_obj.iter_rows(
@@ -320,6 +336,18 @@ def _filas(libro: Any, hoja: str, tabla: str) -> list[dict[str, Any]]:
         str(valor).strip() if valor is not None and str(valor).strip() else ""
         for valor in cabeceras
     ]
+
+    avisos: list[str] = []
+    duplicados: list[str] = []
+    vistos: set[str] = set()
+    for nombre in nombres:
+        if nombre and nombre in vistos and nombre not in duplicados:
+            duplicados.append(nombre)
+        vistos.add(nombre)
+    if duplicados:
+        avisos.append(
+            f"La tabla {tabla} tiene columnas duplicadas: {', '.join(duplicados)}"
+        )
 
     filas: list[dict[str, Any]] = []
     for fila in hoja_obj.iter_rows(
@@ -338,7 +366,7 @@ def _filas(libro: Any, hoja: str, tabla: str) -> list[dict[str, Any]]:
         }
         if valores:
             filas.append(valores)
-    return filas
+    return filas, avisos
 
 
 # ── los valores ─────────────────────────────────────────────────────────────
