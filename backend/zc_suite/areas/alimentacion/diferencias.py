@@ -69,7 +69,8 @@ class DiffNMax:
         deseado: los valores del Excel (nombres canonicos).
         todos: la lista de ``{name, actual, nuevo, status}``.
         resumen: ``{actualizar, sin_cambios, total}``.
-        xml_ausente: ``True`` si el XML no existia.
+        xml_ausente: ``True`` si el XML no existia (XOR con ``xml_corrupto``).
+        xml_corrupto: ``True`` si el XML existe pero no se pudo leer.
     """
 
     tabla: str
@@ -78,18 +79,29 @@ class DiffNMax:
     todos: list[dict[str, Any]]
     resumen: dict[str, int]
     xml_ausente: bool = False
+    xml_corrupto: bool = False
 
 
-def _leer_n_max_del_xml(ruta_xml: Path) -> tuple[dict[str, int], str | None]:
-    """Lee un XML plano con los N_MAX y devuelve ``(valores, error)``."""
+def _leer_n_max_del_xml(ruta_xml: Path) -> tuple[dict[str, int], str | None, bool]:
+    """Lee un XML plano con los N_MAX.
+
+    Returns:
+        La tupla ``(valores, error, corrupto)``. ``corrupto`` distingue un
+        XML que no se pudo parsear de uno que no existe: son fallos
+        distintos y el operario tiene que saber cual es.
+    """
     if not ruta_xml.is_file():
-        return {}, f"El XML de los N_MAX no esta en la exportacion de TIA: {ruta_xml}"
+        return (
+            {},
+            f"El XML de los N_MAX no esta en la exportacion de TIA: {ruta_xml}",
+            False,
+        )
     try:
         valores = ParserConstantesUsuario.leer_constantes(ruta_xml)
-        return dict(valores), None
+        return dict(valores), None, False
     except Exception as exc:
         logger.error("[N_MAX] No se pudo parsear %s: %s", ruta_xml, exc)
-        return {}, f"no se pudo parsear: {exc}"
+        return {}, f"no se pudo parsear: {exc}", True
 
 
 def disp_calcular_diff_n_max(
@@ -107,7 +119,7 @@ def disp_calcular_diff_n_max(
     Returns:
         El ``DiffNMax`` con ``actual``, ``deseado``, ``todos`` y ``resumen``.
     """
-    actual, error = _leer_n_max_del_xml(ruta_xml)
+    actual, error, corrupto = _leer_n_max_del_xml(ruta_xml)
     if error is not None:
         return DiffNMax(
             tabla=tabla,
@@ -119,7 +131,8 @@ def disp_calcular_diff_n_max(
                 "sin_cambios": len(n_max_deseado),
                 "total": len(n_max_deseado),
             },
-            xml_ausente=True,
+            xml_ausente=not corrupto,
+            xml_corrupto=corrupto,
         )
 
     todos: list[dict[str, Any]] = []

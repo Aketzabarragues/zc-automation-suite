@@ -170,6 +170,28 @@ def test_el_n_max_sin_xml_no_falla(tmp_path: Path) -> None:
     )
 
     assert diff.xml_ausente is True
+    assert diff.xml_corrupto is False
+    assert diff.actual == {}
+    assert diff.resumen == {"actualizar": 0, "sin_cambios": 1, "total": 1}
+
+
+def test_el_n_max_corrupto_se_distingue_del_ausente(tmp_path: Path) -> None:
+    """Un XML truncado no es lo mismo que un XML que no existe.
+
+    El operario tiene que saber la causa real: "no existe" le dice que
+    exporte la tabla; "corrupto" le dice que el export esta mal.
+    """
+    xml = tmp_path / "0_Config_Dispositivos.xml"
+    xml.write_text("<xml><roto>", encoding="utf-8")
+
+    diff = disp_calcular_diff_n_max(
+        "0_Config_Dispositivos",
+        {"N_MAX_DISP_ED": 10},
+        xml,
+    )
+
+    assert diff.xml_corrupto is True
+    assert diff.xml_ausente is False
     assert diff.actual == {}
     assert diff.resumen == {"actualizar": 0, "sin_cambios": 1, "total": 1}
 
