@@ -431,7 +431,7 @@ siguen animando (animation-name `enter`) y exponen `data-state="open"`.
 `data-checked`, `data-disabled`, `data-active`, `data-horizontal` y
 `data-vertical` y la utilidad `no-scrollbar` se siguen usando en los
 primitivos (`checkbox`, `dropdown-menu`, `tabs`, `sidebar`, `scroll-area`) y
-en vistas (`data-active` en `ShellSidebar.vue` y `Plc.vue`).
+en vistas (`data-active` en `ShellSidebar.vue`).
 
 ## Tablas: regla obligatoria
 
@@ -544,6 +544,10 @@ comportamiento:
 - `TabsTrigger` activa en `mousedown`, no en `click`.
 - `Checkbox` fuera de un `<form>` no renderiza un `input[type=checkbox]`: se
   busca `[role="checkbox"]`.
+- reka reserva `data-active` para el roving focus: dentro de un
+  `ToggleGroupItem` el atributo lo fija reka (vacio en quien lleva el
+  `tabindex="0"`) y pisa cualquier bind de la vista. La seleccion se marca
+  con `data-state="on"`; no usar `data-active` como marca de seleccion.
 
 ## Notas
 
