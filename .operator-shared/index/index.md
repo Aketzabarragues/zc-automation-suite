@@ -126,7 +126,7 @@ Ningun objeto .NET sale de aqui: se devuelven `dict`, `list`, `str`, `int` y `bo
 - `src/areas/index.js` — Registro de areas del frontend.
 - `src/style.css` — Tokens del tema (`:root` y `.dark`) y la paleta del proyecto. Importa el CSS de los paquetes desde `src/assets/` (vendorizado, no desde `node_modules`).
 - `src/assets/` — CSS de los paquetes copiado a mano: `shadcn-vue.css` (custom-variants y utilidades de scroll/shimmer) y `tw-animate.css` (animaciones). No se editan; se regeneran copiando desde `node_modules`.
-- `src/components/ui/` — Los 22 primitivos de shadcn-vue, tal cual los genera el CLI. `cn` viene del paquete npm. La unica personalizacion es `table/Table.vue`, sin `overflow-x-auto` en el contenedor (rompe el `thead sticky`).
+- `src/components/ui/` — Los primitivos de shadcn-vue, tal cual los genera el CLI, incluidos `toggle`, `toggle-group` y `radio-group`. `cn` viene del paquete npm. La unica personalizacion es `table/Table.vue`, sin `overflow-x-auto` en el contenedor (rompe el `thead sticky`).
 
 #### `frontend/src/nucleo/` — Lo comun a todas las areas
 

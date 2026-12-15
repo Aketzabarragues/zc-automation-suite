@@ -77,6 +77,7 @@ Formato Keep a Changelog. Fechas en `YYYY-MM-DD`.
 
 ### Added
 
+- 2026-12-15 — Primitivos `toggle`, `toggle-group` y `radio-group` instalados con el CLI en `frontend/src/components/ui/`, tal cual los genera el registro `reka-nova`. Se añaden para el selector de PLC de la tarjeta «PLC del proyecto» (aún por implementar); las vistas existentes no los usan todavía. De la instalación se revirtió lo que el CLI trajo de más: el `@import` remoto de la fuente Geist (la app va sin CDN), el `@import "tw-animate-css"` desde node_modules (el CSS de paquetes va vendorizado en `src/assets/`) y el bump de `@lucide/vue`.
 - 2026-12-15 — `POST /api/v1/trabajos/<job_id>/cancelar`: la cancelación cooperativa de un trabajo (la marca y el siguiente paso aborta) por fin tiene vía de acceso desde fuera del backend: responde 200 si el trabajo existe y 404 si no. La SPA puede enlazarse a ella en un bloque futuro.
 
 - 2026-12-15 — `docs/AUDITORIA_BACKEND.md`: auditoría de los 73 ficheros funcionales de `backend/zc_suite/` en 17 lotes secuenciales. 118 hallazgos (11 Alta, 30 Media, 77 Baja) con fichero y línea, regla incumplida, corrección propuesta, resumen ejecutivo y plan de acción por bloques (P1-P4). Los bloques P1 (12 puntos, daño a datos) y P2 (8 puntos, contrato y mensajes del operario) están resueltos y marcados como tales; las decisiones de L11-2 (compilación post-commit) y L7-1 (capa `tia_ops`) quedan documentadas en el informe.
