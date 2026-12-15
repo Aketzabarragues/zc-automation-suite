@@ -70,6 +70,23 @@ def test_parar_sin_arrancar_no_falla(app: Flask) -> None:
     assert servidor.is_alive() is False
 
 
+def test_parar_antes_de_bindear_cierra_el_servidor(app: Flask) -> None:
+    """Un ``stop()`` durante el arranque no deja un servidor invisible.
+
+    ``_servir`` comprueba ``_parar`` bajo el mismo lock donde asigna
+    ``_servidor``: si ``stop()`` marco la parada antes de que el hilo
+    bindeara, el servidor se cierra sin llegar a servir. Antes quedaba
+    atendiendo peticiones con ``is_alive() == False`` y el puerto ocupado,
+    de modo que un ``start()`` posterior fallaba sin mensaje.
+    """
+    servidor = ServidorWeb(app, "127.0.0.1", _puerto_libre())
+
+    servidor._parar.set()
+    servidor._servir()
+
+    assert servidor.is_alive() is False
+
+
 def test_un_puerto_ocupado_no_deja_el_servidor_vivo(app: Flask) -> None:
     """Si el puerto esta ocupado, el servidor no queda vivo."""
     servidor = ServidorWeb(app, "127.0.0.1", _puerto_libre())

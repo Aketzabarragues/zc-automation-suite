@@ -40,6 +40,10 @@ class ServidorWeb:
         self._hilo: threading.Thread | None = None
         self._servidor: Any = None
         self._vivo = threading.Event()
+        #: ``stop()`` lo activa: ``_servir`` lo comprueba antes de servir,
+        #: para no dejar un servidor invisible atendiendo peticiones si se
+        #: pide parar antes de que el hilo haya bindeado.
+        self._parar = threading.Event()
 
     def start(self) -> None:
         """Arranca el servidor en un hilo daemon. Idempotente."""
@@ -47,6 +51,7 @@ class ServidorWeb:
             if self._hilo is not None and self._hilo.is_alive():
                 logger.debug("start() llamado pero el servidor ya estaba vivo.")
                 return
+            self._parar.clear()
             self._hilo = threading.Thread(
                 target=self._servir,
                 name="zc-web",
@@ -57,6 +62,9 @@ class ServidorWeb:
     def stop(self, timeout: float = 5.0) -> None:
         """Apaga el servidor y espera al hilo."""
         with self._lock:
+            # Se marca primero: si el hilo aun no ha bindeado, lo ve al
+            # comprobarla y cierra el servidor sin llegar a servir.
+            self._parar.set()
             servidor = self._servidor
             hilo = self._hilo
         if servidor is not None:
@@ -113,6 +121,10 @@ class ServidorWeb:
             self._vivo.clear()
             return
         with self._lock:
+            if self._parar.is_set():
+                # Se pidio parar antes de bindear: no se sirve.
+                servidor.server_close()
+                return
             self._servidor = servidor
         self._vivo.set()
         logger.info("Servidor web escuchando en http://%s:%d", self.host, self.port)
