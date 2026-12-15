@@ -12,7 +12,15 @@
  * dialogo de confirmacion y el estado de las transacciones tambien.
  */
 import { computed, ref } from "vue";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -429,12 +437,9 @@ function claseDeTransaccion(estado) {
         <TabsList class="w-max min-w-full">
           <TabsTrigger v-for="array in ARRAYS" :key="array" :value="array">
             {{ array === "PReal" ? "Parámetros reales" : array === "PInt" ? "Parámetros Enteros" : "Alarmas" }}
-            <span
-              v-if="cambiosDe(array) > 0"
-              class="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground"
-            >
+            <Badge v-if="cambiosDe(array) > 0" class="ml-1">
               {{ cambiosDe(array) }}
-            </span>
+            </Badge>
           </TabsTrigger>
         </TabsList>
       </div>
@@ -475,19 +480,21 @@ function claseDeTransaccion(estado) {
     </Tabs>
 
     <!-- ── el vacio: sin prevision todavia ────────────────────────── -->
-    <div
+    <Empty
       v-else
-      class="flex-1 flex items-center justify-center p-10 text-center text-muted-foreground bg-card border border-border rounded"
+      class="border border-border bg-card p-10"
       data-testid="procesos-vacio"
     >
-      <div>
-        <div class="text-5xl mb-3 opacity-40" aria-hidden="true">⚙️</div>
-        <p class="mb-2">Sin prevision generada.</p>
-        <p class="text-xs">
+      <EmptyHeader>
+        <EmptyMedia>
+          <span class="text-5xl opacity-40" aria-hidden="true">⚙️</span>
+        </EmptyMedia>
+        <EmptyTitle>Sin prevision generada.</EmptyTitle>
+        <EmptyDescription>
           Pulsa <strong class="text-primary">"🔍 Generar Previsión"</strong> para ver el diff completo.
-        </p>
-      </div>
-    </div>
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <!-- ── el boton de aplicar ────────────────────────────────────── -->
     <div v-if="hayPrevisionProceso" class="mt-3">

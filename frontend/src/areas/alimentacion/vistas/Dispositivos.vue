@@ -9,6 +9,13 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -304,20 +311,18 @@ onMounted(() => {
         </TabsContent>
       </Tabs>
 
-      <div
-        v-else
-        class="flex-1 flex items-center justify-center p-10 text-center text-muted-foreground"
-        data-testid="dispositivos-vacio"
-      >
-        <div>
-          <div class="text-5xl mb-3 opacity-40" aria-hidden="true">⚡</div>
-          <p class="mb-2">Sin prevision generada.</p>
-          <p class="text-xs">
+      <Empty v-else class="p-10" data-testid="dispositivos-vacio">
+        <EmptyHeader>
+          <EmptyMedia>
+            <span class="text-5xl opacity-40" aria-hidden="true">⚡</span>
+          </EmptyMedia>
+          <EmptyTitle>Sin prevision generada.</EmptyTitle>
+          <EmptyDescription>
             Pulsa <strong class="text-primary">"🔍 Generar Previsión"</strong> para ver el diff
             completo.
-          </p>
-        </div>
-      </div>
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
 
       <!-- el boton de aplicar -->
       <Button

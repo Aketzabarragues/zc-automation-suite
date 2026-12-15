@@ -26,6 +26,13 @@ import VistaPlc from "./nucleo/vistas/Plc.vue";
 import { usarFaceplateProgreso } from "./nucleo/componentes/faceplate.js";
 import { useAreasStore } from "./nucleo/stores/areas.js";
 import { useSesionStore } from "./nucleo/stores/sesion.js";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -69,19 +76,21 @@ onMounted(() => {
               <EditorBloques v-else-if="areas.vista === 'block-editor'" />
               <component :is="areas.componenteVista" v-else-if="areas.componenteVista" />
 
-              <div
+              <Empty
                 v-else
-                class="flex flex-1 items-center justify-center rounded border border-dashed bg-muted/30 p-10 text-center text-muted-foreground"
+                class="border bg-muted/30 p-10"
                 data-testid="vista-pendiente"
               >
-                <div>
-                  <div class="mb-3 text-5xl opacity-40">{{ itemActivo ? itemActivo.icono : "📄" }}</div>
-                  <p class="mb-2 font-medium text-foreground">
-                    {{ itemActivo ? itemActivo.etiqueta : "Vista" }}
-                  </p>
-                  <p class="text-xs text-muted-foreground">Esta vista todavía no está implementada.</p>
-                </div>
-              </div>
+                <EmptyHeader>
+                  <EmptyMedia>
+                    <span class="text-5xl opacity-40" aria-hidden="true">{{
+                      itemActivo ? itemActivo.icono : "📄"
+                    }}</span>
+                  </EmptyMedia>
+                  <EmptyTitle>{{ itemActivo ? itemActivo.etiqueta : "Vista" }}</EmptyTitle>
+                  <EmptyDescription>Esta vista todavía no está implementada.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </main>
 
             <!-- El alto del pie: el ScrollArea de la consola hereda la altura. -->

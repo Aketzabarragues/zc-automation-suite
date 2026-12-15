@@ -12,6 +12,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { useAreasStore } from "../stores/areas.js";
 
@@ -81,17 +87,17 @@ const areas = useAreasStore();
           </Card>
         </Button>
 
-        <Card
+        <Empty
           v-if="areas.areas.length === 0"
-          class="col-span-full mt-4 border-dashed p-8 text-center"
+          class="col-span-full mt-4 border p-8"
         >
-          <CardHeader>
-            <CardTitle>No hay áreas configuradas</CardTitle>
-            <CardDescription>
+          <EmptyHeader>
+            <EmptyTitle>No hay áreas configuradas</EmptyTitle>
+            <EmptyDescription>
               Verifica el catálogo del backend para habilitar los módulos.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
 
       <footer class="mt-16 text-center text-xs tracking-widest text-muted-foreground">
