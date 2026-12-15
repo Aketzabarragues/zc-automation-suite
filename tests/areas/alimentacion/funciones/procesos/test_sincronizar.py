@@ -17,6 +17,7 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
 )
 from zc_suite.nucleo.sesion import Sesion
 from zc_suite.nucleo.tia.errores import CanceladoError
+from zc_suite.nucleo.tia.job import ERROR
 
 from .conftest import (
     DB_ALM,
@@ -24,6 +25,7 @@ from .conftest import (
     NOMBRE_PLC,
     PROC_UID,
     TABLA_PROCESO,
+    _etapas_finales,
 )
 
 
@@ -481,6 +483,12 @@ def test_sin_escaneo_fresco_no_hay_sync(entorno_sync: Any) -> None:
 
     assert evento["estado"] == "error"
     assert "escaneo" in evento["error"].lower()
+    # La validacion va dentro del paso declarado "validar": el fallo queda
+    # cerrado en el faceplate, no con los pasos todos en pending.
+    etapas = _etapas_finales(entorno_sync, "sincronizar")
+    validar = next((etapa for etapa in etapas if etapa["id"] == "validar"), None)
+    assert validar is not None, "el trabajo debe declarar el paso 'validar'"
+    assert validar["status"] == ERROR
 
 
 def test_las_transacciones_se_abren_y_se_cierran(entorno_sync: Any) -> None:

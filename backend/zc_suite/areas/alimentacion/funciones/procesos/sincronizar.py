@@ -119,6 +119,7 @@ COLA_COMPILACION = (
 
 #: Los pasos del sync, declarados al inicio del trabajo.
 PASOS = (
+    ("validar", "Validar el proceso y el escaneo"),
     ("mapa", "Construir mapa de slots"),
     ("exportar", "Exportar tabla y DBs"),
     ("preparar", "Preparar operaciones"),
@@ -160,34 +161,39 @@ def sincronizar(
             dos DBs, o si falla alguna transaccion.
     """
     job.empezar("Sincronizar proceso", list(PASOS))
-    datos, proceso, escaneo = _validar_previos(almacen, proc_uid, sesion, plc)
+    # 1. Validar el proceso y el escaneo fresco. La validacion va dentro del
+    # paso declarado (como en ``crear.py``): sin ella el trabajo fallaba con
+    # los pasos todos en pending en el faceplate.
+    with job.paso("validar") as paso:
+        datos, proceso, escaneo = _validar_previos(almacen, proc_uid, sesion, plc)
+        paso["detail"] = f"proceso {proc_uid}, escaneo de {plc}"
     transacciones = estados_iniciales({"n_max": "N_MAX", "comentarios": "Comentarios"})
     carpeta = workdir(AREA, CONTEXTO)
     # En TIA anterior a V21 no se exporta SimaticSD: el sync solo toca el
     # N_MAX y la tx de comentarios queda no ejecutada.
     sin_comentarios = not soporta_simaticsd(job.tia.version_tia)
 
-    # 1. Preparar: el mapa de slots.
+    # 2. Preparar: el mapa de slots.
     with job.paso("mapa") as paso:
         mapa = _paso_mapa(job, datos, proceso, config, escaneo, paso)
-    # 2. Exportar tabla y DBs.
+    # 3. Exportar tabla y DBs.
     with job.paso("exportar") as paso:
         db_a_exportar, rutas_db = _paso_exportar(
             job, plc, mapa, carpeta, sin_comentarios, paso
         )
-    # 3. Preparar las operaciones.
+    # 4. Preparar las operaciones.
     with job.paso("preparar") as paso:
         ops_n_max, arrays, arrays_por_db = _paso_preparar(
             mapa, carpeta, sin_comentarios, paso
         )
-    # 4. Tx A: los N_MAX (en linea).
+    # 5. Tx A: los N_MAX (en linea).
     with job.paso("tx_n_max") as paso:
         paso["detail"] = _paso_n_max(job, plc, mapa, ops_n_max, transacciones)
-    # 5. Esperar la consolidacion de TIA.
+    # 6. Esperar la consolidacion de TIA.
     with job.paso("consolidacion") as paso:
         time.sleep(PAUSA_CONSOLIDACION_S)
         paso["detail"] = f"TIA consolida ({PAUSA_CONSOLIDACION_S:g} s)"
-    # 6. Compilar los bloques (siempre que hubo N_MAX). Como main: se compila
+    # 7. Compilar los bloques (siempre que hubo N_MAX). Como main: se compila
     # antes de re-exportar, porque TIA no exporta bloques inconsistentes.
     # No depende de si los comentarios cambian.
     with job.paso("compilar") as paso:
@@ -195,12 +201,12 @@ def sincronizar(
             job, plc, mapa, bool(ops_n_max), sin_comentarios
         )
         paso["detail"] = detalle_compilacion
-    # 7-10. Re-exportar, copiar, editar e importar los comentarios. Van
+    # 8-11. Re-exportar, copiar, editar e importar los comentarios. Van
     # dentro de un try: si algo falla **despues** de que la transaccion de
     # N_MAX quedara confirmada, el error tiene que decir que el N_MAX se
     # confirmo (si no, el operario cree que no se cambio nada en TIA).
     try:
-        # 7. Re-exportar tabla y DBs (solo si hubo N_MAX). Los textos SD se leen
+        # 8. Re-exportar tabla y DBs (solo si hubo N_MAX). Los textos SD se leen
         # de la re-export cuando hay DBs que releer: el N_MAX pudo redimensionar
         # los arrays y los comentarios actuales son los que van a la edicion.
         with job.paso("reexportar") as paso:
@@ -208,16 +214,16 @@ def sincronizar(
                 job, plc, mapa, carpeta, db_a_exportar,
                 bool(ops_n_max), sin_comentarios, arrays, paso,
             )
-        # 8. Copiar los DBs a modified.
+        # 9. Copiar los DBs a modified.
         with job.paso("copiar") as paso:
             _copiar_bloques_paso(sin_comentarios, carpeta, rutas_db, paso)
-        # 9. Editar los comentarios offline.
+        # 10. Editar los comentarios offline.
         with job.paso("editar") as paso:
             con_cambios = _paso_editar(
                 sin_comentarios, transacciones, mapa, textos_sd,
                 carpeta, arrays_por_db, paso,
             )
-        # 10. Tx B: los comentarios (offline, solo V21+).
+        # 11. Tx B: los comentarios (offline, solo V21+).
         with job.paso("tx_comentarios") as paso:
             _paso_tx_comentarios(
                 job, plc, carpeta, transacciones, con_cambios, paso
@@ -228,7 +234,7 @@ def sincronizar(
         raise OperacionError(
             f"{exc}. {resumen_transacciones(transacciones)}"
         ) from exc
-    # 11. Recalcular la prevision.
+    # 12. Recalcular la prevision.
     with job.paso("prevision") as paso:
         prevision = _recalcular(
             job, generar_prevision, proc_uid, plc, almacen, config, sesion,

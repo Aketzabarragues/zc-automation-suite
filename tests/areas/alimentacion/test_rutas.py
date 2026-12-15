@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -20,6 +21,7 @@ from openpyxl import Workbook
 from zc_suite.areas import alimentacion as area_alimentacion
 from zc_suite.areas.alimentacion.config import ConfigArea
 from zc_suite.areas.alimentacion.excel.almacen import AlmacenExcel
+from zc_suite.areas.alimentacion.funciones.excel.cargar import PREFIJO_TEMPORAL
 from zc_suite.areas.alimentacion.rutas import CLAVE_ALMACEN, TAMANO_MAXIMO, rutas
 from zc_suite.nucleo.app import config as config_nucleo
 from zc_suite.nucleo.tia.eventos import BusEventos
@@ -260,6 +262,44 @@ def test_subir_un_fichero_grande_responde_400(
 
     assert respuesta.status_code == 400
     assert "grande" in respuesta.get_json()["error"]
+
+
+def test_subir_excel_con_un_trabajo_en_curso_no_deja_temporal_huerfano(
+    app: Any,
+    cliente: Any,
+    excel_maestro: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Con 409 (hay trabajo en curso) la subida no se encola y su temporal se borra.
+
+    La limpieza del FB solo corre si el job llega a ejecutarse: sin el
+    borrado aqui, cada 409 dejaba su carpeta ``zc_excel_*`` huerfana.
+    """
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    servicio = app.config["ZC_TIA"]
+    espera = threading.Event()
+
+    def trabajo_lento(job: Any) -> dict[str, Any]:
+        job.empezar("Trabajo lento", ["uno"])
+        with job.paso("uno"):
+            espera.wait(10.0)
+        return {}
+
+    servicio.lanzar(trabajo_lento)
+    try:
+        with excel_maestro.open("rb") as fichero:
+            respuesta = cliente.post(
+                "/api/v1/areas/alimentacion/excel",
+                data={"fichero": (fichero, "Maestro_ZC_PLC_STD.xlsx")},
+                base_url=BASE,
+                headers={"Origin": BASE},
+            )
+    finally:
+        espera.set()
+
+    assert respuesta.status_code == 409
+    assert list(tmp_path.glob(f"{PREFIJO_TEMPORAL}*")) == []
 
 
 def test_el_trabajo_avisa_de_los_dominios_sin_tabla(

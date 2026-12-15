@@ -30,6 +30,7 @@ las funciones se llamen ``prevision_*``.
 from __future__ import annotations
 
 import logging
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -112,7 +113,15 @@ def subir_excel() -> tuple[Response, int]:
         return jsonify({"error": "El fichero es demasiado grande (maximo 20 MB)."}), 400
 
     ruta = _guardar(contenido, nombre, sufijo)
-    return lanzar(cargar, ruta=str(ruta), almacen=_almacen(), sesion=_sesion())
+    respuesta, codigo = lanzar(
+        cargar, ruta=str(ruta), almacen=_almacen(), sesion=_sesion()
+    )
+    if codigo != 202:
+        # El trabajo no se encolo y la limpieza del FB solo corre si llega a
+        # ejecutarse: la carpeta temporal se borra aqui (``_guardar``
+        # devuelve la ruta del fichero, la carpeta es su padre).
+        shutil.rmtree(ruta.parent, ignore_errors=True)
+    return respuesta, codigo
 
 
 @rutas.post("/dispositivos/preview")
@@ -259,9 +268,11 @@ def sincronizar_procesos() -> tuple[Response, int]:
 def listar_plantillas_procesos() -> tuple[Response, int]:
     """Las plantillas de procesos de la carpeta del config.
 
-    Siempre responde ``200``: si la carpeta no existe o no se puede leer,
-    la lista sale vacia y el aviso lo explica (el frontend puede mostrar
-    un CTA "configura la ruta" sin tratarlo como error).
+    Responde ``200`` con ``{plantillas, plantillas_path, aviso}``: si la
+    carpeta no existe o no se puede leer, la lista sale vacia y el aviso lo
+    explica (el frontend puede mostrar un CTA "configura la ruta" sin
+    tratarlo como error). Responde ``400`` si el config del area no es
+    valido.
     """
     almacen = _almacen()
     if almacen.config is None:
