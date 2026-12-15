@@ -10,13 +10,14 @@
  */
 import { defineStore } from "pinia";
 import { pedir } from "../../../nucleo/api.js";
-import { usePlcStore } from "../../../nucleo/stores/plc.js";
-import { useSesionStore } from "../../../nucleo/stores/sesion.js";
-import { useTiaStore } from "../../../nucleo/stores/tia.js";
-import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
+import {
+  aplicarPrevision,
+  generarPrevision,
+  hidratarPrevision,
+  previsionVigente,
+} from "./_prevision.js";
 
-/** Identificador del area y clave de la prevision en la sesion del backend. */
-const ID_AREA = "alimentacion";
+/** Clave de la prevision en la sesion del backend. */
 const CLAVE_PREVISION = "prevision_entidades";
 
 /** Ruta del endpoint de la prevision. */
@@ -65,10 +66,7 @@ export const useEntidadesStore = defineStore("entidades", {
      * conectado. Si cambia el PLC o se pierde TIA, deja de verse.
      */
     vigente(state) {
-      if (!state.prevision) return null;
-      if (!useTiaStore().conectado) return null;
-      if (state.previsionPlc !== usePlcStore().seleccionado) return null;
-      return state.prevision;
+      return previsionVigente(state);
     },
 
     /** `true` si hay prevision con las precondiciones cumplidas. */
@@ -224,14 +222,7 @@ export const useEntidadesStore = defineStore("entidades", {
      * (la foto de la sesion es la de cuando se cargo la pagina).
      */
     hidratar() {
-      if (this.hidratado) return;
-      this.hidratado = true;
-      const estado = useSesionStore().area(ID_AREA);
-      const guardada = estado && estado[CLAVE_PREVISION];
-      if (guardada && guardada.resultado) {
-        this.prevision = guardada.resultado;
-        this.previsionPlc = guardada.plc || "";
-      }
+      hidratarPrevision(this, CLAVE_PREVISION);
     },
 
     /**
@@ -253,33 +244,7 @@ export const useEntidadesStore = defineStore("entidades", {
      * @returns {Promise<boolean>} si se lanzo el trabajo.
      */
     async generar(plc) {
-      if (!plc) {
-        this.error = "Elige un PLC antes de generar la prevision.";
-        return false;
-      }
-      this.error = null;
-      this.generando = true;
-      try {
-        const datos = await pedir(RUTA_PREVISION, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plc }),
-        });
-        const job = await useTrabajosStore().esperar(datos.job_id);
-        if (job.estado === "ok") {
-          this.prevision = job.resultado;
-          this.previsionPlc = plc;
-          this.hidratado = true;
-          return true;
-        }
-        this.error = job.error || "No se pudo generar la prevision.";
-        return false;
-      } catch (error) {
-        this.error = error.message;
-        return false;
-      } finally {
-        this.generando = false;
-      }
+      return generarPrevision(this, { ruta: RUTA_PREVISION, plc });
     },
 
     /**
@@ -293,37 +258,7 @@ export const useEntidadesStore = defineStore("entidades", {
      * @returns {Promise<boolean>} si el sync se completo.
      */
     async aplicar(plc) {
-      if (!plc) {
-        this.error = "Elige un PLC antes de aplicar los cambios.";
-        return false;
-      }
-      this.error = null;
-      this.aplicando = true;
-      try {
-        const datos = await pedir(RUTA_SINCRONIZAR, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plc }),
-        });
-        const job = await useTrabajosStore().esperar(datos.job_id);
-        if (job.estado === "ok") {
-          const resultado = job.resultado || {};
-          // Si el backend no pudo recalcular la prevision, esta viene vacia:
-          // la vista se queda sin ella.
-          this.prevision = resultado.prevision || null;
-          this.previsionPlc = plc;
-          this.transacciones = resultado.transacciones || [];
-          this.hidratado = true;
-          return true;
-        }
-        this.error = job.error || "No se pudo sincronizar.";
-        return false;
-      } catch (error) {
-        this.error = error.message;
-        return false;
-      } finally {
-        this.aplicando = false;
-      }
+      return aplicarPrevision(this, { ruta: RUTA_SINCRONIZAR, plc });
     },
   },
 });

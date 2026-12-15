@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCrearProcesoStore } from "../stores/crear_proceso.js";
+import { claseDeTransaccion } from "../transacciones.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
@@ -142,13 +143,6 @@ const textoConfirmacion = computed(() => {
 /** El color del estado de un bloque previsto: OK en verde, lo demas en rojo. */
 function estadoDeBloque(estado) {
   return estado === "OK" ? "text-green-700" : "text-red-700";
-}
-
-/** La clase del estado de una transaccion (igual que en Procesos). */
-function claseDeTransaccion(estado) {
-  if (estado === "confirmada") return "text-green-600";
-  if (estado === "revertida") return "text-red-600";
-  return "text-muted-foreground";
 }
 
 /** Genera la prevision de crear el proceso. */

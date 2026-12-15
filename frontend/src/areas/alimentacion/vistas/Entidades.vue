@@ -24,6 +24,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableEmpty,
   TableHead,
   TableHeader,
   TableRow,
@@ -31,6 +32,7 @@ import {
 import { ENT_STATUS, useEntidadesStore } from "../stores/entidades.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
+import { claseDeTransaccion } from "../transacciones.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
 
@@ -113,13 +115,6 @@ function cerrarDialogo() {
 async function confirmar() {
   dialogoAbierto.value = false;
   await entidades.aplicar(plc.seleccionado);
-}
-
-/** La clase del estado de una transaccion. */
-function claseDeTransaccion(estado) {
-  if (estado === "confirmada") return "text-green-600";
-  if (estado === "revertida") return "text-red-600";
-  return "text-muted-foreground";
 }
 
 onMounted(() => {
@@ -266,6 +261,9 @@ onMounted(() => {
                 {{ estadoDe(fila).label }}
               </TableCell>
             </TableRow>
+            <TableEmpty v-if="entidades.filas.length === 0" :colspan="6">
+              Sin operaciones.
+            </TableEmpty>
           </TableBody>
         </Table>
 

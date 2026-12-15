@@ -35,6 +35,7 @@ import {
 import { ARRAYS, PROC_STATUS, useProcesosStore } from "../stores/procesos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
+import { claseDeTransaccion } from "../transacciones.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
 
@@ -288,13 +289,6 @@ function cerrarDialogo() {
 async function confirmar() {
   dialogoAbierto.value = false;
   await procesos.aplicar(plc.seleccionado, procUid.value);
-}
-
-/** La clase del estado de una transaccion. */
-function claseDeTransaccion(estado) {
-  if (estado === "confirmada") return "text-green-600";
-  if (estado === "revertida") return "text-red-600";
-  return "text-muted-foreground";
 }
 </script>
 
