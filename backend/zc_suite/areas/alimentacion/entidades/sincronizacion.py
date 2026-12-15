@@ -26,17 +26,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from zc_suite.areas.alimentacion.entidades.diferencias import DiffEntidades
+from zc_suite.areas.alimentacion.entidades.diferencias import TIPO_ARRAY, DiffEntidades
+from zc_suite.areas.alimentacion.sincronizacion_comun import EXTENSION_XML, localizar_xml
 from zc_suite.simatic.ml import ModificadorConstantesUsuario
 from zc_suite.simatic.sd import confirmar_comentarios_array
 
 logger = logging.getLogger(__name__)
-
-#: La extension de los XML de tablas de tags.
-EXTENSION_XML = ".xml"
-
-#: El tipo de array del DB de entidades: el array es de un UDT.
-TIPO_ARRAY = "UDT"
 
 
 # ── las operaciones que hay que aplicar ─────────────────────────────────────
@@ -307,7 +302,7 @@ def _editar_xml_de_constantes(
     avisos: list[str],
 ) -> tuple[int, int]:
     """Localiza y edita el XML de la tabla de tags; sin XML, avisa y no hace nada."""
-    ruta_xml = _localizar_xml(variables_modified, tabla_tags, carpeta_tia)
+    ruta_xml = localizar_xml(variables_modified, tabla_tags, carpeta_tia)
     if ruta_xml is None:
         aviso = (
             f"El XML de '{tabla_tags}' no esta en {variables_modified}: "
@@ -367,23 +362,6 @@ def _editar_comentarios_db(
         escribir_en_original=True,
     )
     return 1 if resultado.injected or resultado.updated or resultado.removed else 0
-
-
-def _localizar_xml(base: Path, tabla: str, carpeta_tia: str) -> Path | None:
-    """Localiza el XML de una tabla dentro de la copia de ``modified/``.
-
-    Tolera los dos layouts: con la carpeta de TIA o en la raiz.
-    """
-    if carpeta_tia:
-        directo = base / carpeta_tia / f"{tabla}{EXTENSION_XML}"
-        if directo.is_file():
-            return directo
-    directo = base / f"{tabla}{EXTENSION_XML}"
-    if directo.is_file():
-        return directo
-    for encontrado in sorted(base.rglob(f"{tabla}{EXTENSION_XML}")):
-        return encontrado
-    return None
 
 
 def _ignorar_tabla_de_n_max(tabla_config: str) -> Callable[[str, list[str]], set[str]]:

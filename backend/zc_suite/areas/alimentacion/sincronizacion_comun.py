@@ -22,16 +22,12 @@ crear) se copian entre si, en un solo sitio:
   N_MAX, con el mismo criterio en los tres dominios.
 - **Los helpers de texto y rutas** que los FB de sync se repiten:
   :func:`mensaje_corto` (el mensaje de TIA sin la ruta del bloque) y
-  :func:`localizar_xml` (el XML de una tabla dentro de un export de TIA).
+  :func:`localizar_xml` (el XML de una tabla dentro de un export de TIA, o
+  ``None`` si la tabla no esta en el export).
 
 Es **puro respecto a TIA**: no importa ``zc_suite.nucleo.tia`` ni
 ``zc_suite.tia_ops``. La transaccion y la compilacion las coordinan los FB
 consumidores: aqui solo se preparan datos y estados.
-
-Nota: :func:`localizar_xml` **no** es ``disp_localizar_xml`` de
-``dispositivos/sincronizacion.py``: esta devuelve siempre un ``Path`` (sin la
-tabla, el del export plano), mientras que la de dispositivos devuelve
-``Path | None`` para que el FB omita la tabla.
 """
 from __future__ import annotations
 
@@ -52,6 +48,12 @@ ESTADO_REVIRTIDA = "revertida"
 
 #: La transaccion no llego a ejecutarse.
 ESTADO_NO_EJECUTADA = "no ejecutada"
+
+#: La extension de los XML de tablas de tags.
+EXTENSION_XML = ".xml"
+
+#: El comentario del placeholder del slot 0 de los arrays: no se usa.
+COMENTARIO_SLOT_CERO = "NO USAR"
 
 
 # ── el estado de las transacciones ──────────────────────────────────────────
@@ -305,16 +307,32 @@ def mensaje_corto(mensaje: str) -> str:
     return mensaje
 
 
-def localizar_xml(base: Path, tabla: str) -> Path:
+def localizar_xml(base: Path, tabla: str, carpeta_tia: str = "") -> Path | None:
     """Localiza el XML de una tabla dentro de un export de TIA.
 
-    Tolera los dos layouts: plano o con la jerarquia de carpetas del PLC.
-    Sin la tabla, devuelve el XML plano del export (que no existe): el
-    llamador decide que hacer con un XML ausente.
+    Tolera los tres layouts de export:
+
+    - con la carpeta de TIA: ``<base>/<carpeta_tia>/<tabla>.xml`` (solo si
+      ``carpeta_tia`` se pasa).
+    - plano: ``<base>/<tabla>.xml``.
+    - con la jerarquia de carpetas del PLC: ``<base>/<carpeta>/<tabla>.xml``.
+
+    Args:
+        base: la carpeta raiz del export.
+        tabla: el nombre de la tabla, sin extension.
+        carpeta_tia: la carpeta de TIA donde puede vivir la tabla; vacia,
+            no se mira ahi.
+
+    Returns:
+        La ruta del XML, o ``None`` si la tabla no esta en el export.
     """
-    directo = base / f"{tabla}.xml"
+    if carpeta_tia:
+        con_carpeta = base / carpeta_tia / f"{tabla}{EXTENSION_XML}"
+        if con_carpeta.is_file():
+            return con_carpeta
+    directo = base / f"{tabla}{EXTENSION_XML}"
     if directo.is_file():
         return directo
-    for encontrado in sorted(base.rglob(f"{tabla}.xml")):
+    for encontrado in sorted(base.rglob(f"{tabla}{EXTENSION_XML}")):
         return encontrado
-    return base / f"{tabla}.xml"
+    return None

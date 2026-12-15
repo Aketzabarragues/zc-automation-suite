@@ -26,41 +26,14 @@ from pathlib import Path
 from typing import Any
 
 from zc_suite.areas.alimentacion.diferencias import DiffTabla
+from zc_suite.areas.alimentacion.sincronizacion_comun import (
+    COMENTARIO_SLOT_CERO,
+    EXTENSION_XML,
+    localizar_xml,
+)
 from zc_suite.simatic.ml import ModificadorConstantesUsuario
 
 logger = logging.getLogger(__name__)
-
-#: El comentario del slot 0 de los arrays de dispositivos: no se usa.
-COMENTARIO_SLOT_CERO = "NO USAR"
-
-#: La extension de los XML de tablas de tags.
-EXTENSION_XML = ".xml"
-
-
-# ── localizar los XML del export ────────────────────────────────────────────
-
-
-def disp_localizar_xml(base: Path, tabla: str) -> Path | None:
-    """Localiza el XML de una tabla dentro de un export de TIA.
-
-    Tolera los dos layouts de export:
-
-    - plano: ``<base>/<tabla>.xml``.
-    - con la jerarquia de carpetas del PLC: ``<base>/<carpeta>/<tabla>.xml``.
-
-    Args:
-        base: la carpeta raiz del export.
-        tabla: el nombre de la tabla, sin extension.
-
-    Returns:
-        La ruta del XML, o ``None`` si la tabla no esta en el export.
-    """
-    directo = base / f"{tabla}{EXTENSION_XML}"
-    if directo.is_file():
-        return directo
-    for encontrado in sorted(base.rglob(f"{tabla}{EXTENSION_XML}")):
-        return encontrado
-    return None
 
 
 # ── las operaciones que hay que aplicar ─────────────────────────────────────
@@ -180,7 +153,7 @@ def disp_copiar_y_editar(
         tabla = str(cambio["tabla"])
         agregados = list(cambio.get("agregados") or [])
         a_eliminar = {str(valor) for valor in (cambio.get("eliminados") or [])}
-        ruta = disp_localizar_xml(destino, tabla)
+        ruta = localizar_xml(destino, tabla)
         if ruta is None:
             parciales.append(f"{tabla}: 0/{len(agregados)} (XML no encontrado)")
             continue

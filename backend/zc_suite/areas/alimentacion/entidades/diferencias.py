@@ -26,7 +26,7 @@ from typing import Any
 
 from zc_suite.areas.alimentacion.diferencias import DiffNMax, disp_calcular_diff_n_max
 from zc_suite.simatic.ml import ModificadorConstantesUsuario
-from zc_suite.simatic.sd import comentarios_actuales, indices_de_array
+from zc_suite.simatic.sd import SD_ENCODING, comentarios_actuales, indices_de_array
 
 logger = logging.getLogger(__name__)
 
@@ -102,9 +102,6 @@ class DiffComentarios:
 
 # ── la lectura del par SimaticSD ────────────────────────────────────────────
 
-#: El encoding de los ficheros exportados en SimaticSD.
-ENCODING_SD = "utf-8-sig"
-
 
 def ent_leer_par_sd(carpeta: Path, db: str) -> tuple[str, str]:
     """Lee el par SimaticSD de un bloque exportado.
@@ -125,8 +122,8 @@ def ent_leer_par_sd(carpeta: Path, db: str) -> tuple[str, str]:
         return "", ""
     try:
         return (
-            dcl.read_text(encoding=ENCODING_SD),
-            res.read_text(encoding=ENCODING_SD),
+            dcl.read_text(encoding=SD_ENCODING),
+            res.read_text(encoding=SD_ENCODING),
         )
     except OSError as exc:
         logger.warning("[ent] No se pudo leer el par SimaticSD de '%s': %s", db, exc)

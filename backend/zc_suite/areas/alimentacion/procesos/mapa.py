@@ -35,10 +35,9 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-logger = logging.getLogger(__name__)
+from zc_suite.areas.alimentacion.sincronizacion_comun import COMENTARIO_SLOT_CERO
 
-#: El comentario del placeholder del slot 0: no se usa.
-COMENTARIO_SLOT_CERO = "NO USAR"
+logger = logging.getLogger(__name__)
 
 #: El comentario TIA de "sin comentario": el slot se borra con el.
 COMENTARIO_VACIO = "."
