@@ -14,11 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from zc_suite.errores import OperacionError
-from zc_suite.simatic.ml.rutas_xml import (
-    NAME_TAG,
-    USER_CONSTANT_TAG,
-    VALUE_TAG,
-)
+from zc_suite.simatic.ml._constantes import constantes_leidas
 
 
 class ParserConstantesUsuario:
@@ -72,24 +68,6 @@ class ParserConstantesUsuario:
         gana la ultima ocurrencia.
         """
         resultado: dict[str, int] = {}
-        # ``ET.iter`` NO soporta el wildcard ``{*}`` (limitacion Python 3.x).
-        # Usamos ``findall(".//{*}...")`` que si acepta la sintaxis wildcard.
-        for constant in raiz.findall(f".//{USER_CONSTANT_TAG}"):
-            # ``.//`` (recursivo) porque ``<Name>`` y ``<Value>``
-            # estan dentro de ``<AttributeList>``, NO como hijos directos
-            # de ``<PlcUserConstant>``.
-            name_el = constant.find(f".//{NAME_TAG}")
-            value_el = constant.find(f".//{VALUE_TAG}")
-            if name_el is None or value_el is None:
-                continue
-            name_text = (name_el.text or "").strip()
-            value_text = (value_el.text or "").strip()
-            if not name_text or not value_text:
-                continue
-            try:
-                int_value = int(value_text)
-            except ValueError:
-                # Constantes Real / String / Bool: se descartan.
-                continue
-            resultado[name_text] = int_value
+        for _, nombre, valor in constantes_leidas(raiz):
+            resultado[nombre] = int(valor)
         return resultado

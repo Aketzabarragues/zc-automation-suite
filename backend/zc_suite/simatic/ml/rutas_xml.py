@@ -9,7 +9,6 @@ Atributos:
     USER_CONSTANT_TAG: XPath para nodos ``SW.Tags.PlcUserConstant``.
     NAME_TAG: XPath para el indice ``<Name>`` dentro de AttributeList.
     VALUE_TAG: XPath para el indice ``<Value>`` dentro de AttributeList.
-    COMMENT_TAG: XPath para el indice ``<Comment>`` dentro de AttributeList.
     OBJECT_LIST_TAG: XPath para ``<ObjectList>`` (contenedor de
         sub-elementos, p.ej. ``<MultilingualText>`` para comments).
     MULTI_LINGUAL_TEXT_TAG: XPath para ``<MultilingualText>``
@@ -25,7 +24,6 @@ from __future__ import annotations
 USER_CONSTANT_TAG: str = "{*}SW.Tags.PlcUserConstant"
 NAME_TAG: str = "{*}Name"
 VALUE_TAG: str = "{*}Value"
-COMMENT_TAG: str = "{*}Comment"
 OBJECT_LIST_TAG: str = "{*}ObjectList"
 MULTI_LINGUAL_TEXT_TAG: str = "{*}MultilingualText"
 MULTI_LINGUAL_TEXT_ITEM_TAG: str = "{*}MultilingualTextItem"
@@ -35,7 +33,6 @@ TEXT_TAG: str = "{*}Text"
 
 __all__ = [
     "ATTRIBUTE_LIST_TAG",
-    "COMMENT_TAG",
     "MULTI_LINGUAL_TEXT_ITEM_TAG",
     "MULTI_LINGUAL_TEXT_TAG",
     "NAME_TAG",

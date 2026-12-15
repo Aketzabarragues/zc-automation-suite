@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from zc_suite.errores import OperacionError
+from zc_suite.simatic.ml._constantes import constantes_leidas
 from zc_suite.simatic.ml.rutas_xml import (
     ATTRIBUTE_LIST_TAG,
     MULTI_LINGUAL_TEXT_ITEM_TAG,
@@ -132,20 +133,8 @@ class ModificadorConstantesUsuario:
         parser).
         """
         resultado: dict[str, str] = {}
-        for const in self._root.findall(f".//{USER_CONSTANT_TAG}"):
-            name_el = const.find(f".//{NAME_TAG}")
-            value_el = const.find(f".//{VALUE_TAG}")
-            if name_el is None or value_el is None:
-                continue
-            name = (name_el.text or "").strip()
-            value = (value_el.text or "").strip()
-            if not name or not value:
-                continue
-            try:
-                int(value)
-            except ValueError:
-                continue
-            resultado[value] = name
+        for _, nombre, valor in constantes_leidas(self._root):
+            resultado[valor] = nombre
         return resultado
 
     def leer_constantes_con_comentarios(self) -> dict[str, dict[str, str | None]]:
@@ -163,28 +152,16 @@ class ModificadorConstantesUsuario:
         del array del DB.
         """
         resultado: dict[str, dict[str, str | None]] = {}
-        for const in self._root.findall(f".//{USER_CONSTANT_TAG}"):
-            name_el = const.find(f".//{NAME_TAG}")
-            value_el = const.find(f".//{VALUE_TAG}")
-            if name_el is None or value_el is None:
-                continue
-            name = (name_el.text or "").strip()
-            value = (value_el.text or "").strip()
-            if not name or not value:
-                continue
-            try:
-                int(value)
-            except ValueError:
-                continue
+        for const, nombre, valor in constantes_leidas(self._root):
             comment: str | None = None
-            mlti = const.find(".//{*}MultilingualTextItem")
+            mlti = const.find(f".//{MULTI_LINGUAL_TEXT_ITEM_TAG}")
             if mlti is not None:
-                text_el = mlti.find(".//{*}Text")
+                text_el = mlti.find(f".//{TEXT_TAG}")
                 if text_el is not None and text_el.text:
                     stripped = text_el.text.strip()
                     if stripped:
                         comment = stripped
-            resultado[value] = {"name": name, "comment": comment}
+            resultado[valor] = {"name": nombre, "comment": comment}
         return resultado
 
     def _constante_de_plantilla(self) -> ET.Element | None:
