@@ -16,7 +16,7 @@ segun la revision final; cada hallazgo y cada lote llevan su linea de estado.
 
 - **Pregunta**: ¿El core esta limpio? NO del todo. Un unico punto con codigo real (el log de arranque lee claves de catalogo de area) y el resto son comentarios. Confianza: alta.
 - **Pregunta**: ¿El area esta limpia? Las areas no se importan entre si y sus dominios no dependen de TIA. Confianza: alta. (Hallazgo 2 resuelto: los tipos compartidos `DiffNMax`/`DiffTabla` y el calculo de N_MAX viven ahora en `backend/zc_suite/areas/alimentacion/diferencias.py`.)
-- **Pregunta**: ¿Las capas estan separadas? `simatic/` no depende de nada; `tia_ops/` solo depende del core por un simbolo (`proyecto_activo`), lo cual esta DECLARADO en el codigo. Confianza: alta.
+- **Pregunta**: ¿Las capas estan separadas? Si: `simatic/` no depende de nada y `tia_ops/` ya no depende del nucleo (`proyecto_activo` se movio a `tia_ops/_resolver.py`; la direccion es nucleo -> tia_ops y la vigila `tests/test_fronteras.py`). Confianza: alta. (Hallazgo 9 resuelto con la opcion b.)
 - **Pregunta**: ¿Una segunda area se podria anadir sin tocar el core? Si, salvo la lista `AREAS` de `main.py` (registro, declarado). Confianza: alta.
 - **Pregunta**: ¿Los nombres son coherentes? En general si; hay prefijos de dominio que faltan, sinonimos de verbos y residuos de `preview` en el backend. Confianza: media.
 - **Pregunta**: ¿Las reglas declaradas estan vigiladas por tests? 3 de 12 reglas de arquitectura tienen test; las demas no. Confianza: alta.
@@ -77,7 +77,7 @@ depende de TIA.
 | nucleo -> tia_ops | correcta | El core llama al SDK. |
 | nucleo -> simatic | correcta | El core lee cabeceras SimaticSD. |
 | nucleo -> areas | la UNICA excepcion declarada | `backend/zc_suite/nucleo/app/main.py:27` importa `zc_suite.areas` (el paquete raiz, no un submodulo) y `backend/zc_suite/nucleo/app/main.py:62` lo usa en la lista `AREAS`. Esta en `EXCEPCIONES` de `tests/test_fronteras.py:22`. |
-| tia_ops -> nucleo | correcta, documentada | 2 imports, ambos del MISMO simbolo `proyecto_activo` (`backend/zc_suite/tia_ops/proyecto.py:19`, `backend/zc_suite/tia_ops/_resolver.py:15`; definicion en `backend/zc_suite/nucleo/tia/transaccion.py:25`). Ver hallazgo 9. |
+| tia_ops -> nucleo | correcta | 0. `proyecto_activo` vive en `tia_ops/_resolver.py` y lo consume el nucleo (la direccion es nucleo -> tia_ops; hallazgo 9 resuelto con la opcion b). Prohibido por `tests/test_fronteras.py::test_tia_ops_no_importa_nucleo`. |
 | tia_ops -> areas | correcta | 0. |
 | tia_ops -> simatic | correcta | 0. |
 | simatic -> (nada) | correcta | 0. `simatic/` no depende de nadie. |
@@ -171,7 +171,7 @@ depende de TIA.
 - **Propuesta**: **DECISION**.
   - (a) Dejarlo y anadir una linea al indice del repo (`docs/AUDITORIA_CAPAS.md` o el mapa) que explique que `transaccion.py` es tambien el punto de resolucion del proyecto. Coste: cero.
   - (b) Mover `proyecto_activo` a `tia_ops/_resolver.py` (donde ya vive `nombre_plc`) y dejar en el nucleo solo el uso de la transaccion. Coste: mueve un simbolo entre capas y toca `scripts/smoke/exportar.py:47`.
-- **Estado**: APLAZADO por decision del operario (era el Lote H).
+- **Estado**: HECHO (opcion b) (`c755cb3`, P4-A de `AUDITORIA_BACKEND.md` L7-1): `proyecto_activo` se movio a `tia_ops/_resolver.py` y lanza `OperacionError`; `nucleo/tia/transaccion.py` lo importa de alli y lo traduce a `SinProyectoError` en su borde. La dependencia `tia_ops -> nucleo` paso a estar PROHIBIDA por test (`tests/test_fronteras.py::test_tia_ops_no_importa_nucleo`). Estaba aplazada como Lote H; la auditoria de backend programo L7-1 para P4 y asi se hizo.
 
 ### Hallazgo 10 — Datos de demo de alimentacion en el shell del frontend
 

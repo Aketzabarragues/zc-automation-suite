@@ -155,12 +155,12 @@ Decisiones documentadas (no son bugs, son decisiones de contrato):
   no es control de flujo, es la forma observable del resultado, y se registra
   en el log. La norma 4 de `.operator-shared/operator.md` deberia exceptuar
   explicitamente la compilacion post-commit cuando se toque el doc.
-- **L7-1** (`tia_ops` importa `nucleo`): deja el hueco **preparado para P4**.
-  La correccion es mekanica (mover `proyecto_activo`, ~15 lineas, a
-  `tia_ops/_resolver.py` e invertir la importacion; no hay ciclo porque el
-  nucleo ya puede importar `tia_ops`) y toca el contrato del nucleo: se hace
-  con su propia entrega, anadiendo entonces la comprobacion `tia_ops ->
-  nucleo` a `tests/test_fronteras.py`.
+- **L7-1** (`tia_ops` importa `nucleo`): **resuelto en P4-A** (`c755cb3`).
+  Se hizo con su propia entrega, como se planeo aqui: `proyecto_activo`
+  (~15 lineas) vive en `tia_ops/_resolver.py` y lanza `OperacionError`;
+  `nucleo/tia/transaccion.py` lo importa de alli y lo traduce a
+  `SinProyectoError` en su borde. La comprobacion `tia_ops -> nucleo` esta
+  en `tests/test_fronteras.py`.
 
 #### P3 - Correccion de validacion (entradas que llegan sin filtrar)
 
@@ -213,21 +213,36 @@ el cambio:
 
 #### P4 - Limpieza (DRY, codigo muerto, robustez)
 
-- **DRY**: L16-3 (`_recalcular_prevision` en 3 dominios), L16-6 (`_paso` en 3
-  dominios), L17-7 (logica de crear duplicada), L11-8 + L13-8 + L13-10
-  (localizador de XML triplicado), L7-3 (`_propiedad` y `_ruta` duplicados),
-  L10-12 (`textos_mlc` duplica `mapa_mlc`; constantes de encoding en triplicado),
-  L9-8 (recorrido Name/Value en 4 sitios), L13-4 (`COMENTARIO_SLOT_CERO`),
-  L13-7 (`TIPO_ARRAY`, `ENCODING_SD`), L15-5 (`PREFIJO_TEMPORAL`).
-- **Capas**: L7-1 — `tia_ops` importa del nucleo (`tia_ops/_resolver.py:15`,
-  `proyecto.py:19`): mover `proyecto_activo` y `SinProyectoError` al lado de
-  `zc_suite.errores` y anadir la comprobacion `tia_ops -> nucleo` a
-  `tests/test_fronteras.py`.
-- **Codigo muerto**: L1-4, L2-4, L2-5, L3-5, L5-5, L9-10, L10-7, L12-8,
-  L12-10, L12-11, L13-5, L13-6, L14-4, L16-4, L16-5, L17-3, L17-5.
-- **Robustez**: escrituras no atomicas (L5-3, L6-6, L9-5, L10-6, L10-9),
-  namespaces sin registrar (L9-4), segmentos XML sin cualificar (L9-2), estado
-  compartido sin lock (L12-5, L12-6), y la race del servidor (L1-5).
+- **DRY** (pendiente, P4-B): L16-3 (`_recalcular_prevision` en 3 dominios),
+  L16-6 (`_paso` en 3 dominios), L17-7 (logica de crear duplicada),
+  L11-8 + L13-8 + L13-10 (localizador de XML triplicado), L7-3 (`_propiedad` y
+  `_ruta` duplicados), L10-12 (`textos_mlc` duplica `mapa_mlc`; constantes de
+  encoding en triplicado), L9-8 (recorrido Name/Value en 4 sitios),
+  L13-4 (`COMENTARIO_SLOT_CERO`), L13-7 (`TIPO_ARRAY`, `ENCODING_SD`),
+  L15-5 (`PREFIJO_TEMPORAL`).
+- **Capas**: L7-1 `[RESUELTO]`: `tia_ops` ya no importa del nucleo —
+  `proyecto_activo` se movio a `tia_ops/_resolver.py` (lanza `OperacionError`)
+  y `nucleo/tia/transaccion.py` lo importa de alli, traduciendolo a
+  `SinProyectoError` en el borde. La comprobacion `tia_ops -> nucleo` esta en
+  `tests/test_fronteras.py`. `SinProyectoError` se queda en el nucleo:
+  moverlo a `zc_suite.errores` romperia la jerarquia `TIAError`.
+- **Codigo muerto** (pendiente, P4-B): L1-4, L2-4, L2-5, L3-5, L5-5, L9-10,
+  L10-7, L12-8, L12-10, L12-11, L13-5, L13-6, L14-4, L16-4, L16-5, L17-3,
+  L17-5.
+- **Robustez** `[RESUELTO]` (P4-A): escrituras no atomicas (L5-3 resuelto por
+  efecto del fix de L4-1, L6-6, L9-5, L10-6, L10-9), namespaces sin registrar
+  (L9-4), segmentos XML sin cualificar (L9-2), estado compartido sin lock
+  (L12-5, L12-6), y la race del servidor (L1-5).
+
+El sub-lote P4-A (robustez, concurrencia y capas) esta resuelto en la rama
+`feature/ui-shadcn-puro` (13 commits, `d65754d`..`c755cb3`). Cada correccion
+lleva su test. Ademas de lo que listan los bullets, cubre la race de
+cancelacion del hilo de TIA (L3-3), el check-then-act de `seleccionar`
+(L6-4), el YAML de comentarios sin `width` y sus excepciones crudas (L10-3,
+L10-4), el `re.escape` del identificador (L10-5), la perdida de otros idiomas
+al reconstruir el `.s7res` (L10-8), la lectura de la cabecera (L10-10,
+L10-11) y el `Num.DB` vacio del Excel que producia nombres `DB0` (L14-2).
+Quedan para P4-B: DRY, codigo muerto, L10-7 (campo `reused`) y L10-12.
 
 ### Cobertura y limites de esta auditoria
 
@@ -245,11 +260,12 @@ el cambio:
 - **No ejecutada la suite** durante la auditoria (modo solo lectura). Los
   hallazgos L4-2, L6-1, L6-2, L12-1, L12-2, L12-3, L12-4, L13-1, L13-2, L14-1,
   L14-2, L17-1 y L17-7 no estan cubiertos por tests existentes: la correccion
-  deberia anadir uno. Las correcciones de P1, P2 y P3 llevan test cada una;
-  quedan sin cobertura L14-2 y L17-7 (pendientes de P4).
-- El L11-2 (`{"ok": False}` en la compilacion post-commit) y el L2-3 (el
-  `tia_ops` importa del nucleo) son **decisiones de arquitectura pendientes**,
-  no bugs: necesitan una regla escrita, no un cambio de codigo.
+  deberia anadir uno. Las correcciones de P1, P2, P3 y el sub-lote P4-A llevan
+  test cada una; queda sin cobertura L17-7 (pendiente de P4-B).
+- El L11-2 (`{"ok": False}` en la compilacion post-commit) es una **decision
+  de arquitectura pendiente**, no un bug: necesita una regla escrita, no un
+  cambio de codigo. (Esta linea citaba antes "L2-3" para el import de
+  `tia_ops` del nucleo: era el L7-1, resuelto con codigo y test en P4-A.)
 
 ---
 
@@ -314,7 +330,7 @@ la clave obliga a tocar 4 sitios, y `main.py` ya importa el resto de `CLAVE_*`.
 
 **Correccion:** importar `CLAVE_CATALOGO` y usarlo en los 3 sitios.
 
-### L1-5 `servidor.py:57-75` frente a `servidor.py:100-117` — race entre `stop()` y el bind
+### L1-5 `[RESUELTO]` `servidor.py:57-75` frente a `servidor.py:100-117` — race entre `stop()` y el bind
 **Severidad: Baja** — regla: concurrencia.
 
 `stop()` lee `_servidor` (aun `None`, el hilo no ha bindeado) → no hace
@@ -500,7 +516,7 @@ contrato de cancelacion es inoperante en produccion.
 `servicio.cancelar`, o documentar explicitamente que la cancelacion queda
 pendiente.
 
-### L3-3 `servicio.py:284-286` frente a `servicio.py:501-502` — ventana donde la cancelacion se pierde
+### L3-3 `[RESUELTO]` `servicio.py:284-286` frente a `servicio.py:501-502` — ventana donde la cancelacion se pierde
 **Severidad: Baja** — regla: concurrencia.
 
 `_bucle` retira `_pendiente` bajo lock (285-286) y lo suelta; `_job_actual` solo
@@ -671,7 +687,7 @@ del mensaje.
 "las propiedades se importaron y confirmaron, pero TIA no trae lo pedido", en
 vez de reutilizar `_error_offline` a ciegas.
 
-### L5-3 `aplicar.py:203-205` — la limpieza de la carpeta de edicion es silenciosa
+### L5-3 `[RESUELTO]` `aplicar.py:203-205` — la limpieza de la carpeta de edicion es silenciosa
 **Severidad: Media** — regla: limpieza de temporales del workdir.
 
 Misma causa raiz que **L4-1**: la limpieza usa `_borrar` =
@@ -689,6 +705,11 @@ ultima_edicion` solo cubre el camino en que el `rmtree` tiene exito.
 
 **Correccion:** propagar el fallo del `rmtree` (o comprobar que la carpeta quedo
 vacia) y lanzar `OperacionError` si no. Es la misma correccion que L4-1.
+
+**Resuelto (P4-A) por efecto del fix de L4-1 (bloque P1):** `_borrar` ya no usa
+`ignore_errors=True`: el fallo del `rmtree` sale como `OperacionError` con el
+motivo ("puede que un fichero este bloqueado"), y `limpiar_edicion` pasa por
+ese mismo helper. Aqui no hizo falta codigo nuevo.
 
 ### L5-4 `[RESUELTO]` `aplicar.py:222-225` — el fallo del import no lleva el contexto de lo ya confirmado
 **Severidad: Baja** — regla: el resultado debe decir que transacciones se
@@ -807,7 +828,7 @@ PLC; aqui se ve que faltan tres rutas mas).
 aplicarlo a `escanear_plc`, `preparar_bloques` y `editar_bloques` cuando la
 lista no este vacia.
 
-### L6-4 `plc.py:63-70` — check-then-act en `seleccionar` entre dos locks
+### L6-4 `[RESUELTO]` `plc.py:63-70` — check-then-act en `seleccionar` entre dos locks
 **Severidad: Baja** — regla: concurrencia.
 
 `escaneo_fresco(plc)` (63) y `seleccionar(plc)` (66/70) no son atomicos frente
@@ -833,7 +854,7 @@ la linea 89, `bus()` en la 101).
 **Correccion:** mover `_sesion()` a `nucleo/web/app.py` junto a `servicio()` y
 `bus()`, e importarla desde los dos routers.
 
-### L6-6 `sesion.py:26-31` — el snapshot de hidratacion no es atomico
+### L6-6 `[RESUELTO]` `sesion.py:26-31` — el snapshot de hidratacion no es atomico
 **Severidad: Baja** — regla: el estado que devuelve la ruta debe ser coherente.
 
 Cada lectura esta lockeada por separado (`sesion.estado()` 26,
@@ -883,7 +904,7 @@ escribir), mas el 400 correspondiente en la ruta.
 Ficheros: `tia_ops/_resolver.py`, `tia_ops/proyecto.py`, `tia_ops/bloques.py`,
 `tia_ops/tablas.py`.
 
-### L7-1 `_resolver.py:15` y `proyecto.py:19` — `tia_ops` importa del nucleo
+### L7-1 `[RESUELTO]` `_resolver.py:15` y `proyecto.py:19` — `tia_ops` importa del nucleo
 **Severidad: Media** — regla: separacion de capas (la direccion declarada es
 `nucleo/` -> `tia_ops/`).
 
@@ -900,9 +921,15 @@ del nucleo para probar `tia_ops`.
 `tia_ops/_resolver.py` y que `nucleo/tia/transaccion.py` lo importe de ahi
 (direccion declarada). No hay ciclo: el nucleo ya puede importar `tia_ops`.
 
-**Estado (bloque P2): preparado para P4.** La correccion es mekanica pero toca
-el contrato del nucleo; se hace con su propia entrega y anadiendo entonces la
-comprobacion `tia_ops -> nucleo` a `tests/test_fronteras.py`.
+**Estado: resuelto (P4-A, `c755cb3`).** Se hizo con su propia entrega:
+`proyecto_activo` vive en `tia_ops/_resolver.py` y lanza `OperacionError`
+(ese modulo ya lo importaba); `nucleo/tia/transaccion.py` lo importa de alli y
+lo traduce a `SinProyectoError` en el borde de la transaccion — el contrato
+del nucleo no cambia. El smoke de exportar importa el helper de `tia_ops`.
+`SinProyectoError` se queda en el nucleo: el resumen del bloque P4 propuso
+moverlo a `zc_suite.errores`, pero dejaria de colgar de `TIAError`. La
+comprobacion `tia_ops -> nucleo` esta en
+`tests/test_fronteras.py::test_tia_ops_no_importa_nucleo`.
 
 ### L7-2 `bloques.py:218-219` — `validar_numero` acepta enteros negativos
 **Severidad: Baja** — regla: validacion de entrada.
@@ -1157,7 +1184,7 @@ La plantilla que lo resolveria ya existe: `self._plantilla` se guarda al cargar
 `self._parente_constantes`) e insertar ahi, en vez de en la raiz, cuando no
 haya constantes actuales.
 
-### L9-2 `constantes_modificador.py:558, 571, 574` — segmentos con y sin namespace mezclados
+### L9-2 `[RESUELTO]` `constantes_modificador.py:558, 571, 574` — segmentos con y sin namespace mezclados
 **Severidad: Media** — regla: consistencia con el diseno `{*}` de
 `rutas_xml.py:4-6` ("evita hardcodear el namespace… que cambia entre versiones
 de TIA Portal").
@@ -1202,7 +1229,7 @@ traceback, cuando los paths de diff lo tratan como fallo esperado con warning
 **Correccion:** envolver el parse:
 `try: self._tree = ET.parse(...) except (OSError, ET.ParseError) as exc: raise OperacionError(f"XML ilegible '{self._path.name}': {exc}") from exc`.
 
-### L9-4 `constantes_modificador.py:76` — al guardar no se registran los namespaces
+### L9-4 `[RESUELTO]` `constantes_modificador.py:76` — al guardar no se registran los namespaces
 **Severidad: Baja** — regla: la escritura debe preservar el formato del
 original.
 
@@ -1216,7 +1243,7 @@ exporta plano), asi que el riesgo es latente.
 **Correccion:** antes de escribir, `ET.register_namespace("", uri)` con el
 namespace del root (o de cada namespace presente).
 
-### L9-5 `constantes_modificador.py:77` — escritura no atomica
+### L9-5 `[RESUELTO]` `constantes_modificador.py:77` — escritura no atomica
 **Severidad: Baja** — regla: evitar estado corrupto.
 
 `ruta_salida.write_bytes(...)` escribe directamente: si el proceso muere a
@@ -1362,7 +1389,7 @@ matchea `()`, pero la etiqueta del contrato esta mal.
 **Correccion:** en CASO A con `tipo_array != "UDT"`, pedir el valor por defecto
 al llamador o lanzar error tipado en vez de inyectar `()`.
 
-### L10-3 `comentarios_array.py:475` — el YAML se parte en varias lineas sin `width`
+### L10-3 `[RESUELTO]` `comentarios_array.py:475` — el YAML se parte en varias lineas sin `width`
 **Severidad: Media** — regla: el `.s7res` debe quedar con una entrada por
 linea.
 
@@ -1383,7 +1410,7 @@ multi-linea en el `.s7res` que se importa a TIA.
 
 **Correccion:** anadir `width=10**6`, o compartir el helper de `_escapar_yaml`.
 
-### L10-4 `comentarios_array.py:343, 308-310, 544-546` — `ValueError` y excepciones crudas
+### L10-4 `[RESUELTO]` `comentarios_array.py:343, 308-310, 544-546` — `ValueError` y excepciones crudas
 **Severidad: Media** — regla: "fallos esperados = subclases de
 `ZCError`/`OperacionError`".
 
@@ -1400,7 +1427,7 @@ existencia (hoy los llamadores lo guarnecen:
 **Correccion:** `raise OperacionError(...)` en los tres puntos, y actualizar el
 test.
 
-### L10-5 `propiedades.py:255` — el identificador se interpola en el regex sin `re.escape`
+### L10-5 `[RESUELTO]` `propiedades.py:255` — el identificador se interpola en el regex sin `re.escape`
 **Severidad: Baja** — regla: robustez.
 
 `_reemplazar_res` interpola `{identificador}` en el regex **sin `re.escape`**,
@@ -1412,7 +1439,7 @@ equivocada del `.s7res`.
 
 **Correccion:** `re.escape(identificador)`.
 
-### L10-6 `propiedades.py:351-353` — escritura no atomica del par `.s7dcl`/`.s7res`
+### L10-6 `[RESUELTO]` `propiedades.py:351-353` — escritura no atomica del par `.s7dcl`/`.s7res`
 **Severidad: Baja** — regla: evitar referencias colgantes.
 
 Se escribe primero el `.s7dcl` y luego el `.s7res`, truncando en el sitio. Si
@@ -1433,7 +1460,7 @@ Declarado y logueado (siempre 0), **nunca asignado**: `rg` sobre `backend/`,
 
 **Correccion:** borrar el campo y su mencion en el log.
 
-### L10-8 `comentarios_array.py:311-315` y `:544-546` — al reconstruir el `.s7res` se pierden los otros idiomas
+### L10-8 `[RESUELTO]` `comentarios_array.py:311-315` y `:544-546` — al reconstruir el `.s7res` se pierden los otros idiomas
 **Severidad: Baja** — regla: el resultado no debe perder datos en silencio.
 
 El `.s7res` se reconstruye desde `mapa_mlc`, que solo conserva `id` + `es-ES`:
@@ -1447,7 +1474,7 @@ y solo `MLC_`), pero el formato si admite otros idiomas
 **Correccion:** preservar las entradas originales del YAML y mutar solo el
 campo `es-ES`.
 
-### L10-9 `comentarios_array.py:473-478` — escritura no atomica del par
+### L10-9 `[RESUELTO]` `comentarios_array.py:473-478` — escritura no atomica del par
 **Severidad: Baja** — regla: evitar estado medio sincronizado.
 
 Con `escribir_en_original=True` el sync hace 6 llamadas consecutivas sobre el
@@ -1456,7 +1483,7 @@ Mitigacion: el siguiente sync re-exporta desde TIA y se cura solo.
 
 **Correccion:** temporal + `os.replace`.
 
-### L10-10 `cabecera.py:60-64` y `:88-92` — solo se captura `OSError`, no `UnicodeDecodeError`
+### L10-10 `[RESUELTO]` `cabecera.py:60-64` y `:88-92` — solo se captura `OSError`, no `UnicodeDecodeError`
 **Severidad: Baja** — regla: el docstring promete `{}` "si no se puede leer".
 
 Un `.s7dcl` o `.s7res` con bytes no UTF-8 (por ejemplo latin-1) hace escapar
@@ -1467,7 +1494,7 @@ el trabajo entero con error no tipado en vez de degradar.
 **Correccion:** anadir `UnicodeDecodeError` a los `except` (devolver `{}` como
 promete el docstring).
 
-### L10-11 `cabecera.py:65-72` — `inicio` se calcula sobre `ventana` y se usa sobre `datos`
+### L10-11 `[RESUELTO]` `cabecera.py:65-72` — `inicio` se calcula sobre `ventana` y se usa sobre `datos`
 **Severidad: Baja** — regla: coherencia de indices.
 
 `inicio` se calcula sobre `ventana` (`splitlines()` + `join("\n")`, que elimina
@@ -1747,7 +1774,7 @@ Caso concreto: un CSV renombrado a `.xlsx` → traceback crudo en el paso
 `try/except (BadZipFile, KeyError, InvalidFileException)` →
 `OperacionError("No se pudo abrir el Excel: ...")`.
 
-### L12-5 `almacen.py:192-194` — estado compartido entre hilos sin lock
+### L12-5 `[RESUELTO]` `almacen.py:192-194` — estado compartido entre hilos sin lock
 **Severidad: Baja** — regla: concurrencia.
 
 Flask corre `threaded=True` (`servidor.py:105`): un worker HTTP llama
@@ -1762,7 +1789,7 @@ El GIL evita la corrupcion de datos y el impacto es cosmetico. Precedente:
 **Correccion:** un lock pequeno alrededor de la escritura y del snapshot de
 `estado()`, o asignar `_datos` el ultimo.
 
-### L12-6 `almacen.py:68, 71` — `estado()` expone referencias internas mutables
+### L12-6 `[RESUELTO]` `almacen.py:68, 71` — `estado()` expone referencias internas mutables
 **Severidad: Baja** — regla: no exponer estado mutable.
 
 `configuracion` y `entidades` salen como el dict interno en si (ni copia
@@ -2036,7 +2063,7 @@ guard de minimos en sync (`_validar_minimos` solo existe en `crear`).
 **Correccion:** aviso por sufijo cuando el valor del Excel es 0, con el mismo
 patron que el aviso de `comentario_db`.
 
-### L14-2 `procesos/mapa.py:114` — `num_db` vacio produce el nombre `DB0_CPR_PARAM`
+### L14-2 `[RESUELTO]` `procesos/mapa.py:114` — `num_db` vacio produce el nombre `DB0_CPR_PARAM`
 **Severidad: Media** — regla: validacion de entrada del operario.
 
 `_num_db_de` solo salta al fallback a `uid` cuando `filtradas` esta vacio; si la
