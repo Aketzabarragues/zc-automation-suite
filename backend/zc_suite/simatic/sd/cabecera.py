@@ -59,11 +59,17 @@ def leer_cabecera(ruta: str | Path) -> dict[str, str]:
         return {}
     try:
         datos = fichero.read_text(encoding="utf-8").lstrip("\ufeff")
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         logger.debug("No se pudo leer la cabecera de %s: %s", fichero, exc)
         return {}
-    ventana = "\n".join(datos.splitlines()[:50])
-    inicio = ventana.find(APERTURA)
+    # La busqueda se limita a las primeras 50 lineas. El limite es un
+    # desplazamiento sobre ``datos``, no un re-join de ``splitlines()``:
+    # normalizar los saltos elimina cada ``\r`` y desalineaba ``inicio``
+    # respecto al CRLF original (la cabecera no siempre esta en la
+    # primera linea: un UDT exporta ``TYPE`` delante).
+    saltos = [coincidencia.end() for coincidencia in re.finditer("\n", datos)]
+    fin_ventana = saltos[49] if len(saltos) > 49 else len(datos)
+    inicio = datos.find(APERTURA, 0, fin_ventana)
     if inicio < 0:
         return {}
     fin = datos.find(CIERRE, inicio)
@@ -87,7 +93,7 @@ def textos_mlc(ruta: str | Path) -> dict[str, str]:
         return {}
     try:
         datos = yaml.safe_load(fichero.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         logger.debug("No se pudo leer el %s: %s", fichero, exc)
         return {}
     entradas = datos.get("MultiLingualTexts", []) or []
