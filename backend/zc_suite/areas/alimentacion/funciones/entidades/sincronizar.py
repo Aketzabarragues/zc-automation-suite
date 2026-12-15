@@ -62,8 +62,11 @@ from zc_suite.areas.alimentacion.sincronizacion_comun import (
     estado_no_ejecutada,
     estados_iniciales,
     localizar_xml,
+    resumen_transacciones,
 )
+from zc_suite.errores import OperacionError
 from zc_suite.nucleo.sesion import Sesion
+from zc_suite.nucleo.tia.errores import CanceladoError
 from zc_suite.nucleo.tia.job import Job
 from zc_suite.nucleo.tia.workdir import Workdir, workdir
 from zc_suite.simatic.sd.cabecera import soporta_simaticsd
@@ -151,34 +154,45 @@ def sincronizar(
         time.sleep(PAUSA_CONSOLIDACION_S)
         paso["detail"] = f"TIA consolida ({PAUSA_CONSOLIDACION_S:g} s)"
 
-    # ── 6. Re-exportar etiquetas y DB ───────────────────────────────────
-    with job.paso("reexportar") as paso:
-        _reexportar(job, plc, config, carpeta, ops_n_max, paso)
+    # ── 6-10. Re-exportar, editar, importar, compilar y comentar. Van
+    # dentro de un try: si algo falla **despues** de que la transaccion de
+    # N_MAX quedara confirmada, el error tiene que decir que el N_MAX se
+    # confirmo (si no, el operario cree que no se cambio nada en TIA).
+    try:
+        # ── 6. Re-exportar etiquetas y DB ───────────────────────────────
+        with job.paso("reexportar") as paso:
+            _reexportar(job, plc, config, carpeta, ops_n_max, paso)
 
-    # ── 7. Editar los ficheros offline ──────────────────────────────────
-    with job.paso("editar") as paso:
-        edicion = _editar_ficheros(config, carpeta, ops_constantes, ops_comentarios)
-        for aviso in edicion["avisos"]:
-            job.log(aviso, nivel="warning")
-        paso["detail"] = (
-            f"{edicion['anadidos']} constantes anadidas, "
-            f"{edicion['eliminados']} eliminadas, "
-            f"{edicion['comentarios']} DB con comentarios"
-        )
+        # ── 7. Editar los ficheros offline ──────────────────────────────
+        with job.paso("editar") as paso:
+            edicion = _editar_ficheros(config, carpeta, ops_constantes, ops_comentarios)
+            for aviso in edicion["avisos"]:
+                job.log(aviso, nivel="warning")
+            paso["detail"] = (
+                f"{edicion['anadidos']} constantes anadidas, "
+                f"{edicion['eliminados']} eliminadas, "
+                f"{edicion['comentarios']} DB con comentarios"
+            )
 
-    # ── 8. Tx B: las constantes (offline) ───────────────────────────────
-    with job.paso("tx_constantes") as paso:
-        _paso_constantes(job, plc, carpeta, transacciones, ops_constantes, paso)
+        # ── 8. Tx B: las constantes (offline) ───────────────────────────
+        with job.paso("tx_constantes") as paso:
+            _paso_constantes(job, plc, carpeta, transacciones, ops_constantes, paso)
 
-    # ── 9. Compilar los bloques ─────────────────────────────────────────
-    with job.paso("compilar") as paso:
-        detalle_compilacion = _compilar(job, plc, config, paso)
+        # ── 9. Compilar los bloques ─────────────────────────────────────
+        with job.paso("compilar") as paso:
+            detalle_compilacion = _compilar(job, plc, config, paso)
 
-    # ── 10. Tx C: los comentarios (offline, solo V21+) ──────────────────
-    with job.paso("tx_comentarios") as paso:
-        paso["detail"] = _aplicar_comentarios(
-            job, plc, carpeta, transacciones, edicion
-        )
+        # ── 10. Tx C: los comentarios (offline, solo V21+) ──────────────
+        with job.paso("tx_comentarios") as paso:
+            paso["detail"] = _aplicar_comentarios(
+                job, plc, carpeta, transacciones, edicion
+            )
+    except CanceladoError:
+        raise
+    except Exception as exc:
+        raise OperacionError(
+            f"{exc}. {resumen_transacciones(transacciones)}"
+        ) from exc
 
     # ── 11. Recalcular la prevision ─────────────────────────────────────
     with job.paso("prevision") as paso:
@@ -249,6 +263,7 @@ def _calcular_y_preparar(
         diff_constantes, diff_n_max, diff_comentarios = _calcular_diferencias(
             almacen, filas, config, carpeta, plc
         )
+        _avisar_xml_ausentes(job, config, diff_constantes, diff_n_max, diff_comentarios)
         paso["detail"] = (
             f"{len(diff_constantes.agregados)} agregadas, "
             f"{len(diff_constantes.eliminados)} eliminadas, "
@@ -263,6 +278,50 @@ def _calcular_y_preparar(
             f"{len(ops_comentarios)} comentarios"
         )
     return ops_n_max, ops_constantes, ops_comentarios
+
+
+def _avisar_xml_ausentes(
+    job: Job,
+    config: ConfigArea,
+    diff_constantes: Any,
+    diff_n_max: Any,
+    diff_comentarios: Any,
+) -> None:
+    """Avisa de lo que no se pudo comparar.
+
+    Sin el aviso, el trabajo informa de "no habia nada que aplicar"
+    cuando en realidad no se pudo comprobar nada: el operario no se
+    entera de que falta la tabla en TIA.
+    """
+    entidades = config.entidades
+    if getattr(diff_constantes, "xml_ausente", False):
+        _aviso_xml_ausente(job, f"la tabla de tags '{entidades.tabla_tags}'")
+    if getattr(diff_n_max, "xml_ausente", False):
+        _aviso_xml_ausente(job, f"la tabla de N_MAX '{entidades.tabla_config}'")
+    elif getattr(diff_n_max, "xml_corrupto", False):
+        _aviso_xml_corrupto(job, f"la tabla de N_MAX '{entidades.tabla_config}'")
+    if getattr(diff_comentarios, "xml_ausente", False):
+        _aviso_xml_ausente(job, f"el bloque '{entidades.db}'")
+
+
+def _aviso_xml_ausente(job: Job, que: str) -> None:
+    """El aviso de un recurso que no esta en TIA."""
+    aviso = (
+        f"{que} no existe en TIA (o no se pudo exportar): no se puede "
+        "comparar, no se propone ningun cambio."
+    )
+    logger.warning(aviso)
+    job.log(aviso, nivel="warning")
+
+
+def _aviso_xml_corrupto(job: Job, que: str) -> None:
+    """El aviso de un recurso que existe pero no se pudo leer."""
+    aviso = (
+        f"{que} no se pudo leer (XML corrupto): no se puede comparar, "
+        "no se propone ningun cambio."
+    )
+    logger.warning(aviso)
+    job.log(aviso, nivel="warning")
 
 
 def _calcular_diferencias(

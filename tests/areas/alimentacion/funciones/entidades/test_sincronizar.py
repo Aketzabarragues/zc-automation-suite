@@ -87,6 +87,35 @@ def test_la_tabla_de_n_max_no_llega_al_import(entorno_sync: Any, tmp_path: Any) 
     assert (modified / "6_Entidades" / "6_Entidades.xml").is_file()
 
 
+def test_la_tabla_de_n_max_ausente_avisa_que_no_se_puede_comparar(
+    entorno_sync: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sin la tabla de N_MAX en TIA se avisa, no se dice "no habia nada que aplicar".
+
+    El operario tiene que saber que no se pudo comprobar nada: sin el aviso
+    creeria que el sync no tenia nada que hacer.
+    """
+    tabla_nmax = entorno_sync.modelo.entidades.tabla_config
+    for tabla in entorno_sync.plc.get_plc_tag_tables():
+        if tabla._nombre == tabla_nmax:
+            monkeypatch.setattr(tabla, "export", lambda *a, **k: None)
+            break
+    else:
+        raise AssertionError(f"no hay tabla '{tabla_nmax}' en el PLC falso")
+
+    evento = entorno_sync.sincronizar()
+
+    assert evento["estado"] == "ok"
+    avisos = [
+        carga["mensaje"]
+        for tipo, carga in entorno_sync.eventos
+        if tipo == "log" and carga.get("nivel") == "warning"
+    ]
+    assert any(tabla_nmax in mensaje for mensaje in avisos), avisos
+    assert any("no se puede comparar" in mensaje for mensaje in avisos), avisos
+
+
 def test_las_tres_transacciones_se_confirman(entorno_sync: Any) -> None:
     """Cuando todo va bien, las tres transacciones quedan confirmadas."""
     evento = entorno_sync.sincronizar()
@@ -137,6 +166,30 @@ def test_el_fallo_de_una_transaccion_dice_lo_que_quedo_confirmado(
     error = evento["error"]
     assert "N_MAX: confirmada" in error
     assert "Constantes: revertida" in error
+    assert "Comentarios: no ejecutada" in error
+
+
+def test_un_fallo_tras_el_n_max_confirmando_lleva_el_resumen(
+    entorno_sync: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Un fallo **fuera** de transaccion tras el N_MAX tambien lleva el resumen.
+
+    Sin el resumen, el error es el texto crudo del fallo y el operario no
+    sabe que el N_MAX ya quedo confirmado en TIA.
+    """
+    def _falla(*_args: Any, **_kwargs: Any) -> None:
+        raise RuntimeError("TIA no deja re-exportar")
+
+    monkeypatch.setattr(modulo_sync, "_reexportar", _falla)
+
+    evento = entorno_sync.sincronizar()
+
+    assert evento["estado"] == "error"
+    error = evento["error"]
+    assert "TIA no deja re-exportar" in error
+    assert "N_MAX: confirmada" in error
+    assert "Constantes: no ejecutada" in error
     assert "Comentarios: no ejecutada" in error
 
 
