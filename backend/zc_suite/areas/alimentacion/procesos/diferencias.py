@@ -118,6 +118,19 @@ def _slots_a_eliminar(
     return eliminados
 
 
+def _current_count(dcl: str, array: str, actual: dict[int, str | None] | None) -> int:
+    """Los slots que tiene el array en TIA ahora mismo.
+
+    ``actual`` es el mapa de comentarios: trae una entrada (aunque valga
+    ``None``) para toda la union de los slots del Excel y los indices de
+    TIA, asi que su tamano no dice cuantos slots tiene TIA. Para eso esta
+    el ``.s7dcl``: sus indices son los del array.
+    """
+    if actual is None:
+        return 0
+    return len(indices_de_array(dcl, array, proc_tipo_array(array)))
+
+
 #: La clave de cada accion en el resumen (singular -> plural).
 _ACCION_A_CLAVE: dict[str, str] = {
     "agregar": "agregados",
@@ -201,7 +214,7 @@ def proc_calcular_arrays(
             "db_name": db_name,
             "array_name": array,
             "satellite_arrays": list(SATELITES_POR_ARRAY.get(array, ())),
-            "current_count": len(actual) if actual is not None else 0,
+            "current_count": _current_count(dcl, array, actual),
             "desired_count": len(slot_map),
             "slot_map": slot_map_serializado,
             "summary": proc_resumen_array(slot_map_serializado),

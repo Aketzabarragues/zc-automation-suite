@@ -205,6 +205,35 @@ def test_el_slot_cero_no_sale_en_el_diff() -> None:
     assert "0" not in arrays["ALM"]["slot_map"]
 
 
+def test_el_current_count_cuenta_los_slots_de_tia() -> None:
+    """``current_count`` dice cuantos slots tiene TIA, no cuantos ve el Excel.
+
+    El mapa de comentarios trae una entrada (aunque valga ``None``) para
+    toda la union de los slots del Excel y los indices de TIA: con el
+    Excel pidiendo mas slots de los que hay, contar ese mapa diria que
+    TIA ya los tiene todos y taparia los que hay que anadir.
+    """
+    mapa = MapaProceso(
+        # El Excel pide los slots 0..5; en TIA solo hay del 0 al 3.
+        preal={0: "NO USAR", 1: "Un real", 2: "Otro real", 3: "Nuevo real", 4: "Mas", 5: "Mas"},
+        pint={0: "NO USAR", 1: "Un entero", 2: "Otro entero"},
+        alm={0: "NO USAR", 1: "Una alarma", 2: "Otra alarma"},
+        db_param_name="DB53100_CPR_PARAM",
+        db_alm_name="DB55100_CPR_ALM",
+        table_name="100_CPR",
+        table_present=True,
+    )
+
+    arrays = proc_calcular_arrays(mapa, _dcl_param(), _res_param(), _dcl_alm(), _res_alm())
+
+    # TIA tiene PReal[0..3] (4 slots) y el Excel pide 6: el conteo dice 4.
+    assert arrays["PReal"]["current_count"] == 4
+    assert arrays["PReal"]["desired_count"] == 6
+    # Los slots que faltan en TIA se proposing como altas.
+    assert arrays["PReal"]["slot_map"]["4"]["action"] == "agregar"
+    assert arrays["PReal"]["slot_map"]["5"]["action"] == "agregar"
+
+
 def test_un_slot_sin_cambios_sale_sin_cambios() -> None:
     """Un slot con el mismo comentario en TIA y en el Excel es ``sin_cambios``."""
     arrays = proc_calcular_arrays(_mapa(), _dcl_param(), _res_param(), _dcl_alm(), _res_alm())
