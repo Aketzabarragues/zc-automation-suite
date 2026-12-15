@@ -16,8 +16,7 @@ import os
 from typing import Any
 
 from zc_suite.errores import OperacionError
-from zc_suite.nucleo.tia.transaccion import proyecto_activo
-from zc_suite.tia_ops._resolver import nombre_plc
+from zc_suite.tia_ops._resolver import nombre_plc, proyecto_activo
 
 
 def abrir_proyecto(portal: Any, ruta: str) -> dict[str, Any]:
@@ -52,7 +51,7 @@ def listar_plcs(portal: Any) -> list[dict[str, Any]]:
         ``ShortDesignation`` de TIA (la CPU): vacia si TIA no la da.
 
     Raises:
-        SinProyectoError: si no hay ningun proyecto abierto.
+        OperacionError: si no hay ningun proyecto abierto.
     """
     proyecto = proyecto_activo(portal)
     plcs: list[dict[str, Any]] = []
@@ -75,7 +74,7 @@ def info_proyecto(portal: Any) -> dict[str, Any]:
         que TIA tiene abierto.
 
     Raises:
-        SinProyectoError: si no hay ningun proyecto abierto.
+        OperacionError: si no hay ningun proyecto abierto.
     """
     proyecto = proyecto_activo(portal)
     return {

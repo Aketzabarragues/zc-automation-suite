@@ -7,7 +7,8 @@ Reglas:
   ``AREAS``.
 - Las areas no se importan entre si.
 - ``simatic/`` (ficheros TIA offline) no depende del nucleo ni de ``tia_ops``.
-- ``tia_ops/`` (SDK) no importa areas.
+- ``tia_ops/`` (SDK) no importa areas ni del nucleo: la direccion declarada
+  es nucleo -> tia_ops.
 - El SDK ``siemens_tia_scripting`` solo se importa en el hilo de TIA
   (``nucleo/tia/servicio.py``).
 
@@ -172,6 +173,20 @@ def test_tia_ops_no_importa_areas() -> None:
             if importado == AREAS or importado.startswith(f"{AREAS}."):
                 fallos.append(f"{_modulo_de(ruta)} importa {importado}")
     assert not fallos, "tia_ops no importa areas: " + "; ".join(fallos)
+
+
+def test_tia_ops_no_importa_nucleo() -> None:
+    """La capa del SDK no depende del nucleo: la direccion es nucleo -> tia_ops.
+
+    ``proyecto_activo`` vive en ``tia_ops/_resolver.py`` precisamente para
+    que el nucleo lo importe de alli y no al reves.
+    """
+    fallos: list[str] = []
+    for ruta in _modulos(PAQUETE_DIR / "tia_ops"):
+        for importado in _importaciones(ruta):
+            if importado == NUCLEO or importado.startswith(f"{NUCLEO}."):
+                fallos.append(f"{_modulo_de(ruta)} importa {importado}")
+    assert not fallos, "tia_ops no importa nucleo: " + "; ".join(fallos)
 
 
 def test_solo_el_hilo_de_tia_importa_el_sdk() -> None:

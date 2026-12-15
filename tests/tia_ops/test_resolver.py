@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from zc_suite.errores import OperacionError
-from zc_suite.nucleo.tia.errores import SinProyectoError
 from zc_suite.tia_ops import _resolver as resolver
 
 # ── dobles de test ─────────────────────────────────────────────────────────
@@ -84,10 +83,10 @@ def test_buscar_plc_tolera_un_nombre_ilegible() -> None:
     assert resolver.buscar_plc(portal, "PLC_1") is bueno
 
 
-def test_buscar_plc_sin_proyecto_lanza_sin_proyecto() -> None:
+def test_buscar_plc_sin_proyecto_lanza_error_tipado() -> None:
     portal = PortalFalso()
 
-    with pytest.raises(SinProyectoError, match="No hay ningun proyecto abierto"):
+    with pytest.raises(OperacionError, match="No hay ningun proyecto abierto"):
         resolver.buscar_plc(portal, "PLC_1")
 
 

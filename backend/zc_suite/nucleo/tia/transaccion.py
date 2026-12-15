@@ -13,30 +13,15 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from zc_suite.errores import OperacionError
 from zc_suite.nucleo.tia.errores import SinProyectoError, TransaccionError
 from zc_suite.nucleo.tia.job import Job
+from zc_suite.tia_ops._resolver import proyecto_activo
 
 logger = logging.getLogger(__name__)
 
 
 # ── transaccion ────────────────────────────────────────────────────────────
-
-
-def proyecto_activo(portal: Any) -> Any:
-    """Devuelve el proyecto abierto del portal.
-
-    Es el unico sitio donde se resuelve el proyecto: las operaciones de
-    ``tia_ops`` lo reutilizan.
-
-    Raises:
-        SinProyectoError: si no hay ningun proyecto abierto.
-    """
-    proyecto = portal.get_project()
-    if not proyecto:
-        raise SinProyectoError(
-            "No hay ningun proyecto abierto en TIA Portal. Abre el proyecto y repite."
-        )
-    return proyecto
 
 
 def _revertir(proyecto: Any, texto: str) -> tuple[bool, str]:
@@ -79,7 +64,12 @@ def transaccion(job: Job, texto: str) -> Iterator[None]:
         TransaccionError: si fallo el commit, o si fallo la operacion y su
             rollback tampoco se pudo completar.
     """
-    proyecto = proyecto_activo(job.tia.portal)
+    try:
+        proyecto = proyecto_activo(job.tia.portal)
+    except OperacionError as exc:
+        # La capa del SDK no conoce los errores del nucleo: se traducen al
+        # vocabulario propio del hilo de TIA.
+        raise SinProyectoError(str(exc)) from exc
     proyecto.start_transaction(undo_text=texto, dialog_text=texto)
     try:
         yield

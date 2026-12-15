@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from zc_suite.errores import OperacionError
-from zc_suite.nucleo.tia.errores import SinProyectoError
 from zc_suite.tia_ops import proyecto as ops
 
 
@@ -125,7 +124,7 @@ def test_listar_plcs_normaliza_el_no_value() -> None:
 def test_listar_plcs_falla_si_no_hay_proyecto() -> None:
     portal = PortalFalso(None)
 
-    with pytest.raises(SinProyectoError, match="No hay ningun proyecto abierto"):
+    with pytest.raises(OperacionError, match="No hay ningun proyecto abierto"):
         ops.listar_plcs(portal)
 
 
@@ -146,5 +145,5 @@ def test_info_proyecto_devuelve_el_nombre_y_la_ruta() -> None:
 def test_info_proyecto_falla_si_no_hay_proyecto() -> None:
     portal = PortalFalso(None)
 
-    with pytest.raises(SinProyectoError):
+    with pytest.raises(OperacionError):
         ops.info_proyecto(portal)

@@ -4,24 +4,42 @@ La cadena portal -> proyecto -> PLC -> tabla de tags es siempre la misma, y
 la comparten todos los modulos de ``tia_ops``. Aqui vive.
 
 Los nombres son publicos dentro del paquete, pero el modulo es privado: de
-fuera de ``tia_ops`` no se usa. Lo que devuelve son objetos .NET, que nunca
-salen del paquete: los modulos los convierten antes de responder.
+fuera de ``tia_ops`` solo se usa ``proyecto_activo`` (lo importa
+``nucleo.tia.transaccion`` y los smokes; la direccion declarada es nucleo
+-> tia_ops). Lo que devuelve son objetos .NET, que nunca salen del
+paquete: los modulos los convierten antes de responder.
 """
 from __future__ import annotations
 
 from typing import Any
 
 from zc_suite.errores import OperacionError
-from zc_suite.nucleo.tia.transaccion import proyecto_activo
+
+
+def proyecto_activo(portal: Any) -> Any:
+    """El proyecto abierto del portal.
+
+    Es el unico sitio donde se resuelve el proyecto: las operaciones de
+    ``tia_ops`` lo reutilizan y ``nucleo.tia.transaccion`` lo importa de
+    aqui (la capa del SDK no depende del nucleo).
+
+    Raises:
+        OperacionError: si no hay ningun proyecto abierto.
+    """
+    proyecto = portal.get_project()
+    if not proyecto:
+        raise OperacionError(
+            "No hay ningun proyecto abierto en TIA Portal. Abre el proyecto y repite."
+        )
+    return proyecto
 
 
 def buscar_plc(portal: Any, nombre: str) -> Any:
     """El PLC con ese nombre dentro del proyecto activo.
 
     Raises:
-        OperacionError: si el nombre esta vacio o no hay ningun PLC con ese
-            nombre en el proyecto.
-        SinProyectoError: si no hay ningun proyecto abierto.
+        OperacionError: si el nombre esta vacio, no hay ningun PLC con ese
+            nombre en el proyecto o no hay ningun proyecto abierto.
     """
     if not nombre:
         raise OperacionError("Se requiere el nombre del PLC.")
