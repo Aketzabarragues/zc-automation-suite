@@ -39,7 +39,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TablaDatos from "../componentes/TablaDatos.vue";
@@ -221,26 +221,26 @@ onMounted(() => {
       </CardHeader>
 
       <CardContent>
-        <ToggleGroup
-          type="single"
-          orientation="vertical"
+        <RadioGroup
           :model-value="plc.seleccionado || undefined"
-          class="w-full"
+          class="w-full gap-0!"
           @update:model-value="plc.seleccionar"
         >
-          <ToggleGroupItem
+          <div
             v-for="(disponible, indice) in plc.plcs"
             :key="disponible.nombre"
-            :value="disponible.nombre"
-            class="h-auto w-full cursor-pointer justify-start rounded-none border-0 px-3 py-2.5 text-left font-normal whitespace-normal hover:bg-muted/50"
+            class="relative flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/50"
             :class="[
               indice < plc.plcs.length - 1 ? 'border-b! border-border' : '',
               disponible.nombre === plc.seleccionado
-                ? 'relative after:absolute after:inset-y-0 after:left-0 after:w-0.5 after:bg-primary bg-muted/50'
+                ? 'after:absolute after:inset-y-0 after:left-0 after:w-0.5 after:bg-primary bg-muted/50'
                 : '',
             ]"
             :data-testid="'plc-card-' + disponible.nombre"
+            @click="plc.seleccionar(disponible.nombre)"
           >
+            <!-- El radio es indicador y foco de teclado; el raton actua sobre la fila. -->
+            <RadioGroupItem :value="disponible.nombre" class="pointer-events-none" />
             <span
               class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"
             >
@@ -259,8 +259,8 @@ onMounted(() => {
             >
               Seleccionado
             </Badge>
-          </ToggleGroupItem>
-        </ToggleGroup>
+          </div>
+        </RadioGroup>
       </CardContent>
     </Card>
 
