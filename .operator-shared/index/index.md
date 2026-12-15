@@ -37,6 +37,8 @@ read_if: "Antes de leer o modificar codigo del proyecto; para saber que modulo e
 
 ### `docs/` — Guias de uso, arquitectura y mantenimiento
 
+- `AUDITORIA_BACKEND.md` — Auditoria de los 73 ficheros funcionales del backend: 118 hallazgos (fichero/linea, regla, correccion, plan por bloques P1-P4). P1, P2, P3 y el sub-lote P4-A llevan [RESUELTO]; P4-B (DRY y codigo muerto) pendiente.
+- `AUDITORIA_CAPAS.md` — Auditoria de capas y coherencia de nombres: matriz de imports medida por AST, hallazgos numerados y lotes con su linea de estado.
 - `CONFIG.md` — Formato de la seccion de config de un area.
 - `GLOSARIO.md` — Significado de las siglas del repo y cuales son contrato.
 - `NUEVA_AREA.md` — Como anadir un area.
