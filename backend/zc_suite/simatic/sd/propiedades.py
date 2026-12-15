@@ -29,6 +29,7 @@ toca en el orden que exporta TIA, y los puntos y coma se vuelven a poner
 from __future__ import annotations
 
 import logging
+import os
 import re
 from pathlib import Path
 
@@ -256,7 +257,7 @@ def _reemplazar_res(texto_res: str, identificador: str, valor: str) -> str | Non
     ``_anadir_res``).
     """
     patron = re.compile(
-        rf"^(?P<id>\s*-\s*id\s*:\s*){identificador}[ \t]*\r?\n"
+        rf"^(?P<id>\s*-\s*id\s*:\s*){re.escape(identificador)}[ \t]*\r?\n"
         rf"(?P<es>\s*es-ES\s*:\s*)(.+?)[ \t]*\r?\n",
         re.MULTILINE,
     )
@@ -371,8 +372,15 @@ def editar_propiedades(carpeta: str | Path, nombre: str, cambios: dict[str, str]
             texto_dcl = nuevo
 
     try:
-        ruta_dcl.write_text(texto_dcl, encoding=CODIGO, newline=SALTO)
-        ruta_res.write_text(texto_res, encoding=CODIGO, newline=SALTO)
+        temporal_dcl = ruta_dcl.with_name(ruta_dcl.name + ".tmp")
+        temporal_res = ruta_res.with_name(ruta_res.name + ".tmp")
+        temporal_dcl.write_text(texto_dcl, encoding=CODIGO, newline=SALTO)
+        temporal_res.write_text(texto_res, encoding=CODIGO, newline=SALTO)
+        # El .s7res primero: si el par se corta a mitad, el .s7dcl viejo
+        # sigue apuntando a MLCs que existen en el .s7res (entradas
+        # huerfanas), no una referencia colgante del .s7dcl.
+        os.replace(temporal_res, ruta_res)
+        os.replace(temporal_dcl, ruta_dcl)
     except OSError as exc:
         raise OperacionError(f"no se pudo escribir {nombre}: {exc}") from exc
     logger.debug("'%s' editado: %s", nombre, por_clave)

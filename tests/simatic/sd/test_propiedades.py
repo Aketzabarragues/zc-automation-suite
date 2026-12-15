@@ -518,3 +518,76 @@ def test_round_trip_editar_y_leer(tmp_path: Path) -> None:
 
     editar_propiedades(dcl.parent, "DB2000_ED", escrito)
     assert leer_propiedades(dcl.parent, "DB2000_ED") == escrito
+
+
+# ── Robustez de la escritura ─────────────────────────────────────
+
+
+def test_un_identificador_con_puntos_no_reescribe_la_entrada_equivoca(
+    tmp_path: Path,
+) -> None:
+    """``MLC_a.b`` se interpola como texto literal, no como patron regex.
+
+    Sin ``re.escape`` el punto actua como comodin: con una entrada
+    ``MLC_axb`` antes en el ``.s7res``, el patron matcheaba esa entrada y
+    se reescribia la equivocada en lugar de ``MLC_a.b``.
+    """
+    carpeta = tmp_path / "RBLOQUE"
+    carpeta.mkdir()
+    dcl = carpeta / "RBLOQUE.s7dcl"
+    res = carpeta / "RBLOQUE.s7res"
+    dcl.write_text(
+        "{\n"
+        '    S7_BlockTitle := "MLC_a.b";\n'
+        '    S7_Version := "1.0"\n'
+        "}\n",
+        encoding="utf-8-sig",
+        newline="\r\n",
+    )
+    res.write_text(
+        "MultiLingualTexts:\n"
+        "  - id: MLC_axb\n"
+        "    es-ES: Equivocada\n"
+        "  - id: MLC_a.b\n"
+        "    es-ES: Correcta\n",
+        encoding="utf-8-sig",
+        newline="\r\n",
+    )
+
+    editar_propiedades(carpeta, "RBLOQUE", {"Title": "Nuevo"})
+
+    texto_res = res.read_text(encoding="utf-8-sig")
+    # La entrada equivocada (match por comodin) no se toca.
+    assert "Equivocada" in texto_res
+    # La entrada correcta lleva el texto nuevo y no se anade ninguna otra.
+    mapa = mapa_mlc(texto_res)
+    assert mapa["MLC_a.b"] == "Nuevo"
+    assert len(mapa) == 2
+
+
+def test_si_falla_la_escritura_el_par_queda_intacto(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """La escritura del par es atomica: el destino solo cambia al confirmarse.
+
+    Antes se truncaba en el sitio: si fallaba el segundo ``write_text``, el
+    ``.s7dcl`` ya apuntaba a un MLC inexistente en el ``.s7res``
+    (referencia colgante).
+    """
+    dcl, res = _par_minimo(tmp_path)
+    antes_dcl = dcl.read_bytes()
+    antes_res = res.read_bytes()
+
+    def replace_fallando(*args: object, **kwargs: object) -> None:
+        raise OSError("disco lleno")
+
+    monkeypatch.setattr(
+        "zc_suite.simatic.sd.propiedades.os.replace", replace_fallando
+    )
+
+    with pytest.raises(OperacionError, match="no se pudo escribir"):
+        editar_propiedades(dcl.parent, "OB_MIN", {"Title": "Nuevo"})
+
+    assert dcl.read_bytes() == antes_dcl
+    assert res.read_bytes() == antes_res
