@@ -228,6 +228,26 @@ def validar_numero(valor: Any) -> int:
     )
 
 
+def validar_nombre(valor: Any) -> str:
+    """El nombre de un bloque como texto, o un fallo claro.
+
+    Contrato: el nombre de un bloque es una cadena no vacia. ``None`` y los
+    demas tipos se rechazan: ``str(None)`` es ``"None"``, y como la
+    verificacion de ``cambiar_propiedad`` compara ``str(actual)`` con
+    ``str(valor)``, un ``"None"`` pasaria la comprobacion y el bloque
+    quedaria renombrado a ``"None"`` en TIA, con la transaccion confirmada.
+
+    Raises:
+        OperacionError: si el valor no es un nombre valido.
+    """
+    if isinstance(valor, str) and valor.strip():
+        return valor.strip()
+    raise OperacionError(
+        f"El nombre del bloque no es valido: se recibio {valor!r}. "
+        "Debe ser una cadena no vacia."
+    )
+
+
 def cambiar_propiedad(
     portal: Any,
     plc: str,
@@ -265,6 +285,11 @@ def cambiar_propiedad(
         # Antes de buscar el bloque ni de set_property: con un numero
         # invalido no se toca TIA.
         valor = validar_numero(valor)
+    if propiedad == "Name":
+        # Misma razon que el numero: ``str(None)`` es ``"None"`` y la
+        # verificacion de mas abajo lo daria por aplicado (``"None" ==
+        # "None"`` pasa), dejando el bloque renombrado a "None".
+        valor = validar_nombre(valor)
     objetivo = buscar_plc(portal, plc)
     nativo = buscar_bloque(objetivo, bloque)
     codigo = nativo.set_property(name=propiedad, value=str(valor))

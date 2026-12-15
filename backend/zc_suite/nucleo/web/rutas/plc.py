@@ -23,7 +23,7 @@ from zc_suite.nucleo.funciones.plc.escanear import escanear
 from zc_suite.nucleo.funciones.plc.listar_plcs import listar_plcs
 from zc_suite.nucleo.sesion import CLAVE_SESION, Sesion
 from zc_suite.nucleo.web.app import HTTPError, lanzar
-from zc_suite.tia_ops.bloques import validar_numero
+from zc_suite.tia_ops.bloques import validar_nombre, validar_numero
 
 rutas = Blueprint("plc", __name__, url_prefix="/api/v1/tia")
 
@@ -120,15 +120,20 @@ def editar_bloques(plc: str) -> tuple[Response, int]:
     # 400 accionable en vez de un trabajo que falla por el stream SSE. La
     # misma regla la repite el FB antes de la transaccion y la frontera del
     # SDK antes de set_property.
-    numeros_invalidos: list[str] = []
+    valores_invalidos: list[str] = []
     for nombre, props in cambios.items():
         if "Number" in props:
             try:
                 validar_numero(props["Number"])
             except OperacionError as exc:
-                numeros_invalidos.append(f"Bloque '{nombre}': {exc}")
-    if numeros_invalidos:
-        return jsonify({"error": "; ".join(numeros_invalidos)}), 400
+                valores_invalidos.append(f"Bloque '{nombre}': {exc}")
+        if "Name" in props:
+            try:
+                validar_nombre(props["Name"])
+            except OperacionError as exc:
+                valores_invalidos.append(f"Bloque '{nombre}': {exc}")
+    if valores_invalidos:
+        return jsonify({"error": "; ".join(valores_invalidos)}), 400
     return lanzar(aplicar, plc=plc, cambios=cambios, sesion=_sesion())
 
 

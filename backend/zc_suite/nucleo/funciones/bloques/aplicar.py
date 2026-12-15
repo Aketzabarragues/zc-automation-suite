@@ -34,6 +34,7 @@ from zc_suite.tia_ops.bloques import (
     PROPIEDADES_EDITABLES,
     aplicar_cambios,
     escanear_bloques,
+    validar_nombre,
     validar_numero,
 )
 from zc_suite.tia_ops.compilar import compilar_bloques
@@ -167,6 +168,11 @@ def _validar(
         if "Number" in props:
             try:
                 validar_numero(props["Number"])
+            except OperacionError as exc:
+                raise OperacionError(f"Bloque '{nombre}': {exc}") from exc
+        if "Name" in props:
+            try:
+                validar_nombre(props["Name"])
             except OperacionError as exc:
                 raise OperacionError(f"Bloque '{nombre}': {exc}") from exc
     if con_offline and not soporta_simaticsd(version):
