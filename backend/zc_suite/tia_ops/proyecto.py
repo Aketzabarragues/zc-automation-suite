@@ -16,7 +16,7 @@ import os
 from typing import Any
 
 from zc_suite.errores import OperacionError
-from zc_suite.tia_ops._resolver import nombre_plc, proyecto_activo
+from zc_suite.tia_ops._resolver import nombre_plc, propiedad_de, proyecto_activo
 
 
 def abrir_proyecto(portal: Any, ruta: str) -> dict[str, Any]:
@@ -78,23 +78,12 @@ def info_proyecto(portal: Any) -> dict[str, Any]:
     """
     proyecto = proyecto_activo(portal)
     return {
-        "nombre": _texto(_propiedad(proyecto, "Name")),
-        "ruta": _texto(_propiedad(proyecto, "Path")),
+        "nombre": _texto(propiedad_de(proyecto, "Name")),
+        "ruta": _texto(propiedad_de(proyecto, "Path")),
     }
 
 
 # ── helpers ────────────────────────────────────────────────────────────────
-
-
-def _propiedad(objeto: Any, nombre: str) -> Any:
-    """El valor de una propiedad del objeto, o ``None`` si no se puede leer."""
-    getter = getattr(objeto, "get_property", None)
-    if getter is None:
-        return None
-    try:
-        return getter(name=nombre)
-    except Exception:
-        return None
 
 
 def _texto(valor: Any) -> str:
@@ -106,7 +95,7 @@ def _texto(valor: Any) -> str:
 
 def _designacion(plc: Any) -> str:
     """La designacion corta de la CPU. Vacia si TIA no la da."""
-    valor = _propiedad(plc, "ShortDesignation")
+    valor = propiedad_de(plc, "ShortDesignation")
     if valor is None:
         return ""
     texto = str(valor).strip()

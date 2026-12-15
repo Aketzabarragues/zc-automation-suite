@@ -47,6 +47,8 @@ from zc_suite.tia_ops._resolver import (
     buscar_bloque,
     buscar_plc,
     nombre_bloque,
+    propiedad_de,
+    ruta_de,
     tipos_de_datos_del_plc,
 )
 
@@ -374,7 +376,7 @@ def _dto(bloque: Any, plc: str) -> dict[str, Any] | None:
     nombre = nombre_bloque(bloque)
     if not nombre:
         return None
-    lenguaje = _propiedad(bloque, "ProgrammingLanguage")
+    lenguaje = propiedad_de(bloque, "ProgrammingLanguage")
     return {
         "nombre": str(nombre),
         "numero": _numero(bloque, str(nombre)),
@@ -382,21 +384,6 @@ def _dto(bloque: Any, plc: str) -> dict[str, Any] | None:
         "ruta": _ruta(bloque, plc),
         "extended": _extendidas(bloque, lenguaje),
     }
-
-
-def _propiedad(bloque: Any, nombre: str) -> Any:
-    """El valor de una propiedad del bloque. ``None`` si no se puede leer.
-
-    La lectura es **por propiedad**: algunas lanzan errores de decodificacion
-    UTF-8 y no deben tumbar el escaneo entero.
-    """
-    getter = getattr(bloque, "get_property", None)
-    if getter is None:
-        return None
-    try:
-        return getter(name=nombre)
-    except Exception:
-        return None
 
 
 def _propiedades(bloque: Any) -> list[str]:
@@ -441,7 +428,7 @@ def _numero(bloque: Any, nombre: str) -> int | None:
     """
     if _es_tipo_de_usuario(bloque):
         return None
-    bruto = _propiedad(bloque, "Number")
+    bruto = propiedad_de(bloque, "Number")
     if bruto is not None:
         try:
             return int(str(bruto).strip())
@@ -471,23 +458,11 @@ def _ruta(bloque: Any, plc: str) -> str:
     aporta mas. Los bloques de programa se quedan con ``get_path()``:
     ``get_path_full()`` es una llamada al SDK de mas por bloque.
     """
-    corta = _ruta_corta(bloque)
+    corta = ruta_de(bloque)
     if not _es_tipo_de_usuario(bloque):
         return corta
     completa = _ruta_completa(bloque, plc, corta)
     return completa if len(completa) > len(corta) else corta
-
-
-def _ruta_corta(bloque: Any) -> str:
-    """La ruta segun ``get_path()``: hasta la carpeta de sistema del padre."""
-    try:
-        if hasattr(bloque, "get_path"):
-            return str(bloque.get_path())
-        if hasattr(bloque, "Path"):
-            return str(bloque.Path)
-    except Exception:
-        return ""
-    return ""
 
 
 def _ruta_completa(bloque: Any, plc: str, corta: str) -> str:
@@ -532,7 +507,7 @@ def _extendidas(bloque: Any, lenguaje: Any) -> dict[str, str | None]:
     """
     extendidas: dict[str, str | None] = dict.fromkeys(CLAVES_EXTENDIDAS)
     for nombre, clave in _PROPIEDADES_EXTENDIDAS:
-        extendidas[clave] = _texto(_propiedad(bloque, nombre))
+        extendidas[clave] = _texto(propiedad_de(bloque, nombre))
     extendidas["programming_language"] = _texto(lenguaje)
     return extendidas
 

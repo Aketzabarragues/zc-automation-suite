@@ -140,3 +140,30 @@ def bloques_del_plc(plc: Any) -> list[Any]:
 def tipos_de_datos_del_plc(plc: Any) -> list[Any]:
     """Los tipos de datos de usuario (UDT) del PLC."""
     return list(plc.get_user_data_types() or [])
+
+
+def propiedad_de(objeto: Any, nombre: str) -> Any:
+    """El valor de una propiedad del objeto. ``None`` si no se puede leer.
+
+    La lectura es **por propiedad**: algunas lanzan errores de decodificacion
+    UTF-8 y no deben tumbar el escaneo entero.
+    """
+    getter = getattr(objeto, "get_property", None)
+    if getter is None:
+        return None
+    try:
+        return getter(name=nombre)
+    except Exception:
+        return None
+
+
+def ruta_de(objeto: Any) -> str:
+    """La ruta segun ``get_path()``. Vacia si no se puede leer."""
+    try:
+        if hasattr(objeto, "get_path"):
+            return str(objeto.get_path())
+        if hasattr(objeto, "Path"):
+            return str(objeto.Path)
+    except Exception:
+        return ""
+    return ""

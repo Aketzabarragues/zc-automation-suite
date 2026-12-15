@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from zc_suite.tia_ops._resolver import buscar_plc, nombre_tabla
+from zc_suite.tia_ops._resolver import buscar_plc, nombre_tabla, ruta_de
 
 
 def escanear_tablas_tags(portal: Any, plc: str) -> list[dict[str, Any]]:
@@ -33,17 +33,5 @@ def escanear_tablas_tags(portal: Any, plc: str) -> list[dict[str, Any]]:
         nombre = nombre_tabla(tabla)
         if not nombre:
             continue
-        tablas.append({"nombre": str(nombre), "ruta": _ruta(tabla)})
+        tablas.append({"nombre": str(nombre), "ruta": ruta_de(tabla)})
     return tablas
-
-
-def _ruta(tabla: Any) -> str:
-    """La jerarquia de carpetas de la tabla. Vacia si no se puede leer."""
-    try:
-        if hasattr(tabla, "get_path"):
-            return str(tabla.get_path())
-        if hasattr(tabla, "Path"):
-            return str(tabla.Path)
-    except Exception:
-        return ""
-    return ""
