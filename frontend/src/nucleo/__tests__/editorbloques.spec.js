@@ -23,14 +23,20 @@ const BLOQUES = [
   },
 ];
 
-function montar(versionTia) {
+/** Dos bloques de tipos y rutas distintas, para probar los filtros de la tabla. */
+const BLOQUES_FILTRO = [
+  { nombre: "OB1_MAIN", numero: 1, tipo: "OB", ruta: "" },
+  { nombre: "DB_DATOS", numero: 10, tipo: "DB", ruta: "Programa/Datos" },
+];
+
+function montar(versionTia, bloques = BLOQUES) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const tia = useTiaStore();
   tia.aplicar({ conectado: true, version_tia: versionTia || "" });
   const plc = usePlcStore();
   plc.seleccionado = "ZC_PLC_STD";
-  plc.bloques = BLOQUES;
+  plc.bloques = bloques;
   const wrapper = mount(EditorBloques, { global: { plugins: [pinia] } });
   return { wrapper, trabajos: useTrabajosStore() };
 }
@@ -47,6 +53,22 @@ async function abrirTabla({ wrapper, trabajos }) {
     error: null,
   });
   await flushPromises();
+}
+
+/** Abre la tabla de propiedades con los bloques de filtro preparados. */
+async function abrirTablaFiltro() {
+  const { wrapper, trabajos } = montar("", BLOQUES_FILTRO);
+  await wrapper.find('[data-testid="editor-seleccionar-todos"]').trigger("click");
+  await wrapper.find('[data-testid="editor-editar"]').trigger("click");
+  trabajos.aplicar({
+    type: "job",
+    job: "j1",
+    estado: "ok",
+    resultado: { bloques: BLOQUES_FILTRO },
+    error: null,
+  });
+  await flushPromises();
+  return { wrapper, trabajos };
 }
 
 describe("EditorBloques", () => {
@@ -151,10 +173,10 @@ describe("EditorBloques", () => {
     expect(wrapper.find('[data-testid="editor-tabla"]').exists()).toBe(false);
   });
 
-  it("con la tabla abierta el arbol queda deshabilitado", async () => {
+  it("durante la edicion el arbol no se pinta y al cancelar vuelve con la seleccion", async () => {
     const { wrapper, trabajos } = montar();
 
-    expect(wrapper.find('[data-testid="editor-arbol"]').classes()).not.toContain("opacity-50");
+    expect(wrapper.find('[data-testid="editor-arbol"]').exists()).toBe(true);
 
     await wrapper.find('[data-testid="editor-arbol"] [role="checkbox"]').trigger("click");
     await wrapper.find('[data-testid="editor-editar"]').trigger("click");
@@ -169,10 +191,61 @@ describe("EditorBloques", () => {
     });
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="editor-arbol"]').classes()).toContain("opacity-50");
-    expect(wrapper.find('[data-testid="editor-arbol"]').classes()).toContain(
-      "pointer-events-none",
+    // Modo editando: las vistas son secuenciales, el arbol no se pinta.
+    expect(wrapper.find('[data-testid="editor-arbol"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="editor-tabla"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="editor-cancelar"]').trigger("click");
+    await flushPromises();
+
+    // Cancelar vuelve al arbol y la seleccion se conserva.
+    expect(wrapper.find('[data-testid="editor-arbol"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="editor-tabla"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="editor-arbol"]').text()).toContain("1 seleccionados");
+  });
+
+  it("el filtro por texto reduce las filas de la tabla", async () => {
+    const { wrapper } = await abrirTablaFiltro();
+
+    const filas = () => wrapper.findAll('[data-testid="editor-tabla"] tbody tr');
+    expect(filas()).toHaveLength(2);
+
+    // Una parte del nombre deja solo la fila que lo contiene.
+    await wrapper.find('[data-testid="editor-filtro"]').setValue("db_");
+    await flushPromises();
+    expect(filas()).toHaveLength(1);
+    expect(wrapper.find('[data-testid="editor-nombre-DB_DATOS"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="editor-nombre-OB1_MAIN"]').exists()).toBe(false);
+
+    // Sin coincidencias, la tabla queda sin filas de datos y con su aviso.
+    await wrapper.find('[data-testid="editor-filtro"]').setValue("zzz");
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="editor-tabla"] tbody input')).toHaveLength(0);
+    expect(wrapper.find('[data-testid="editor-tabla"] tbody').text()).toContain(
+      "Sin resultados con el filtro actual.",
     );
+  });
+
+  it("el filtro de tipo deja solo las filas del tipo elegido", async () => {
+    const { wrapper } = await abrirTablaFiltro();
+
+    const opcion = (texto) =>
+      wrapper
+        .find('[data-testid="editor-tipos"]')
+        .findAll("button")
+        .find((boton) => boton.text() === texto);
+
+    await opcion("DB").trigger("click");
+    await flushPromises();
+    expect(opcion("DB").attributes("aria-pressed")).toBe("true");
+    expect(wrapper.find('[data-testid="editor-nombre-DB_DATOS"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="editor-nombre-OB1_MAIN"]').exists()).toBe(false);
+
+    // Todos vuelve a mostrar las dos filas.
+    await opcion("Todos").trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="editor-nombre-OB1_MAIN"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="editor-nombre-DB_DATOS"]').exists()).toBe(true);
   });
 
   it("con TIA V21 los campos offline son editables y muestran el valor de TIA", async () => {
