@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from zc_suite.errores import OperacionError
 from zc_suite.simatic.sd import (
     confirmar_comentarios_array,
 )
@@ -86,13 +87,37 @@ def test_caso_a_inyecta_multiples_slots(tmp_path: Path) -> None:
     assert len({result.injected[i] for i in (1, 2, 3)}) == 3
 
 
-def test_caso_a_inyecta_slot_simple_en_seccion_a(tmp_path: Path) -> None:
-    """CASO A en Seccion A (formato inline): el indice ``PReal_Vis[5]`` no existe."""
+def test_caso_a_en_un_array_simple_falla_con_error_claro(tmp_path: Path) -> None:
+    """Un array Simple que ya existe no puede crecer solo.
+
+    ``:= ()`` solo es SCL valido para STRUCT/UDT: inyectarlo en un array
+    Simple (Bool/Int/Real) genera un fichero que TIA no compila. El valor por
+    defecto depende del tipo del array, asi que hay que dimensionarlo en TIA.
+    """
     dcl_p, res_p = _write_pair(
         tmp_path,
         _BASE_DCL.replace("END_DATA_BLOCK", "        PReal_Vis[1] := FALSE;\nEND_DATA_BLOCK"),
         _BASE_RES,
     )
+    with pytest.raises(OperacionError) as excinfo:
+        confirmar_comentarios_array(
+            dcl_p, res_p, "PReal_Vis", {5: "PV 5"}, tipo_array="Simple",
+        )
+    assert "PReal_Vis" in str(excinfo.value)
+    assert "Simple" in str(excinfo.value)
+
+
+def test_caso_a_en_un_array_simple_no_declarado_sigue_inyectando(tmp_path: Path) -> None:
+    """Un array Simple que no esta **declarado** en el DB se inyecta igual.
+
+    Los satelites (los arrays que no se declaran en el DB) no tienen valor
+    por defecto del que deducir el inicializador: se inyectan con la forma
+    que el repo ya usaba.
+    """
+    dcl_sin_declarar = _BASE_DCL.replace(
+        '        PReal_Vis : Array[1..3] of Bool;\n', ""
+    )
+    dcl_p, res_p = _write_pair(tmp_path, dcl_sin_declarar, _BASE_RES)
     result = confirmar_comentarios_array(
         dcl_p, res_p, "PReal_Vis", {5: "PV 5"}, tipo_array="Simple",
     )
