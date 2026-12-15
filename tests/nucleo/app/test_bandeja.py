@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from zc_suite.nucleo.app.bandeja import Bandeja
+from zc_suite.nucleo.app.bandeja import Bandeja, desconectar_y_parar
+from zc_suite.nucleo.tia.errores import OcupadoError
 
 
 class IconoFalso:
@@ -85,6 +86,58 @@ def test_un_fallo_al_parar_no_impide_cerrar() -> None:
     caja.al_salir(icono, None)
 
     assert icono.parado is True
+
+
+class ServicioOcupado:
+    """El servicio de TIA con un trabajo en curso que se acaba liberando."""
+
+    def __init__(self, intentos_ocupado: int = 2) -> None:
+        self.intentos_ocupado = intentos_ocupado
+        self.lanzamientos: list[Any] = []
+        self.parado = False
+
+    def lanzar(self, funcion: Any, **params: Any) -> str:
+        self.lanzamientos.append(funcion)
+        if self.intentos_ocupado > 0:
+            self.intentos_ocupado -= 1
+            raise OcupadoError("Hay un trabajo en curso. Espera a que termine.")
+        return "job-1"
+
+    def estado(self) -> dict[str, Any]:
+        return {"conectado": False}
+
+    def parar(self, timeout: float = 5.0) -> None:
+        self.parado = True
+
+
+def test_la_desconexion_se_reintenta_si_hay_un_trabajo_en_curso() -> None:
+    """Con un trabajo en curso, "Salir" espera y encola la desconexion.
+
+    Sin el reintento, la desconexion se perdia: el proceso terminaba
+    matando el hilo de TIA en mitad de una llamada COM, sin cerrar el
+    portal.
+    """
+    servicio = ServicioOcupado(intentos_ocupado=2)
+
+    desconectar_y_parar(servicio, timeout=2.0)
+
+    # Se intento tres veces: dos occupied y la que funciona.
+    assert len(servicio.lanzamientos) == 3
+    assert servicio.parado is True
+
+
+def test_la_desconexion_no_se_reintenta_si_el_hilo_no_se_libera() -> None:
+    """Si el trabajo no acaba, se avisa y se para el hilo igual.
+
+    Parar el hilo es lo que puede cortar una llamada COM: por eso se
+    hace igual, pero avisando.
+    """
+    servicio = ServicioOcupado(intentos_ocupado=1000)
+
+    desconectar_y_parar(servicio, timeout=0.2)
+
+    assert len(servicio.lanzamientos) >= 1
+    assert servicio.parado is True
 
 
 def _reventar() -> None:
