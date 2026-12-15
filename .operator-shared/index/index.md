@@ -66,7 +66,7 @@ read_if: "Antes de leer o modificar codigo del proyecto; para saber que modulo e
 - `app/bandeja.py`, `app/icono.py` — Icono en la bandeja del sistema via pystray.
 - `app/servidor.py` — Servidor de la SPA.
 - `web/app.py` — Flask: estaticos, `GET /api/eventos` y `lanzar()`.
-- `web/rutas/` — Blueprints de `conexion`, `plc`, `catalogo`, `config`, `sesion`.
+- `web/rutas/` — Blueprints de `conexion`, `plc`, `catalogo`, `config`, `sesion` y `trabajos` (cancelar).
 - `tia/servicio.py` — El hilo unico dueno del portal: conectar, desconectar, ping y trabajo.
 - `tia/job.py` — `Job` y sus pasos.
 - `tia/transaccion.py` — `transaccion(job, texto)`: start -> yield -> end, con rollback automatico.
