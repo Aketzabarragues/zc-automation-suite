@@ -9,6 +9,7 @@
  * resultado del aplicar: no valen para otra plantilla.
  */
 import { defineStore } from "pinia";
+import { toast } from "vue-sonner";
 import { pedir } from "../../../nucleo/api.js";
 import { useSesionStore } from "../../../nucleo/stores/sesion.js";
 import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
@@ -337,9 +338,10 @@ export const useCrearProcesoStore = defineStore("crearProceso", {
         this.previsionPlc = "";
         this.previsionProcUid = null;
         this.previsionPlantilla = "";
-        this.error = job.error || "No se pudo generar la prevision.";
+        // El job en error lo anuncia el toast de `trabajos`; en `error` se duplicaria.
         return false;
       } catch (error) {
+        toast.error(error.message);
         this.error = error.message;
         return false;
       } finally {
@@ -402,9 +404,10 @@ export const useCrearProcesoStore = defineStore("crearProceso", {
           return true;
         }
         // Si el aplicar fallo, la prevision no se toca: puede reintentarse.
-        this.error = job.error || "No se pudo crear el proceso.";
+        // El job en error lo anuncia el toast de `trabajos`; en `error` se duplicaria.
         return false;
       } catch (error) {
+        toast.error(error.message);
         this.error = error.message;
         return false;
       } finally {

@@ -290,7 +290,7 @@ describe("crearProceso", () => {
     expect(global.fetch.mock.calls).toEqual([]);
   });
 
-  it("un error de trabajo (manifest invalido) deja el error y sin prevision", async () => {
+  it("un error de trabajo (manifest invalido) no deja error en la vista y sin prevision", async () => {
     const { crear, trabajos } = storesLimpios();
     crear.plantillas = LISTADO.plantillas;
     crear.seleccionarPlantilla("PLANTILLA_A");
@@ -306,7 +306,8 @@ describe("crearProceso", () => {
     const ok = await promesa;
 
     expect(ok).toBe(false);
-    expect(crear.error).toBe("manifest.json invalido: la plantilla no se puede clonar");
+    // Lo anuncia el toast de `trabajos`: no hay error que guardar.
+    expect(crear.error).toBe(null);
     expect(crear.prevision).toBe(null);
   });
 
@@ -511,7 +512,7 @@ describe("crearProceso", () => {
     expect(crear.aplicando).toBe(false);
   });
 
-  it("aplicar con error deja el mensaje y sin resultado, y conserva la prevision", async () => {
+  it("aplicar con error no deja error en la vista y sin resultado, y conserva la prevision", async () => {
     const { crear, trabajos } = conPrevisionValida();
 
     const promesa = crear.aplicar("ZC_PLC_STD", 100);
@@ -519,7 +520,8 @@ describe("crearProceso", () => {
     const ok = await promesa;
 
     expect(ok).toBe(false);
-    expect(crear.error).toBe("La transaccion de importacion se revirtio");
+    // Lo anuncia el toast de `trabajos`: no hay error que guardar.
+    expect(crear.error).toBe(null);
     expect(crear.resultadoAplicar).toBe(null);
     expect(crear.transacciones).toEqual([]);
     // La prevision no se toca: el operario puede reintentar.

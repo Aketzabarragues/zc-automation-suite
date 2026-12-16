@@ -1,11 +1,18 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { toast } from "vue-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CrearProceso from "../vistas/CrearProceso.vue";
 import { useCrearProcesoStore } from "../stores/crear_proceso.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
 import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
+
+// El aviso al operario es parte del contrato del store de trabajos: se mockea
+// para poder comprobarlo sin montar el Toaster.
+vi.mock("vue-sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
 /**
  * El listado de plantillas que sirve el backend, con la ruta de la carpeta.
@@ -219,6 +226,8 @@ async function montarConPrevision(proceso, prev = PREVISION_OK) {
 
 describe("CrearProceso", () => {
   beforeEach(() => {
+    toast.error.mockClear();
+    toast.success.mockClear();
     global.fetch = fetchPorDefecto();
   });
 
@@ -566,7 +575,7 @@ describe("CrearProceso", () => {
       expect(wrapper.find('[data-testid="crear-generar"]').attributes("disabled")).toBeUndefined();
     });
 
-    it("con el job en error (manifest invalido) el error del store sale en rojo y sin resultado", async () => {
+    it("con el job en error (manifest invalido) se anuncia por toast y no se pinta en la vista", async () => {
       const { wrapper, trabajos } = await montarConTodo(PROCESO);
 
       await wrapper.find('[data-testid="crear-generar"]').trigger("click");
@@ -581,9 +590,8 @@ describe("CrearProceso", () => {
       });
       await flushPromises();
 
-      expect(wrapper.find('[data-testid="crear-error"]').text()).toContain(
-        "El manifest de la plantilla no es valido: falta la clave base",
-      );
+      expect(toast.error).toHaveBeenCalledWith("El manifest de la plantilla no es valido: falta la clave base");
+      expect(wrapper.find('[data-testid="crear-error"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-preview"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-resultado"]').exists()).toBe(false);
     });
@@ -894,7 +902,7 @@ describe("CrearProceso", () => {
       expect(aviso.text()).toContain("No se pudo refrescar el escaneo: vuelve a escanear el PLC.");
     });
 
-    it("si crear falla: error en rojo y sin transacciones", async () => {
+    it("si crear falla: se anuncia por toast y no se pinta en la vista", async () => {
       const { wrapper, trabajos } = await montarConPrevision(PROCESO, PREVISION_OK);
 
       await wrapper.find('[data-testid="crear-aplicar"]').trigger("click");
@@ -910,9 +918,8 @@ describe("CrearProceso", () => {
       });
       await flushPromises();
 
-      expect(wrapper.find('[data-testid="crear-error"]').text()).toContain(
-        "La transaccion de importacion se revirtio",
-      );
+      expect(toast.error).toHaveBeenCalledWith("La transaccion de importacion se revirtio");
+      expect(wrapper.find('[data-testid="crear-error"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-resultado"]').exists()).toBe(false);
       expect(wrapper.find('[data-testid="crear-transacciones"]').exists()).toBe(false);
     });
