@@ -1,0 +1,554 @@
+[
+  {
+    "fichero": "comentarios-proceso.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 1293,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 7,
+        "botonesSinType": 0,
+        "numIconos": 8,
+        "altoTotal": 1293
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 1114,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 7,
+        "botonesSinType": 0,
+        "numIconos": 8,
+        "altoTotal": 1114
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 1502,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 8,
+        "botonesSinType": 0,
+        "numIconos": 19,
+        "altoTotal": 1502
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 1079,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 290,
+            "min": "288px"
+          }
+        ],
+        "numBotones": 9,
+        "botonesSinType": 0,
+        "numIconos": 10,
+        "altoTotal": 1079
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  },
+  {
+    "fichero": "crear-proceso.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 3008,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 8,
+        "botonesSinType": 0,
+        "numIconos": 25,
+        "altoTotal": 3008
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 2944,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 8,
+        "botonesSinType": 0,
+        "numIconos": 25,
+        "altoTotal": 2944
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 3289,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 10,
+        "botonesSinType": 0,
+        "numIconos": 36,
+        "altoTotal": 3289
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 1872,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 290,
+            "min": "288px"
+          },
+          {
+            "alto": 0,
+            "min": "224px"
+          },
+          {
+            "alto": 0,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 10,
+        "botonesSinType": 0,
+        "numIconos": 23,
+        "altoTotal": 1872
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  },
+  {
+    "fichero": "definicion-programacion.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 1956,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 13,
+        "botonesSinType": 0,
+        "numIconos": 13,
+        "altoTotal": 1956
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 1578,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 13,
+        "botonesSinType": 0,
+        "numIconos": 13,
+        "altoTotal": 1578
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 1975,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 14,
+        "botonesSinType": 0,
+        "numIconos": 23,
+        "altoTotal": 1975
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 1515,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 290,
+            "min": "288px"
+          },
+          {
+            "alto": 226,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 14,
+        "botonesSinType": 0,
+        "numIconos": 15,
+        "altoTotal": 1515
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  },
+  {
+    "fichero": "dispositivos.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 805,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 352,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 6,
+        "botonesSinType": 0,
+        "numIconos": 4,
+        "altoTotal": 1034
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 749,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 352,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 6,
+        "botonesSinType": 0,
+        "numIconos": 4,
+        "altoTotal": 978
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 998,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 352,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 7,
+        "botonesSinType": 0,
+        "numIconos": 14,
+        "altoTotal": 1227
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 660,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 352,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 7,
+        "botonesSinType": 0,
+        "numIconos": 6,
+        "altoTotal": 889
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  },
+  {
+    "fichero": "entidades.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 911,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 504,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 2,
+        "botonesSinType": 0,
+        "numIconos": 4,
+        "altoTotal": 1140
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 855,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 504,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 2,
+        "botonesSinType": 0,
+        "numIconos": 4,
+        "altoTotal": 1084
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 1104,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 504,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 3,
+        "botonesSinType": 0,
+        "numIconos": 14,
+        "altoTotal": 1333
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 776,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 504,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 3,
+        "botonesSinType": 0,
+        "numIconos": 6,
+        "altoTotal": 1005
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  },
+  {
+    "fichero": "inicio.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 472,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [],
+        "numBotones": 4,
+        "botonesSinType": 0,
+        "numIconos": 8,
+        "altoTotal": 472
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 371,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [],
+        "numBotones": 4,
+        "botonesSinType": 0,
+        "numIconos": 9,
+        "altoTotal": 371
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 371,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [],
+        "numBotones": 4,
+        "botonesSinType": 0,
+        "numIconos": 6,
+        "altoTotal": 371
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 199,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [],
+        "numBotones": 5,
+        "botonesSinType": 0,
+        "numIconos": 6,
+        "altoTotal": 199
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  },
+  {
+    "fichero": "procesos.html",
+    "problemas": [],
+    "variantes": [
+      {
+        "variante": "A",
+        "altoRaiz": 987,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 9,
+        "botonesSinType": 0,
+        "numIconos": 9,
+        "altoTotal": 1216
+      },
+      {
+        "variante": "B",
+        "altoRaiz": 1026,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 9,
+        "botonesSinType": 0,
+        "numIconos": 9,
+        "altoTotal": 1254
+      },
+      {
+        "variante": "C",
+        "altoRaiz": 1209,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 276,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 9,
+        "botonesSinType": 0,
+        "numIconos": 15,
+        "altoTotal": 1438
+      },
+      {
+        "variante": "D",
+        "altoRaiz": 569,
+        "anchoRaiz": 1152,
+        "radioCard": "14px",
+        "tablas": [
+          {
+            "alto": 0,
+            "min": "224px"
+          }
+        ],
+        "numBotones": 10,
+        "botonesSinType": 0,
+        "numIconos": 10,
+        "altoTotal": 797
+      }
+    ],
+    "testidsFaltan": [],
+    "testidsSobran": []
+  }
+]

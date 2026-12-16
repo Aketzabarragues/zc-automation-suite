@@ -1,0 +1,1432 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dispositivos — demo de disenos</title>
+    <style>
+/* ============================================================================
+   Tokens y primitivos de la demo de vistas.
+
+   Copia literal de los tokens semanticos de frontend/src/style.css (:root y
+   .dark) y de las clases que imponen los primitivos de shadcn-vue tal cual
+   los genera el CLI (frontend/src/components/ui/). El objetivo es que la demo
+   se vea exactamente como la app real.
+
+   Este fichero se INLINEA en cada HTML: la demo es autocontenida.
+   ============================================================================ */
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.488 0.243 264.376);
+  --primary-foreground: oklch(0.97 0.014 254.604);
+  --primary-texto: oklch(0.488 0.243 264.376);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-texto: oklch(0.52 0.245 27.325);
+  --success: oklch(0.5 0.12 149.579);
+  --warning: oklch(0.52 0.09 70.08);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --radius: 0.625rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.546 0.245 262.881);
+  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --green-500: oklch(72.3% 0.219 149.579);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.424 0.199 265.638);
+  --primary-foreground: oklch(0.97 0.014 254.604);
+  --primary-texto: oklch(0.7 0.199 265.638);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-texto: oklch(0.704 0.191 22.216);
+  --success: oklch(0.723 0.219 149.579);
+  --warning: oklch(0.769 0.188 70.08);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.623 0.214 259.815);
+  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* ── el cuerpo: lo que impone @layer base de style.css ─────────────────── */
+
+* {
+  border-color: var(--border);
+  outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: 'Geist Variable', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* ── utilidades de texto ───────────────────────────────────────────────── */
+
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-muted-foreground { color: var(--muted-foreground); }
+.text-foreground { color: var(--foreground); }
+.text-card-foreground { color: var(--card-foreground); }
+.text-primary { color: var(--primary); }
+.text-primary-texto { color: var(--primary-texto); }
+.text-destructive { color: var(--destructive); }
+.text-destructive-texto { color: var(--destructive-texto); }
+.text-success { color: var(--success); }
+.text-warning { color: var(--warning); }
+.text-primary-foreground { color: var(--primary-foreground); }
+.text-secondary-foreground { color: var(--secondary-foreground); }
+.text-accent-foreground { color: var(--accent-foreground); }
+
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+  'Liberation Mono', monospace; }
+
+.uppercase { text-transform: uppercase; }
+.tracking-wide { letter-spacing: 0.025em; }
+.tracking-wider { letter-spacing: 0.05em; }
+.tracking-widest { letter-spacing: 0.1em; }
+.leading-snug { line-height: 1.375; }
+.leading-normal { line-height: 1.5; }
+.leading-relaxed { line-height: 1.625; }
+.leading-tight { line-height: 1.25; }
+
+.italic { font-style: italic; }
+.underline { text-decoration-line: underline; }
+.line-through { text-decoration-line: line-through; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-nowrap { white-space: nowrap; }
+.whitespace-normal { white-space: normal; }
+.list-disc { list-style-type: disc; }
+.list-inside { list-style-type: disc; list-style-position: inside; }
+
+.opacity-70 { opacity: 0.7; }
+.opacity-40 { opacity: 0.4; }
+
+.underline-offset-4 { text-underline-offset: 4px; }
+
+/* ── disposicion ────────────────────────────────────────────────────────── */
+
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.grid { display: grid; }
+.block { display: block; }
+.hidden { display: none; }
+.flex-col { flex-direction: column; }
+.flex-row { flex-direction: row; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.flex-none { flex: none; }
+.flex-shrink-0 { flex-shrink: 0; }
+.shrink-0 { flex-shrink: 0; }
+.grow { flex-grow: 1; }
+.self-start { align-self: flex-start; }
+.self-end { align-self: flex-end; }
+.justify-start { justify-content: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-end { justify-content: flex-end; }
+.justify-center { justify-content: center; }
+.items-start { align-items: flex-start; }
+.items-center { align-items: center; }
+.items-end { align-items: flex-end; }
+.content-start { align-content: flex-start; }
+.justify-self-end { justify-self: end; }
+
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.col-span-1 { grid-column: span 1 / span 1; }
+.col-span-2 { grid-column: span 2 / span 2; }
+.col-span-3 { grid-column: span 3 / span 3; }
+
+.gap-0 { gap: 0; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-5 { gap: 1.25rem; }
+.gap-6 { gap: 1.5rem; }
+.gap-x-2 { column-gap: 0.5rem; }
+.gap-x-3 { column-gap: 0.75rem; }
+.gap-x-8 { column-gap: 2rem; }
+.gap-y-1 { row-gap: 0.25rem; }
+.gap-y-2 { row-gap: 0.5rem; }
+.gap-y-4 { row-gap: 1rem; }
+.gap-y-6 { row-gap: 1.5rem; }
+
+/* ── tamano ─────────────────────────────────────────────────────────────── */
+
+.w-full { width: 100%; }
+.w-max { width: max-content; }
+.w-14 { width: 3.5rem; }
+.w-28 { width: 7rem; }
+.w-96 { width: 24rem; }
+.max-w-full { max-width: 100%; }
+.max-w-2xl { max-width: 42rem; }
+.max-w-sm { max-width: 24rem; }
+.max-w-6xl { max-width: 72rem; }
+.min-w-0 { min-width: 0; }
+.min-w-full { min-width: 100%; }
+.h-full { height: 100%; }
+.h-4 { height: 1rem; }
+.h-6 { height: 1.5rem; }
+.h-8 { height: 2rem; }
+.h-9 { height: 2.25rem; }
+.h-10 { height: 2.5rem; }
+.h-40 { height: 10rem; }
+.min-h-0 { min-height: 0; }
+.min-h-56 { min-height: 14rem; }
+.min-h-72 { min-height: 18rem; }
+.max-h-40 { max-height: 10rem; }
+.size-1\.5 { width: 0.375rem; height: 0.375rem; }
+.size-2 { width: 0.5rem; height: 0.5rem; }
+.size-3 { width: 0.75rem; height: 0.75rem; }
+.size-3\.5 { width: 0.875rem; height: 0.875rem; }
+.size-4 { width: 1rem; height: 1rem; }
+.size-5 { width: 1.25rem; height: 1.25rem; }
+.size-6 { width: 1.5rem; height: 1.5rem; }
+.size-8 { width: 2rem; height: 2rem; }
+.size-10 { width: 2.5rem; height: 2.5rem; }
+
+/* ── espacio ────────────────────────────────────────────────────────────── */
+
+.p-0 { padding: 0; }
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.p-6 { padding: 1.5rem; }
+.p-10 { padding: 2.5rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.pt-1 { padding-top: 0.25rem; }
+.pl-2 { padding-left: 0.5rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-5 { margin-top: 1.25rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mb-6 { margin-bottom: 1.5rem; }
+.mb-8 { margin-bottom: 2rem; }
+.ml-auto { margin-left: auto; }
+.mr-1 { margin-right: 0.25rem; }
+.mr-2 { margin-right: 0.5rem; }
+.ml-1 { margin-left: 0.25rem; }
+.ml-2 { margin-left: 0.5rem; }
+.mt-0 { margin-top: 0; }
+
+/* ── fondo, borde y color de superficie ─────────────────────────────────── */
+
+.bg-background { background-color: var(--background); }
+.bg-card { background-color: var(--card); }
+.bg-muted { background-color: var(--muted); }
+.bg-muted\/50 { background-color: color-mix(in oklab, var(--muted) 50%, transparent); }
+.bg-muted\/45 { background-color: color-mix(in oklab, var(--muted) 45%, transparent); }
+.bg-muted\/70 { background-color: color-mix(in oklab, var(--muted) 70%, transparent); }
+.bg-secondary { background-color: var(--secondary); }
+.bg-primary { background-color: var(--primary); }
+.bg-primary\/5 { background-color: color-mix(in oklab, var(--primary) 5%, transparent); }
+.bg-primary\/10 { background-color: color-mix(in oklab, var(--primary) 10%, transparent); }
+.bg-destructive\/10 { background-color: color-mix(in oklab, var(--destructive) 10%, transparent); }
+.bg-destructive\/20 { background-color: color-mix(in oklab, var(--destructive) 20%, transparent); }
+.bg-warning\/10 { background-color: color-mix(in oklab, var(--warning) 10%, transparent); }
+.bg-success\/10 { background-color: color-mix(in oklab, var(--success) 10%, transparent); }
+.bg-transparent { background-color: transparent; }
+.bg-green-500 { background-color: var(--green-500); }
+
+.border { border-width: 1px; border-style: solid; }
+.border-0 { border-width: 0; }
+.border-t { border-top-width: 1px; border-top-style: solid; }
+.border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+.border-b\! { border-bottom-width: 1px !important; border-bottom-style: solid !important; }
+.border-transparent { border-color: transparent; }
+.border-border { border-color: var(--border); }
+.border-primary { border-color: var(--primary); }
+.border-warning { border-color: var(--warning); }
+.border-destructive { border-color: var(--destructive); }
+.border-destructive\/50 { border-color: color-mix(in oklab, var(--destructive) 50%, transparent); }
+.border-success { border-color: var(--success); }
+.border-input { border-color: var(--input); }
+
+.rounded { border-radius: 0.25rem; }
+.rounded-none { border-radius: 0; }
+.rounded-md { border-radius: var(--radius-md); }
+.rounded-lg { border-radius: var(--radius-lg); }
+.rounded-xl { border-radius: var(--radius-xl); }
+.rounded-2xl { border-radius: var(--radius-2xl); }
+.rounded-4xl { border-radius: var(--radius-4xl); }
+.rounded-full { border-radius: 9999px; }
+
+.ring-1 { --tw-ring-shadow: 0 0 0 1px var(--ring) inset; box-shadow: var(--tw-ring-shadow); }
+.ring-foreground\/10 { --tw-ring-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent) inset; box-shadow: var(--tw-ring-shadow); }
+.shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+
+/* ── tipografia alineada ────────────────────────────────────────────────── */
+
+.align-top { vertical-align: top; }
+.align-middle { vertical-align: middle; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* ── el contenedor raiz de una vista ────────────────────────────────────── */
+
+.vista {
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  width: 100%;
+  max-width: 72rem;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── primitivos: Card ───────────────────────────────────────────────────── */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--card);
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  color: var(--card-foreground);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent) inset;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+.card.has-footer { padding-bottom: 0; }
+
+.card-header {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  grid-template-rows: auto auto;
+  align-items: start;
+}
+.card-header:has([data-slot="card-action"]) {
+  grid-template-columns: 1fr auto;
+}
+.card-action {
+  grid-column-start: 2;
+  grid-row-start: 1;
+  grid-row-end: span 2;
+  align-self: flex-start;
+  justify-self: end;
+}
+.card-title {
+  font-size: 1rem;
+  line-height: 1.375;
+  font-weight: 500;
+}
+.card-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.card-content { padding-left: 1rem; padding-right: 1rem; }
+.card-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--border);
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+  border-bottom-left-radius: var(--radius-xl);
+  border-bottom-right-radius: var(--radius-xl);
+  padding: 1rem;
+}
+
+/* ── primitivos: Button ─────────────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  height: 2rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+  background-clip: padding-box;
+  transition: all 0.15s;
+}
+.button svg { width: 1rem; height: 1rem; pointer-events: none; flex-shrink: 0; }
+.button[data-icon="inline-start"] svg { margin-right: 0.125rem; }
+
+.button.default { background-color: var(--primary); color: var(--primary-foreground); }
+.button.default:hover { background-color: color-mix(in oklab, var(--primary) 80%, transparent); }
+
+.button.outline {
+  border-color: var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.button.outline:hover { background-color: var(--muted); color: var(--foreground); }
+
+.button.secondary { background-color: var(--secondary); color: var(--secondary-foreground); }
+.button.secondary:hover { background-color: color-mix(in oklab, var(--secondary) 80%, transparent); }
+
+.button.ghost { background-color: transparent; color: var(--foreground); }
+.button.ghost:hover { background-color: var(--muted); color: var(--foreground); }
+
+.button.destructive {
+  background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+}
+.button.destructive:hover { background-color: color-mix(in oklab, var(--destructive) 20%, transparent); }
+
+.button.link {
+  background-color: transparent;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-left: 0;
+  padding-right: 0;
+  height: auto;
+}
+
+.button.sm { height: 1.75rem; gap: 0.25rem; padding-left: 0.625rem; padding-right: 0.625rem; font-size: 0.8rem; border-radius: min(var(--radius-md), 12px); }
+.button.sm svg { width: 0.875rem; height: 0.875rem; }
+.button.xs { height: 1.5rem; gap: 0.25rem; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.75rem; border-radius: min(var(--radius-md), 10px); }
+.button.xs svg { width: 0.75rem; height: 0.75rem; }
+.button.icon { width: 2rem; height: 2rem; padding: 0; }
+.button.icon-xs { width: 1.5rem; height: 1.5rem; padding: 0; border-radius: min(var(--radius-md), 10px); }
+.button.icon-xs svg { width: 0.75rem; height: 0.75rem; }
+.button[disabled] { pointer-events: none; opacity: 0.5; }
+
+/* ── primitivos: Badge ──────────────────────────────────────────────────── */
+
+.badge {
+  display: inline-flex;
+  width: fit-content;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  gap: 0.25rem;
+  border-radius: var(--radius-4xl);
+  border: 1px solid transparent;
+  padding: 0.125rem 0.5rem;
+  height: 1.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+.badge svg { width: 0.75rem; height: 0.75rem; }
+.badge.default { background-color: var(--primary); color: var(--primary-foreground); }
+.badge.secondary { background-color: var(--secondary); color: var(--secondary-foreground); }
+.badge.outline { border-color: var(--border); color: var(--foreground); }
+.badge.destructive { background-color: color-mix(in oklab, var(--destructive) 10%, transparent); color: var(--destructive); }
+.badge.ghost { background-color: transparent; }
+
+/* ── primitivos: Alert ──────────────────────────────────────────────────── */
+
+.alert {
+  position: relative;
+  display: grid;
+  width: 100%;
+  gap: 0.125rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  font-size: 0.875rem;
+  background-color: var(--card);
+  color: var(--card-foreground);
+}
+.alert:has(> svg) { grid-template-columns: auto 1fr; column-gap: 0.5rem; }
+.alert > svg { grid-row: span 2; transform: translateY(0.125rem); color: currentColor; width: 1rem; height: 1rem; }
+.alert-title { font-weight: 500; grid-column: 2; }
+.alert-description { color: var(--muted-foreground); font-size: 0.875rem; grid-column: 2; }
+.alert:has([data-slot="alert-action"]) { position: relative; padding-right: 4.5rem; }
+.alert-action { position: absolute; top: 0.5rem; right: 0.5rem; }
+.alert.destructive { color: var(--destructive); background-color: var(--card); }
+.alert.destructive .alert-description { color: color-mix(in oklab, var(--destructive) 90%, transparent); }
+
+/* ── primitivos: Empty ──────────────────────────────────────────────────── */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border-radius: var(--radius-xl);
+  border: 1px dashed var(--border);
+  padding: 1.5rem;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 0%;
+  text-align: center;
+}
+.empty-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: 24rem;
+}
+.empty-media { margin-bottom: 0.5rem; display: flex; flex-shrink: 0; align-items: center; justify-content: center; }
+.empty-media.icon {
+  background-color: var(--muted);
+  color: var(--foreground);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-lg);
+}
+.empty-media.icon svg { width: 1rem; height: 1rem; }
+.empty-title { font-size: 0.875rem; font-weight: 500; letter-spacing: -0.01em; }
+.empty-description { color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.625; }
+
+/* ── primitivos: Table ──────────────────────────────────────────────────── */
+
+.table-wrap {
+  position: relative;
+  width: 100%;
+  overflow: auto;
+}
+table.table {
+  width: 100%;
+  caption-bottom: 0;
+  font-size: 0.875rem;
+}
+table.table th {
+  height: 2.5rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+table.table td {
+  padding: 0.5rem;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+table.table thead tr { border-bottom: 1px solid var(--border); }
+table.table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background-color 0.15s;
+}
+table.table tbody tr:hover { background-color: color-mix(in oklab, var(--muted) 50%, transparent); }
+table.table tbody tr:last-child { border-bottom: 0; }
+.table-head-sticky { position: sticky; top: 0; background-color: var(--muted); z-index: 1; }
+.table-head-sticky th { background-color: var(--muted); color: var(--muted-foreground); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+.table-empty-cell { text-align: center; color: var(--muted-foreground); font-size: 0.875rem; padding: 2.5rem 0; }
+
+/* ── primitivos: Tabs ───────────────────────────────────────────────────── */
+
+.tabs-list {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background-color: var(--muted);
+  padding: 0.1875rem;
+  height: 2rem;
+}
+.tabs-list.line { background-color: transparent; }
+.tab-trigger {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 0%;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: calc(var(--radius-md) - 2px);
+  border: 1px solid transparent;
+  padding: 0.25rem 0.5rem;
+  height: calc(100% - 1px);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--foreground) 60%, transparent);
+  background-color: transparent;
+  cursor: pointer;
+}
+.tab-trigger[data-state="active"] {
+  background-color: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.tab-trigger:hover { color: var(--foreground); }
+.tab-trigger svg { width: 1rem; height: 1rem; }
+
+/* ── primitivos: Item / ItemGroup ───────────────────────────────────────── */
+
+.item-group { display: flex; width: 100%; flex-direction: column; gap: 1rem; }
+.item {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  text-align: left;
+  background-color: transparent;
+}
+.item.outline { border-color: var(--border); }
+.item.muted { background-color: color-mix(in oklab, var(--muted) 50%, transparent); }
+.item.as-button { cursor: pointer; }
+.item.as-button:hover { background-color: var(--muted); }
+.item-media { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 0.5rem; }
+.item-media.icon svg { width: 1rem; height: 1rem; }
+.item-content { display: flex; flex: 1 1 0%; flex-direction: column; gap: 0.25rem; }
+.item-title { font-size: 0.875rem; line-height: 1.375; font-weight: 500; }
+.item-description { color: var(--muted-foreground); text-align: left; font-size: 0.875rem; line-height: 1.5; font-weight: 400; }
+.item-actions { display: flex; flex-basis: 100%; align-items: center; justify-content: space-between; gap: 0.5rem; }
+
+/* ── primitivos: Select ─────────────────────────────────────────────────── */
+
+.select-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--input);
+  background-color: var(--background);
+  padding: 0.375rem 0.75rem;
+  height: 2rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.select-trigger svg { width: 1rem; height: 1rem; opacity: 0.5; }
+.select-trigger[disabled] { pointer-events: none; opacity: 0.5; }
+
+/* ── primitivos: Input ──────────────────────────────────────────────────── */
+
+.input {
+  display: flex;
+  height: 2rem;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--input);
+  background-color: var(--background);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+.input::placeholder { color: var(--muted-foreground); }
+.input:disabled { pointer-events: none; opacity: 0.5; }
+input[type="file"].input { padding: 0.125rem 0.25rem; }
+input[type="file"].input::file-selector-button {
+  margin-right: 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  background-color: var(--muted);
+  padding: 0.25rem 0.5rem;
+  color: var(--foreground);
+  font-size: 0.75rem;
+}
+
+/* ── primitivos: Collapsible ────────────────────────────────────────────── */
+
+.collapsible-trigger {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: none;
+  border: 0;
+  color: var(--foreground);
+  padding: 0;
+}
+.collapsible-trigger svg { width: 1rem; height: 1rem; color: var(--muted-foreground); }
+.collapsible-trigger:hover svg { color: var(--foreground); }
+
+/* ── primitivos: ToggleGroup ────────────────────────────────────────────── */
+
+.toggle-group { display: inline-flex; width: 100%; flex-direction: column; gap: 0.625rem; }
+.toggle-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
+  background-color: color-mix(in oklab, var(--muted) 45%, transparent);
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.toggle-item:hover { background-color: color-mix(in oklab, var(--muted) 70%, transparent); }
+.toggle-item[data-state="on"] {
+  border-color: var(--primary);
+  background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+/* ── primitivos: Progress ───────────────────────────────────────────────── */
+
+.progress {
+  position: relative;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: var(--muted);
+}
+.progress > div {
+  height: 100%;
+  background-color: var(--primary);
+  transition: width 0.3s;
+}
+
+/* ── primitivos: Spinner ────────────────────────────────────────────────── */
+
+.spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in oklab, var(--muted-foreground) 25%, transparent);
+  border-top-color: var(--muted-foreground);
+  border-radius: 9999px;
+  animation: demo-spin 0.7s linear infinite;
+}
+@keyframes demo-spin { to { transform: rotate(360deg); } }
+
+/* ── primitivos: Skeleton ───────────────────────────────────────────────── */
+
+.skeleton {
+  border-radius: var(--radius-lg);
+  background-color: var(--muted);
+  animation: demo-pulse 1.6s ease-in-out infinite;
+}
+@keyframes demo-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+/* ── primitivos: Label ──────────────────────────────────────────────────── */
+
+.label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; }
+
+/* ── primitivos: Checkbox ───────────────────────────────────────────────── */
+
+.checkbox {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--radius-md) - 2px);
+  border: 1px solid var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.checkbox svg { width: 0.75rem; height: 0.75rem; }
+
+/* ── el toast (Toaster real de vue-sonner) ─────────────────────────────── */
+
+.toaster {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 24rem;
+  max-width: calc(100vw - 2rem);
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--border);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.toast svg { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.125rem; }
+.toast.success svg { color: var(--success); }
+.toast.error svg { color: var(--destructive); }
+.toast.warning svg { color: var(--warning); }
+.toast.info svg { color: var(--primary); }
+.toast .toast-title { font-weight: 500; }
+.toast .toast-desc { color: var(--muted-foreground); font-size: 0.75rem; }
+
+/* ── el chrome de la demo (NO es de la app: envuelve las 4 variantes) ──── */
+
+.demo-body {
+  background-color: var(--background);
+  color: var(--foreground);
+  min-height: 100vh;
+}
+.demo-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  padding: 0.75rem 1rem;
+}
+.demo-chrome-inner {
+  margin: 0 auto;
+  display: flex;
+  max-width: 72rem;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.demo-chrome-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.demo-chrome h1 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.demo-chrome p { margin: 0; font-size: 0.75rem; color: var(--muted-foreground); }
+.demo-nav { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+.demo-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.demo-nav a:hover { background-color: var(--muted); }
+.demo-nav a[aria-current="page"] { background-color: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.demo-variants { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+.demo-variant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.demo-variant-btn:hover { background-color: var(--muted); }
+.demo-variant-btn[aria-selected="true"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+.demo-variant-btn .letra {
+  display: inline-flex;
+  width: 1.125rem;
+  height: 1.125rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.demo-variant-btn[aria-selected="true"] .letra {
+  background-color: color-mix(in oklab, var(--primary-foreground) 25%, transparent);
+}
+.demo-panels { margin: 0 auto; width: 100%; max-width: 72rem; padding: 1.25rem 1rem 3rem; }
+.demo-panel[hidden] { display: none; }
+.demo-nota {
+  margin: 0 auto 1rem;
+  width: 100%;
+  max-width: 72rem;
+  padding: 0 1rem;
+}
+.demo-nota-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.demo-nota-inner svg { width: 0.875rem; height: 0.875rem; flex-shrink: 0; margin-top: 0.125rem; }
+.demo-nota-inner b { color: var(--foreground); font-weight: 500; }
+
+    </style>
+  </head>
+  <body>
+    <div class="demo-body">
+      <!-- ── el chrome de la demo (no forma parte de la app) ────────────── -->
+      <header class="demo-chrome">
+        <div class="demo-chrome-inner">
+          <div class="demo-chrome-row">
+            <h1>Dispositivos</h1>
+            <p>Dispositivos del area de alimentacion — 4 variantes de diseno sobre los mismos data-testid.</p>
+            <div style="margin-left:auto;display:flex;gap:0.375rem;align-items:center">
+              <button type="button" class="button outline sm" id="btn-tema" title="Alternar claro / oscuro">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+                Tema
+              </button>
+            </div>
+          </div>
+          <nav class="demo-nav" aria-label="Vistas de la demo"><a href="inicio.html">Inicio</a>
+            <a href="entidades.html">Entidades</a>
+            <a href="dispositivos.html" aria-current="page">Dispositivos</a>
+            <a href="procesos.html">Procesos</a>
+            <a href="definicion-programacion.html">Definicion programacion</a>
+            <a href="comentarios-proceso.html">Comentarios proceso</a>
+            <a href="crear-proceso.html">Crear proceso</a></nav>
+          <div class="demo-chrome-row">
+            <div class="demo-variants" role="tablist" aria-label="Variantes de diseno">
+              <button type="button" class="demo-variant-btn" role="tab" data-v="A" aria-selected="true">
+                <span class="letra">A</span> literal
+              </button>
+              <button type="button" class="demo-variant-btn" role="tab" data-v="B" aria-selected="false">
+                <span class="letra">B</span> compacta
+              </button>
+              <button type="button" class="demo-variant-btn" role="tab" data-v="C" aria-selected="false">
+                <span class="letra">C</span> guiado
+              </button>
+              <button type="button" class="demo-variant-btn" role="tab" data-v="D" aria-selected="false">
+                <span class="letra">D</span> densa-operativa
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="demo-panels">
+        <p class="demo-nota">
+          <span class="demo-nota-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span>Variantes de la vista Dispositivos con <b>los mismos datos</b> en las cuatro: prevision de 20 dispositivos (5 a agregar, 4 a renombrar, 2 a eliminar, 9 sin cambios), 3 N_MAX y 13 cambios pendientes. El error de un trabajo (dispositivos-error) no se pinta en la vista: en la app real lo emite el store con un toast; aqui solo la variante C lleva toast y faceplate de error, como demo de esos canales globales (en la app real los monta el store, no la vista). El bloque &laquo;estado alternativo&raquo; bajo cada variante es chrome de la demo para mostrar el Empty, no contenido de la vista.</span>
+          </span>
+        </p>
+
+        <!-- ── variante A ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-A" role="tabpanel" aria-label="Variante A: literal" data-variante="A">
+<div class="vista" data-testid="dispositivos">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Dispositivos</div>
+          <div class="text-xs text-muted-foreground" data-testid="dispositivos-resumen">20 dispositivos analizados — <span class="text-primary-texto">5 a agregar</span> · <span class="text-warning">4 a renombrar</span> · <span class="text-destructive">2 a eliminar</span> · <span class="text-muted-foreground">9 sin cambios</span></div>
+          <div class="card-action" data-slot="card-action"><button type="button" class="button outline sm" data-testid="dispositivos-generar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Generar Previsión</button></div>
+        </div>
+      </div>
+      <div class="card has-footer" data-testid="dispositivos-contenido">
+        <div class="card-content flex flex-col gap-4">
+          <div class="grid grid-cols-3 gap-2" data-testid="dispositivos-nmax">
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ed</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">40</span><span class="text-muted-foreground">→</span><span class="text-warning">48</span></span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ea</div>
+          <div class="text-xl font-bold"><span class="text-primary-texto">16</span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_m_vf</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">8</span><span class="text-muted-foreground">→</span><span class="text-warning">12</span></span></div>
+        </div>
+      </div>
+          <div class="flex flex-col gap-2">
+        <div data-testid="dispositivos-pestanas">
+          <div class="tabs-list w-max min-w-full">
+          <button type="button" class="tab-trigger" data-state="active" data-testid="dispositivos-tipo-ed">ED <span class="text-muted-foreground opacity-70">(8)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-ea">EA <span class="text-muted-foreground opacity-70">(5)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-m_vf">MVF <span class="text-muted-foreground opacity-70">(3)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-v">DV <span class="text-muted-foreground opacity-70">(4)</span></button>
+          </div>
+        </div>
+        <div class="table-wrap min-h-56 rounded-lg border border-border">
+        <table class="table" data-testid="dispositivos-tabla">
+          <thead class="table-head-sticky">
+            <tr><th class="w-14">#</th><th>Actual (TIA)</th><th>Deseado (Excel)</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+              <tr><td class="font-mono text-muted-foreground">1</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED01_Bomba_Arranque</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">2</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED02_Bomba_Aviso</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">3</td><td class="font-mono text-foreground">ED03_Stop_Emergencia</td><td class="font-mono text-warning">ED03_Par_Emergencia</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">4</td><td class="font-mono text-foreground">ED04_Nivel_Bajo</td><td class="font-mono text-warning">ED04_Nivel_Minimo</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">5</td><td class="font-mono text-destructive line-through">ED05_Reserva</td><td class="font-mono text-muted-foreground">—</td><td class="whitespace-nowrap text-destructive font-semibold">ELIMINAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">6</td><td class="font-mono text-foreground">ED06_Presion_Suficiente</td><td class="font-mono text-muted-foreground">ED06_Presion_Suficiente</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">7</td><td class="font-mono text-foreground">ED07_Temp_Colector</td><td class="font-mono text-muted-foreground">ED07_Temp_Colector</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">8</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED08_Valvula_Llenado</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+          <div class="rounded-lg border border-border p-3" data-testid="dispositivos-transacciones">
+        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
+        <ul class="text-xs">
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">N_MAX y renombres: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">2 N_MAX, 2 renombres</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Dispositivos: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">7 operaciones</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Comentarios: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">8 operaciones</span></li>
+        </ul>
+      </div>
+        </div>
+        <div class="card-footer justify-between">
+          <span class="text-xs text-muted-foreground">Los "sin cambios" no se tocan. Esta operacion modifica el PLC.</span>
+          <button type="button" class="button default" data-testid="dispositivos-aplicar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg>Aplicar Cambios en TIA Portal (13 cambios)</button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-5">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Estado alternativo de la misma vista (demo): hasta el primer "Generar Previsión" se pinta esto en lugar de la tabla.</span></div>
+      <div class="card">
+        <div class="card-content">
+          <div class="empty" data-testid="dispositivos-vacio">
+            <div class="empty-header">
+              <div class="empty-media icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></div>
+              <div class="empty-title">Sin prevision generada.</div>
+              <div class="empty-description">Pulsa <strong class="text-foreground">"Generar Previsión"</strong> para ver el diff completo.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+        </section>
+
+        <!-- ── variante B ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-B" role="tabpanel" aria-label="Variante B: compacta" data-variante="B" hidden>
+<div class="vista" data-testid="dispositivos">
+      <div class="card has-footer" data-testid="dispositivos-contenido">
+        <div class="card-header">
+          <div class="card-title">Prevision de dispositivos</div>
+          <div class="text-xs text-muted-foreground" data-testid="dispositivos-resumen">20 dispositivos analizados — <span class="text-primary-texto">5 a agregar</span> · <span class="text-warning">4 a renombrar</span> · <span class="text-destructive">2 a eliminar</span> · <span class="text-muted-foreground">9 sin cambios</span></div>
+          <div class="card-action" data-slot="card-action"><button type="button" class="button outline sm" data-testid="dispositivos-generar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Generar Previsión</button></div>
+        </div>
+        <div class="card-content flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-2" data-testid="dispositivos-nmax">
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ed</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">40</span><span class="text-muted-foreground">→</span><span class="text-warning">48</span></span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ea</div>
+          <div class="text-xl font-bold"><span class="text-primary-texto">16</span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_m_vf</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">8</span><span class="text-muted-foreground">→</span><span class="text-warning">12</span></span></div>
+        </div>
+      </div>
+          <div class="flex flex-col gap-2">
+        <div data-testid="dispositivos-pestanas">
+          <div class="tabs-list w-max min-w-full">
+          <button type="button" class="tab-trigger" data-state="active" data-testid="dispositivos-tipo-ed">ED <span class="text-muted-foreground opacity-70">(8)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-ea">EA <span class="text-muted-foreground opacity-70">(5)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-m_vf">MVF <span class="text-muted-foreground opacity-70">(3)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-v">DV <span class="text-muted-foreground opacity-70">(4)</span></button>
+          </div>
+        </div>
+        <div class="table-wrap min-h-56 rounded-lg border border-border">
+        <table class="table" data-testid="dispositivos-tabla">
+          <thead class="table-head-sticky">
+            <tr><th class="w-14">#</th><th>Actual (TIA)</th><th>Deseado (Excel)</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+              <tr><td class="font-mono text-muted-foreground">1</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED01_Bomba_Arranque</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">2</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED02_Bomba_Aviso</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">3</td><td class="font-mono text-foreground">ED03_Stop_Emergencia</td><td class="font-mono text-warning">ED03_Par_Emergencia</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">4</td><td class="font-mono text-foreground">ED04_Nivel_Bajo</td><td class="font-mono text-warning">ED04_Nivel_Minimo</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">5</td><td class="font-mono text-destructive line-through">ED05_Reserva</td><td class="font-mono text-muted-foreground">—</td><td class="whitespace-nowrap text-destructive font-semibold">ELIMINAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">6</td><td class="font-mono text-foreground">ED06_Presion_Suficiente</td><td class="font-mono text-muted-foreground">ED06_Presion_Suficiente</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">7</td><td class="font-mono text-foreground">ED07_Temp_Colector</td><td class="font-mono text-muted-foreground">ED07_Temp_Colector</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">8</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED08_Valvula_Llenado</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+          <div class="rounded-lg border border-border p-3" data-testid="dispositivos-transacciones">
+        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
+        <ul class="text-xs">
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">N_MAX y renombres: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">2 N_MAX, 2 renombres</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Dispositivos: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">7 operaciones</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Comentarios: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">8 operaciones</span></li>
+        </ul>
+      </div>
+        </div>
+        <div class="card-footer justify-between">
+          <span class="text-xs text-muted-foreground">Los "sin cambios" no se tocan. Esta operacion modifica el PLC.</span>
+          <button type="button" class="button default sm" data-testid="dispositivos-aplicar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg>Aplicar Cambios en TIA Portal (13 cambios)</button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-5">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Estado alternativo de la misma vista (demo): hasta el primer "Generar Previsión" se pinta esto en lugar de la tabla.</span></div>
+      <div class="card">
+        <div class="card-content">
+          <div class="empty" data-testid="dispositivos-vacio">
+            <div class="empty-header">
+              <div class="empty-media icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></div>
+              <div class="empty-title">Sin prevision generada.</div>
+              <div class="empty-description">Pulsa <strong class="text-foreground">"Generar Previsión"</strong> para ver el diff completo.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+        </section>
+
+        <!-- ── variante C ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-C" role="tabpanel" aria-label="Variante C: guiado" data-variante="C" hidden>
+<div class="vista" data-testid="dispositivos">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title flex items-center gap-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Estado de la prevision</div>
+          <div class="card-description">Prevision del PLC ZC_PLC_STD frente al Excel maestro. Quedan 13 cambios por aplicar en TIA Portal.</div>
+          <div class="card-action" data-slot="card-action"><span class="badge secondary">13 cambios pendientes</span></div>
+        </div>
+        <div class="card-content">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2 text-sm">
+              <span class="text-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg></span>
+              <span>Paso 1 · Prevision generada — <span class="text-success">20 dispositivos analizados</span></span>
+            </div>
+            <div class="flex items-center gap-2 text-sm">
+              <span class="text-primary-texto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/></svg></span>
+              <span>Paso 2 · Aplicar los 13 cambios en TIA Portal <span class="text-muted-foreground">(boton abajo)</span></span>
+            </div>
+            <div class="flex items-center gap-2 text-sm text-muted-foreground">
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/></svg></span>
+              <span>Paso 3 · El trabajo termina con un toast; la prevision se recalcula sola.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Dispositivos</div>
+          <div class="text-xs text-muted-foreground" data-testid="dispositivos-resumen">20 dispositivos analizados — <span class="text-primary-texto">5 a agregar</span> · <span class="text-warning">4 a renombrar</span> · <span class="text-destructive">2 a eliminar</span> · <span class="text-muted-foreground">9 sin cambios</span></div>
+          <div class="card-action" data-slot="card-action"><button type="button" class="button outline sm" data-testid="dispositivos-generar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Generar Previsión</button></div>
+        </div>
+      </div>
+      <div class="card has-footer" data-testid="dispositivos-contenido">
+        <div class="card-content flex flex-col gap-4">
+          <div class="grid grid-cols-3 gap-2" data-testid="dispositivos-nmax">
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ed</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">40</span><span class="text-muted-foreground">→</span><span class="text-warning">48</span></span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ea</div>
+          <div class="text-xl font-bold"><span class="text-primary-texto">16</span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_m_vf</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">8</span><span class="text-muted-foreground">→</span><span class="text-warning">12</span></span></div>
+        </div>
+      </div>
+          <div class="flex flex-col gap-2">
+        <div data-testid="dispositivos-pestanas">
+          <div class="tabs-list w-max min-w-full">
+          <button type="button" class="tab-trigger" data-state="active" data-testid="dispositivos-tipo-ed">ED <span class="text-muted-foreground opacity-70">(8)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-ea">EA <span class="text-muted-foreground opacity-70">(5)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-m_vf">MVF <span class="text-muted-foreground opacity-70">(3)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-v">DV <span class="text-muted-foreground opacity-70">(4)</span></button>
+          </div>
+        </div>
+        <div class="table-wrap min-h-56 rounded-lg border border-border">
+        <table class="table" data-testid="dispositivos-tabla">
+          <thead class="table-head-sticky">
+            <tr><th class="w-14">#</th><th>Actual (TIA)</th><th>Deseado (Excel)</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+              <tr><td class="font-mono text-muted-foreground">1</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED01_Bomba_Arranque</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">2</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED02_Bomba_Aviso</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">3</td><td class="font-mono text-foreground">ED03_Stop_Emergencia</td><td class="font-mono text-warning">ED03_Par_Emergencia</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">4</td><td class="font-mono text-foreground">ED04_Nivel_Bajo</td><td class="font-mono text-warning">ED04_Nivel_Minimo</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">5</td><td class="font-mono text-destructive line-through">ED05_Reserva</td><td class="font-mono text-muted-foreground">—</td><td class="whitespace-nowrap text-destructive font-semibold">ELIMINAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">6</td><td class="font-mono text-foreground">ED06_Presion_Suficiente</td><td class="font-mono text-muted-foreground">ED06_Presion_Suficiente</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">7</td><td class="font-mono text-foreground">ED07_Temp_Colector</td><td class="font-mono text-muted-foreground">ED07_Temp_Colector</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">8</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED08_Valvula_Llenado</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+          <div class="rounded-lg border border-border p-3" data-testid="dispositivos-transacciones">
+        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
+        <ul class="text-xs">
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">N_MAX y renombres: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">2 N_MAX, 2 renombres</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Dispositivos: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">7 operaciones</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Comentarios: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">8 operaciones</span></li>
+        </ul>
+      </div>
+        </div>
+        <div class="card-footer justify-between">
+          <span class="text-xs text-muted-foreground">Los "sin cambios" no se tocan. Esta operacion modifica el PLC.</span>
+          <button type="button" class="button default" data-testid="dispositivos-aplicar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg>Aplicar Cambios en TIA Portal (13 cambios)</button>
+        </div>
+      </div>
+    </div>
+    <div class="toaster" role="status">
+      <div class="card w-96 shadow-lg">
+        <div class="card-header">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-1 items-center gap-2">
+              <span class="badge destructive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Error</span>
+              <span class="truncate text-xs text-muted-foreground">Generar prevision — 2/3</span>
+            </div>
+            <button type="button" class="button ghost icon-xs" title="Cerrar (limpiar el progreso)" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          </div>
+        </div>
+        <div class="card-content flex flex-col gap-2">
+          <div class="progress"><div style="width:66%"></div></div>
+          <ol class="flex flex-col gap-1 text-xs">
+            <li class="flex items-center justify-between gap-2">
+              <span class="flex min-w-0 flex-1 items-center gap-1">
+                <span class="size-3 shrink-0 flex items-center justify-center text-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg></span>
+                <span class="tabular-nums text-muted-foreground">1.</span>
+                <span class="truncate">Exportar etiquetas</span>
+              </span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span class="flex min-w-0 flex-1 items-center gap-1">
+                <span class="size-3 shrink-0 flex items-center justify-center text-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg></span>
+                <span class="tabular-nums text-muted-foreground">2.</span>
+                <span class="truncate">Calcular diferencias N_MAX</span>
+              </span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span class="flex min-w-0 flex-1 items-center gap-1">
+                <span class="size-3 shrink-0 flex items-center justify-center text-destructive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg></span>
+                <span class="tabular-nums text-muted-foreground">3.</span>
+                <span class="truncate">Calcular diferencias dispositivos</span>
+              </span>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="toast error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>
+        <div>
+          <div class="toast-title">Error al generar la prevision</div>
+          <div class="toast-desc">No se pudo conectar con TIA Portal (ZC_PLC_STD). La prevision anterior sigue disponible: reintenta cuando la conexion vuelva.</div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-5">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Estado alternativo de la misma vista (demo): hasta el primer "Generar Previsión" se pinta esto en lugar de la tabla.</span></div>
+      <div class="card">
+        <div class="card-content">
+          <div class="empty" data-testid="dispositivos-vacio">
+            <div class="empty-header">
+              <div class="empty-media icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></div>
+              <div class="empty-title">Sin prevision generada.</div>
+              <div class="empty-description">Pulsa <strong class="text-foreground">"Generar Previsión"</strong> para ver el diff completo.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+        </section>
+
+        <!-- ── variante D ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-D" role="tabpanel" aria-label="Variante D: densa-operativa" data-variante="D" hidden>
+<div class="vista" data-testid="dispositivos">
+      <div class="card has-footer" data-testid="dispositivos-contenido">
+        <div class="card-header">
+          <div class="card-title flex items-center gap-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Diff de dispositivos</div>
+          <div class="text-xs text-muted-foreground" data-testid="dispositivos-resumen">20 dispositivos analizados — <span class="text-primary-texto">5 a agregar</span> · <span class="text-warning">4 a renombrar</span> · <span class="text-destructive">2 a eliminar</span> · <span class="text-muted-foreground">9 sin cambios</span></div>
+          <div class="card-action flex flex-wrap items-center gap-2" data-slot="card-action"><button type="button" class="button outline sm" data-testid="dispositivos-generar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>Generar Previsión</button></div>
+        </div>
+        <div class="card-content flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-2" data-testid="dispositivos-nmax">
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ed</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">40</span><span class="text-muted-foreground">→</span><span class="text-warning">48</span></span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_ea</div>
+          <div class="text-xl font-bold"><span class="text-primary-texto">16</span></div>
+        </div>
+        <div class="rounded-lg border border-border p-3">
+          <div class="text-xs uppercase tracking-widest text-muted-foreground">num_disp_m_vf</div>
+          <div class="text-xl font-bold"><span class="inline-flex gap-1.5"><span class="text-primary-texto">8</span><span class="text-muted-foreground">→</span><span class="text-warning">12</span></span></div>
+        </div>
+      </div>
+          <div class="flex flex-col gap-2">
+        <div data-testid="dispositivos-pestanas">
+          <div class="tabs-list w-max min-w-full">
+          <button type="button" class="tab-trigger" data-state="active" data-testid="dispositivos-tipo-ed">ED <span class="text-muted-foreground opacity-70">(8)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-ea">EA <span class="text-muted-foreground opacity-70">(5)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-m_vf">MVF <span class="text-muted-foreground opacity-70">(3)</span></button>
+          <button type="button" class="tab-trigger" data-testid="dispositivos-tipo-v">DV <span class="text-muted-foreground opacity-70">(4)</span></button>
+          </div>
+        </div>
+        <div class="table-wrap min-h-56 rounded-lg border border-border">
+        <table class="table" data-testid="dispositivos-tabla">
+          <thead class="table-head-sticky">
+            <tr><th class="w-14">#</th><th>Actual (TIA)</th><th>Deseado (Excel)</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+              <tr><td class="font-mono text-muted-foreground">1</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED01_Bomba_Arranque</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">2</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED02_Bomba_Aviso</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">3</td><td class="font-mono text-foreground">ED03_Stop_Emergencia</td><td class="font-mono text-warning">ED03_Par_Emergencia</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">4</td><td class="font-mono text-foreground">ED04_Nivel_Bajo</td><td class="font-mono text-warning">ED04_Nivel_Minimo</td><td class="whitespace-nowrap text-warning font-semibold">RENOMBRAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">5</td><td class="font-mono text-destructive line-through">ED05_Reserva</td><td class="font-mono text-muted-foreground">—</td><td class="whitespace-nowrap text-destructive font-semibold">ELIMINAR</td></tr>
+              <tr><td class="font-mono text-muted-foreground">6</td><td class="font-mono text-foreground">ED06_Presion_Suficiente</td><td class="font-mono text-muted-foreground">ED06_Presion_Suficiente</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">7</td><td class="font-mono text-foreground">ED07_Temp_Colector</td><td class="font-mono text-muted-foreground">ED07_Temp_Colector</td><td class="whitespace-nowrap text-muted-foreground">OK</td></tr>
+              <tr><td class="font-mono text-muted-foreground">8</td><td class="font-mono text-foreground">—</td><td class="font-mono text-primary-texto">ED08_Valvula_Llenado</td><td class="whitespace-nowrap text-primary-texto font-semibold">AGREGAR</td></tr>
+          </tbody>
+        </table>
+      </div>
+      </div>
+          <div>
+        <button type="button" class="collapsible-trigger" data-collapsible-trigger aria-controls="disp-D-transacciones" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Transacciones del ultimo sync</button>
+        <div id="disp-D-transacciones" hidden class="mt-2"><div class="rounded-lg border border-border p-3" data-testid="dispositivos-transacciones">
+        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
+        <ul class="text-xs">
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">N_MAX y renombres: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">2 N_MAX, 2 renombres</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Dispositivos: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">7 operaciones</span></li>
+          <li class="flex flex-wrap gap-x-2"><span class="text-foreground">Comentarios: </span><span class="text-success">confirmada</span><span class="text-xs text-muted-foreground">8 operaciones</span></li>
+        </ul>
+      </div></div>
+      </div>
+        </div>
+        <div class="card-footer justify-between">
+          <span class="text-xs text-muted-foreground">Los "sin cambios" no se tocan. Esta operacion modifica el PLC.</span>
+          <button type="button" class="button default" data-testid="dispositivos-aplicar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"/><path d="m9 11 3 3L22 4"/></svg>Aplicar Cambios en TIA Portal (13 cambios)</button>
+        </div>
+      </div>
+    </div>
+    <div class="mt-5">
+      <div class="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Estado alternativo de la misma vista (demo): hasta el primer "Generar Previsión" se pinta esto en lugar de la tabla.</span></div>
+      <div class="card">
+        <div class="card-content">
+          <div class="empty" data-testid="dispositivos-vacio">
+            <div class="empty-header">
+              <div class="empty-media icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg></div>
+              <div class="empty-title">Sin prevision generada.</div>
+              <div class="empty-description">Pulsa <strong class="text-foreground">"Generar Previsión"</strong> para ver el diff completo.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var botones = document.querySelectorAll(".demo-variant-btn");
+        function seleccionar(v) {
+          botones.forEach(function (b) {
+            b.setAttribute("aria-selected", String(b.dataset.v === v));
+          });
+          document.querySelectorAll(".demo-panel").forEach(function (p) {
+            p.hidden = p.dataset.variante !== v;
+          });
+        }
+        botones.forEach(function (b) {
+          b.addEventListener("click", function () {
+            seleccionar(b.dataset.v);
+          });
+        });
+
+        var btnTema = document.getElementById("btn-tema");
+        if (btnTema) {
+          btnTema.addEventListener("click", function () {
+            document.documentElement.classList.toggle("dark");
+          });
+        }
+
+        // Los desplegables (Collapsible) se despliegan en sitio.
+        document.querySelectorAll("[data-collapsible-trigger]").forEach(function (t) {
+          t.addEventListener("click", function () {
+            var panel = document.getElementById(t.getAttribute("aria-controls"));
+            if (!panel) return;
+            var abierto = t.getAttribute("aria-expanded") === "true";
+            t.setAttribute("aria-expanded", String(!abierto));
+            panel.hidden = abierto;
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
