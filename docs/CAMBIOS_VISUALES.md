@@ -35,12 +35,14 @@ migrar una vista nueva) esta en
   `DefinicionProgramacion.vue`, `ComentariosProceso.vue` y
   `CrearProceso.vue`.
 - Los avisos y errores de las vistas del area dejan de ser `div` con
-  clases cocidas y **dejan de pintarse en la vista**: los anuncia un
-  `toast` de `vue-sonner`, desde el store que sabe que fallo. No son el
-  primitivo `Alert`: las dos vistas de referencia (`Plc.vue` y
-  `EditorBloques.vue`) no lo usan, y los errores de trabajo ya los
-  anuncia el toast. La guia esta en
-  [`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
+  clases cocidas. Hay dos clases de mensaje: el **error de job** no se
+  pinta en la vista (lo anuncia el `toast` de `vue-sonner`, desde el store
+  que sabe que fallo, igual que ya hacia `Plc.vue`), y los **avisos
+  persistentes** (bloqueos de formulario, colisiones con detalle,
+  precondiciones y el error de carga del fichero, que tiene cierre
+  manual) se pintan con el primitivo `Alert`, con `AlertTitle`,
+  `AlertDescription` y `AlertAction` si llevan boton de cerrar. La guia
+  esta en [`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
 - Botones, inputs y tablas usan los tamanos y radios de los primitivos:
   nada de alturas forzadas ni de `font-*` sobre controles.
 - El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
