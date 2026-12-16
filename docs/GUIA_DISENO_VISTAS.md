@@ -191,8 +191,13 @@ exito en `text-success`**:
 
 - **El color va en el envoltorio, no en el icono.** El `Alert` impone
   `*:[svg]:text-current` a sus hijos SVG: una clase de color puesta en el
-  propio icono se pierde. Se envuelve en un `<span>` con la clase (como
-  hace `frontend/src/nucleo/componentes/FaceplateProgreso.vue:152-154`).
+  propio icono se pierde. Se envuelve en un `<span>` con la clase. El
+  precedente de esa forma esta en
+  `frontend/src/nucleo/componentes/FaceplateProgreso.vue:148-155`, que
+  envuelve el icono del estado en un `<span>` con la clase; ahi la clase es
+  `text-green-500`, que el guard `tokens_semanticos` deja pasar por ser un
+  token del proyecto. En las vistas del area la clase es `text-success`,
+  para que el estado se pinte con el token semantico.
 - El icono sin clase `size-` la recibe del primitivo
   (`*[svg:not([class*=size-])]:size-4`): no hay que darle tamano.
 - `Alert` neutro = variante `default` = `bg-card text-card-foreground`.
@@ -217,7 +222,8 @@ exito en `text-success`**:
   Tailwind** (`min-h-56` = 224px, `min-h-72` = 288px), NUNCA `min-h-0`: con
   `min-h-0` los hermanos de flex le quitan la altura y la tabla se queda en
   una franja de 52px con 150 filas. La referencia lo usa en
-  `frontend/src/nucleo/vistas/EditorBloques.vue:742` y `:934`.
+  `frontend/src/nucleo/vistas/EditorBloques.vue:742` (`min-h-72`, el arbol) y
+  `:934` (`min-h-56`, la tabla).
 - `min-h-[14rem]` esta PROHIBIDO: el guard de medidas veta cualquier `[..]`
   con unidad.
 - El tope, si hace falta, va contra `100vh` con `calc`, nunca en `%` (el
@@ -267,20 +273,26 @@ Las tres formas correctas de una superficie pulsable:
 
 1. **`Item` con `as="button"`**, dentro de un `ItemGroup`. El primitivo
    `Item` acepta `as` (`frontend/src/components/ui/item/Item.vue`), asi que
-   la fila puede ser el propio boton. Es el patron del arbol de bloques
-   (`frontend/src/nucleo/vistas/EditorBloques.vue:745-763`), donde el `Item`
-   envuelve un `Collapsible` y por eso no lleva `as`.
+   la fila puede ser el propio boton. Es la forma de una fila pulsable que
+   no es una eleccion exclusiva. El arbol de bloques
+   (`frontend/src/nucleo/vistas/EditorBloques.vue:745-763`) es el precedente
+   de `Item` + `ItemGroup`, pero ahi el `Item` NO lleva `as`: envuelve un
+   `Collapsible`, que ya aporta el boton del chevron. Para una fila que sea
+   el boton, anadir `as="button"`.
 2. **`Card` interactiva** con un `Button` (o un `Item`) dentro.
 3. **`ToggleGroup` con `ToggleGroupItem`** cuando las filas son una
    eleccion exclusiva (la lista de PLCs,
-   `frontend/src/nucleo/vistas/Plc.vue:227-263`). El estado activo se marca
-   con `data-[state=on]:`, no con una clase cocida.
+   `frontend/src/nucleo/vistas/Plc.vue:227-263`). Es el precedente de
+   `Plc.vue` para una superficie pulsable: el `ToggleGroupItem` es el boton,
+   con `h-auto` y su contenido de varias lineas, y el estado activo se
+   marca con `data-[state=on]:`, no con una clase cocida.
 
 Al usar `Item` hay que compensate lo que el primitivo no trae:
 
-- `Item` trae `rounded-lg` + `border` y NO trae barra de acento ni
-  `cursor-pointer`: se anaden a mano (`rounded-none border-0 cursor-pointer`
-  y la barra con `after:`).
+- `Item` trae `rounded-lg` + `border` y NO trae `cursor-pointer`: se anade
+  a mano. Tampoco trae barra de acento; si una fila la necesita, es un
+  elemento propio de la vista (el arbol de bloques marca el estado con
+  `data-[state=on]:`, no con una barra).
 - **`divide-y` NO funciona sobre filas `Item`**: la regla generada vive en
   `:where(.divide-y > :not(:last-child))` (especificidad 0) y cualquier
   utility de borde propia de la fila la gana. El divisor se pinta con un
