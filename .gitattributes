@@ -8,6 +8,13 @@
 *.yaml text eol=lf
 *.toml text eol=lf
 
+# La demo visual son HTML autocontenidos que se abren con doble clic: se
+# dejan en LF, sin que git los toque al guardar.
+frontend/demo/**/*.html text eol=lf
+frontend/demo/**/*.css text eol=lf
+frontend/demo/**/*.mjs text eol=lf
+frontend/demo/**/*.md text eol=lf
+
 *.pyd binary
 *.dll binary
 *.exe binary

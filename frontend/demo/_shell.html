@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>__TITULO__ — demo de disenos</title>
+    <style>
+/*__BASE_CSS__*/
+    </style>
+  </head>
+  <body>
+    <div class="demo-body">
+      <!-- ── el chrome de la demo (no forma parte de la app) ────────────── -->
+      <header class="demo-chrome">
+        <div class="demo-chrome-inner">
+          <div class="demo-chrome-row">
+            <h1>__TITULO__</h1>
+            <p>__SUBTITULO__</p>
+            <div style="margin-left:auto;display:flex;gap:0.375rem;align-items:center">
+              <button type="button" class="button outline sm" id="btn-tema" title="Alternar claro / oscuro">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+                Tema
+              </button>
+            </div>
+          </div>
+          <nav class="demo-nav" aria-label="Vistas de la demo">__NAV__</nav>
+          <div class="demo-chrome-row">
+            <div class="demo-variants" role="tablist" aria-label="Variantes de diseno">
+              <button type="button" class="demo-variant-btn" role="tab" data-v="A" aria-selected="true">
+                <span class="letra">A</span> literal
+              </button>
+              <button type="button" class="demo-variant-btn" role="tab" data-v="B" aria-selected="false">
+                <span class="letra">B</span> compacta
+              </button>
+              <button type="button" class="demo-variant-btn" role="tab" data-v="C" aria-selected="false">
+                <span class="letra">C</span> guiado
+              </button>
+              <button type="button" class="demo-variant-btn" role="tab" data-v="D" aria-selected="false">
+                <span class="letra">D</span> densa-operativa
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="demo-panels">
+        <p class="demo-nota">
+          <span class="demo-nota-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <span>__NOTA__</span>
+          </span>
+        </p>
+
+        <!-- ── variante A ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-A" role="tabpanel" aria-label="Variante A: literal" data-variante="A">
+__VARIANTE_A__
+        </section>
+
+        <!-- ── variante B ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-B" role="tabpanel" aria-label="Variante B: compacta" data-variante="B" hidden>
+__VARIANTE_B__
+        </section>
+
+        <!-- ── variante C ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-C" role="tabpanel" aria-label="Variante C: guiado" data-variante="C" hidden>
+__VARIANTE_C__
+        </section>
+
+        <!-- ── variante D ────────────────────────────────────────────────── -->
+        <section class="demo-panel" id="panel-D" role="tabpanel" aria-label="Variante D: densa-operativa" data-variante="D" hidden>
+__VARIANTE_D__
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var botones = document.querySelectorAll(".demo-variant-btn");
+        function seleccionar(v) {
+          botones.forEach(function (b) {
+            b.setAttribute("aria-selected", String(b.dataset.v === v));
+          });
+          document.querySelectorAll(".demo-panel").forEach(function (p) {
+            p.hidden = p.dataset.variante !== v;
+          });
+        }
+        botones.forEach(function (b) {
+          b.addEventListener("click", function () {
+            seleccionar(b.dataset.v);
+          });
+        });
+
+        var btnTema = document.getElementById("btn-tema");
+        if (btnTema) {
+          btnTema.addEventListener("click", function () {
+            document.documentElement.classList.toggle("dark");
+          });
+        }
+
+        // Los desplegables (Collapsible) se despliegan en sitio.
+        document.querySelectorAll("[data-collapsible-trigger]").forEach(function (t) {
+          t.addEventListener("click", function () {
+            var panel = document.getElementById(t.getAttribute("aria-controls"));
+            if (!panel) return;
+            var abierto = t.getAttribute("aria-expanded") === "true";
+            t.setAttribute("aria-expanded", String(!abierto));
+            panel.hidden = abierto;
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
