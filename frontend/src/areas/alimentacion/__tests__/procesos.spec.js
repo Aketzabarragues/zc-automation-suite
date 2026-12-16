@@ -909,7 +909,7 @@ describe("Procesos", () => {
       await flushPromises();
 
       expect(wrapper.find('[data-testid="crear"]').exists()).toBe(true);
-      expect(wrapper.find('[data-testid="crear"]').find("h2").text()).toBe(
+      expect(wrapper.find('[data-testid="crear"]').find('[data-testid="crear-titulo"]').text()).toBe(
         "Crear proceso completo desde plantilla",
       );
       expect(wrapper.find('[data-testid="proc-sync-generate-preview"]').exists()).toBe(false);

@@ -226,7 +226,7 @@ describe("CrearProceso", () => {
     it("enseña el proceso seleccionado y el boton Cerrar emite `cerrar`", async () => {
       const { wrapper } = await montar(PROCESO);
 
-      expect(wrapper.find('h2').text()).toBe("Crear proceso completo desde plantilla");
+      expect(wrapper.find('[data-testid="crear-titulo"]').text()).toBe("Crear proceso completo desde plantilla");
       expect(wrapper.text()).toContain("Proceso seleccionado:");
       expect(wrapper.text()).toContain("100_CPR");
 
@@ -465,12 +465,12 @@ describe("CrearProceso", () => {
   });
 
   describe("el layout: alto natural y tablas que no se aplastan", () => {
-    it("la raiz crece con su contenido (flex-none, sin min-h-0)", async () => {
+    it("la raiz es el container migrado (max-w-6xl, sin min-h-0)", async () => {
       const { wrapper } = await montar(PROCESO);
 
       const raiz = wrapper.find('[data-testid="crear"]');
       expect(raiz.exists()).toBe(true);
-      expect(raiz.classes()).toContain("flex-none");
+      expect(raiz.classes()).toContain("max-w-6xl");
       expect(raiz.classes()).not.toContain("min-h-0");
     });
 
@@ -869,7 +869,7 @@ describe("CrearProceso", () => {
       expect(wrapper.find('[data-testid="crear-resultado"]').exists()).toBe(true);
       const compilacion = wrapper.find('[data-testid="crear-compilacion"]');
       expect(compilacion.exists()).toBe(true);
-      expect(compilacion.text()).toContain("⚠️ Compilación: FB10101: warning 1");
+      expect(compilacion.text()).toContain("Compilación: FB10101: warning 1");
       expect(compilacion.classes()).toContain("text-warning");
     });
 

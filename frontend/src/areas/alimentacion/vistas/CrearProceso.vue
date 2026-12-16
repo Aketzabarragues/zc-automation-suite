@@ -9,8 +9,35 @@
  * TIA ni el backend mas que a traves del store de crear_proceso.
  */
 import { computed, nextTick, onMounted, ref } from "vue";
-import { Alert } from "@/components/ui/alert";
+import {
+  BoxIcon,
+  CircleCheckBigIcon,
+  CircleXIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  GitBranchIcon,
+  InfoIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  SearchIcon,
+  SettingsIcon,
+  SquareCheckBigIcon,
+  Table2Icon,
+  TriangleAlertIcon,
+  UndoIcon,
+  WandSparklesIcon,
+} from "@lucide/vue";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
@@ -101,12 +128,12 @@ const puedeCrear = computed(
 
 /** El texto del boton de generar. */
 const textoGenerar = computed(() =>
-  crear.generando ? "Generando previsión…" : "🔍 Generar Previsión",
+  crear.generando ? "Generando previsión…" : "Generar Previsión",
 );
 
 /** El texto del boton de aplicar (el Spinner de carga va aparte). */
 const textoAplicar = computed(() =>
-  crear.aplicando ? "Aplicando…" : "✅ Aplicar Cambios en TIA Portal",
+  crear.aplicando ? "Aplicando…" : "Aplicar Cambios en TIA Portal",
 );
 
 /**
@@ -217,108 +244,129 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex-none flex flex-col gap-4" data-testid="crear">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="crear">
     <!-- ── la cabecera ────────────────────────────────────────────── -->
-    <header class="flex justify-between items-start">
-      <div>
-        <h2 class="text-lg font-bold text-foreground">Crear proceso completo desde plantilla</h2>
-        <p class="text-xs text-muted-foreground mt-0.5">
+    <Card>
+      <CardHeader>
+        <CardTitle class="flex items-center gap-2" data-testid="crear-titulo">
+          <WandSparklesIcon class="size-4" aria-hidden="true" />
+          Crear proceso completo desde plantilla
+        </CardTitle>
+        <CardDescription>
           Proceso seleccionado:
           <span class="font-mono font-bold text-primary-texto">{{ procesoLabel }}</span>
-        </p>
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        data-testid="crear-cerrar"
-        @click="emit('cerrar')"
-      >
-        Cerrar
-      </Button>
-    </header>
+        </CardDescription>
+        <CardAction>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="crear-cerrar"
+            @click="emit('cerrar')"
+          >
+            Cerrar
+          </Button>
+        </CardAction>
+      </CardHeader>
+    </Card>
 
-    <!-- ── la ruta de plantillas: boton + ruta actual ──────────────── -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        ref="botonConfigurarRuta"
-        data-testid="crear-configurar-ruta"
-        data-test="procesos-crear-configure-path"
-        :aria-expanded="panelRuta"
-        aria-controls="crear-ruta-panel"
-        @click="abrirPanelRuta"
-      >
-        Configurar ruta de plantillas
-      </Button>
-      <span v-if="crear.plantillasPath" class="text-xs text-muted-foreground" data-testid="crear-ruta-actual">
-        ({{ crear.plantillasPath }})
-      </span>
-      <span v-else class="text-xs text-warning" data-testid="crear-ruta-sin-configurar">
-        (ruta no configurada)
-      </span>
-    </div>
+    <!-- ── la ruta de plantillas ──────────────────────────────────── -->
+    <Card>
+      <CardHeader>
+        <CardTitle class="flex items-center gap-2">
+          <FolderOpenIcon class="size-4" aria-hidden="true" />
+          Ruta de plantillas
+        </CardTitle>
+        <CardDescription>Carpeta donde se listan las plantillas TIA.</CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            ref="botonConfigurarRuta"
+            data-testid="crear-configurar-ruta"
+            data-test="procesos-crear-configure-path"
+            :aria-expanded="panelRuta"
+            aria-controls="crear-ruta-panel"
+            @click="abrirPanelRuta"
+          >
+            <SettingsIcon data-icon="inline-start" aria-hidden="true" />
+            Configurar ruta de plantillas
+          </Button>
+          <span v-if="crear.plantillasPath" class="text-xs text-muted-foreground" data-testid="crear-ruta-actual">
+            ({{ crear.plantillasPath }})
+          </span>
+          <span v-else class="text-xs text-warning" data-testid="crear-ruta-sin-configurar">
+            (ruta no configurada)
+          </span>
+        </div>
 
-    <!-- ── el panel inline de la ruta ──────────────────────────────── -->
-    <div
-      v-if="panelRuta"
-      id="crear-ruta-panel"
-      class="bg-muted border border-border rounded p-3"
-      data-testid="crear-ruta-panel"
-      data-test="procesos-crear-path-modal"
-    >
-      <label class="block text-xs font-semibold text-muted-foreground mb-1" for="crear-ruta-input">
-        Ruta base de plantillas
-      </label>
-      <Input
-        id="crear-ruta-input"
-        ref="inputRuta"
-        v-model="rutaEdicion"
-        type="text"
-        placeholder="C:/Users/Aketza/plantillas_tia"
-        class="font-mono"
-        data-testid="crear-ruta-input"
-        @keydown.enter.prevent="guardarRuta"
-        @keydown.esc="cerrarPanelRuta"
-      />
-      <div class="flex gap-2 mt-2">
-        <Button
-          type="button"
-          size="sm"
-          :disabled="!rutaEdicion.trim() || crear.guardandoRuta"
-          data-testid="crear-ruta-guardar"
-          data-test="procesos-crear-path-save"
-          @click="guardarRuta"
+        <!-- el panel inline de la ruta -->
+        <div
+          v-if="panelRuta"
+          id="crear-ruta-panel"
+          class="bg-muted border border-border rounded p-3"
+          data-testid="crear-ruta-panel"
+          data-test="procesos-crear-path-modal"
         >
-          Guardar
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-testid="crear-ruta-cancelar"
-          @click="cerrarPanelRuta"
-        >
-          Cancelar
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          class="ml-auto"
-          :disabled="crear.cargandoPlantillas || crear.guardandoRuta"
-          data-testid="crear-recargar-plantillas"
-          @click="crear.cargarPlantillas()"
-        >
-          {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
-        </Button>
-      </div>
-      <p v-if="crear.errorRuta" class="mt-2 text-xs text-destructive" data-testid="crear-ruta-error">
-        {{ crear.errorRuta }}
-      </p>
-    </div>
+          <label class="block text-xs font-semibold text-muted-foreground mb-1" for="crear-ruta-input">
+            Ruta base de plantillas
+          </label>
+          <Input
+            id="crear-ruta-input"
+            ref="inputRuta"
+            v-model="rutaEdicion"
+            type="text"
+            placeholder="C:/Users/Aketza/plantillas_tia"
+            class="font-mono"
+            data-testid="crear-ruta-input"
+            @keydown.enter.prevent="guardarRuta"
+            @keydown.esc="cerrarPanelRuta"
+          />
+          <div class="flex flex-wrap gap-2 mt-2">
+            <Button
+              type="button"
+              size="sm"
+              :disabled="!rutaEdicion.trim() || crear.guardandoRuta"
+              data-testid="crear-ruta-guardar"
+              data-test="procesos-crear-path-save"
+              @click="guardarRuta"
+            >
+              <SaveIcon data-icon="inline-start" aria-hidden="true" />
+              Guardar
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="crear-ruta-cancelar"
+              @click="cerrarPanelRuta"
+            >
+              <UndoIcon data-icon="inline-start" aria-hidden="true" />
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="ml-auto"
+              :disabled="crear.cargandoPlantillas || crear.guardandoRuta"
+              data-testid="crear-recargar-plantillas"
+              @click="crear.cargarPlantillas()"
+            >
+              <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+              {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
+            </Button>
+          </div>
+          <p v-if="crear.errorRuta" class="mt-2 text-xs text-destructive flex items-center gap-1.5" data-testid="crear-ruta-error">
+            <CircleXIcon class="size-3.5" aria-hidden="true" />
+            {{ crear.errorRuta }}
+          </p>
+        </div>
+      </CardContent>
+    </Card>
 
     <!-- el aviso del listado (carpeta inexistente o caida) -->
     <Alert
@@ -326,112 +374,137 @@ onMounted(() => {
       class="bg-warning/10 border-warning text-warning"
       data-testid="crear-aviso"
     >
-      ⚠️ {{ crear.aviso }}
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertTitle>Listado de plantillas</AlertTitle>
+      <AlertDescription>{{ crear.aviso }}</AlertDescription>
     </Alert>
 
-    <!-- ── el selector de plantilla ────────────────────────────────── -->
-    <div data-testid="crear-plantilla">
-      <label class="block text-xs font-semibold text-muted-foreground uppercase mb-2">Plantilla</label>
-      <Select
-        :model-value="crear.plantillaSeleccionada"
-        :disabled="!crear.plantillas.length || crear.cargandoPlantillas"
-        @update:model-value="crear.seleccionarPlantilla"
-      >
-        <SelectTrigger data-testid="crear-plantilla-select" class="w-full justify-start font-mono font-bold">
-          <SelectValue
-            data-testid="crear-plantilla-placeholder"
-            :placeholder="
-              crear.cargandoPlantillas
-                ? 'Cargando…'
-                : crear.plantillas.length
-                  ? 'Selecciona…'
-                  : 'Sin plantillas'
-            "
-          />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem
-              v-for="p in crear.plantillas"
-              :key="p.carpeta"
-              :value="p.carpeta"
-              data-testid="crear-plantilla-opcion"
-            >
-              {{ p.carpeta }} — {{ p.codigo }} {{ p.nombre }}
-            </SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      <p
-        v-if="crear.plantilla && crear.plantilla.descripcion"
-        class="mt-1 text-xs text-muted-foreground italic"
-        data-testid="crear-plantilla-descripcion"
-      >
-        {{ crear.plantilla.descripcion }}
-      </p>
-    </div>
+    <!-- ── la plantilla y el boton de generar ─────────────────────── -->
+    <Card>
+      <CardHeader>
+        <CardTitle class="flex items-center gap-2">
+          <FolderIcon class="size-4" aria-hidden="true" />
+          Plantilla
+        </CardTitle>
+        <CardDescription>La plantilla TIA de la que se copian bloques y tablas.</CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-2">
+        <div data-testid="crear-plantilla">
+          <Select
+            :model-value="crear.plantillaSeleccionada"
+            :disabled="!crear.plantillas.length || crear.cargandoPlantillas"
+            @update:model-value="crear.seleccionarPlantilla"
+          >
+            <SelectTrigger data-testid="crear-plantilla-select" class="w-full justify-start font-mono font-bold">
+              <SelectValue
+                data-testid="crear-plantilla-placeholder"
+                :placeholder="
+                  crear.cargandoPlantillas
+                    ? 'Cargando…'
+                    : crear.plantillas.length
+                      ? 'Selecciona…'
+                      : 'Sin plantillas'
+                "
+              />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem
+                  v-for="p in crear.plantillas"
+                  :key="p.carpeta"
+                  :value="p.carpeta"
+                  data-testid="crear-plantilla-opcion"
+                >
+                  {{ p.carpeta }} — {{ p.codigo }} {{ p.nombre }}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <p
+            v-if="crear.plantilla && crear.plantilla.descripcion"
+            class="mt-1 text-xs text-muted-foreground italic"
+            data-testid="crear-plantilla-descripcion"
+          >
+            {{ crear.plantilla.descripcion }}
+          </p>
+        </div>
+      </CardContent>
+      <CardFooter class="justify-between">
+        <span class="text-xs text-muted-foreground">
+          Con la plantilla elegida se genera la prevision (un trabajo contra TIA).
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="!puedeGenerar"
+          data-testid="crear-generar"
+          @click="generar"
+        >
+          <Spinner v-if="crear.generando" data-icon="inline-start" />
+          <SearchIcon v-else data-icon="inline-start" aria-hidden="true" />
+          {{ textoGenerar }}
+        </Button>
+      </CardFooter>
+    </Card>
 
     <!-- ── la tabla comparativa DATO / PLANTILLA / PROCESO NUEVO ───── -->
-    <div
-      class="flex-1 min-h-56 overflow-auto bg-card border border-border rounded"
-      data-testid="crear-tabla-nmax"
-    >
-      <Table>
-        <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
-          <TableRow>
-            <TableHead class="text-muted-foreground">DATO</TableHead>
-            <TableHead class="text-muted-foreground">PLANTILLA</TableHead>
-            <TableHead class="text-muted-foreground">PROCESO NUEVO</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow
-            v-for="fila in filasNMax"
-            :key="fila.dato"
-            :class="fila.clave && problemaDe(fila.clave) ? 'bg-destructive/10' : ''"
-          >
-            <TableCell class="align-top font-semibold">{{ fila.dato }}</TableCell>
-            <TableCell class="align-top font-mono">{{ fila.plantilla }}</TableCell>
-            <TableCell
-              class="align-top font-mono"
-              :class="fila.clave && problemaDe(fila.clave) ? 'text-destructive-texto font-bold' : ''"
-            >
-              {{ fila.nuevo }}
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle class="flex items-center gap-2">
+          <Table2Icon class="size-4" aria-hidden="true" />
+          Comparativa N_MAX
+        </CardTitle>
+        <CardDescription>Minimos de la plantilla frente al proceso nuevo.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div class="min-h-56 overflow-auto rounded-lg border border-border" data-testid="crear-tabla-nmax">
+          <Table>
+            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableRow>
+                <TableHead class="text-muted-foreground">DATO</TableHead>
+                <TableHead class="text-muted-foreground">PLANTILLA</TableHead>
+                <TableHead class="text-muted-foreground">PROCESO NUEVO</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="fila in filasNMax"
+                :key="fila.dato"
+                :class="fila.clave && problemaDe(fila.clave) ? 'bg-destructive/10' : ''"
+              >
+                <TableCell class="align-top font-semibold">{{ fila.dato }}</TableCell>
+                <TableCell class="align-top font-mono">{{ fila.plantilla }}</TableCell>
+                <TableCell
+                  class="align-top font-mono"
+                  :class="fila.clave && problemaDe(fila.clave) ? 'text-destructive-texto font-bold' : ''"
+                >
+                  {{ fila.nuevo }}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
 
     <!-- el aviso de minimos incumplidos -->
-    <Alert
-      v-if="!minimosCumplidos"
-      class="bg-destructive/10 border-destructive text-destructive-texto"
-      data-testid="crear-minimos-aviso"
-    >
-      ⚠️ Los N_MAX del operario no cubren los minimos de la plantilla
+    <Alert v-if="!minimosCumplidos" variant="destructive" data-testid="crear-minimos-aviso">
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertTitle>Los N_MAX del operario no cubren los minimos de la plantilla</AlertTitle>
+      <AlertDescription>
+        <p v-for="p in minimosProblemas" :key="p.clave">
+          {{ p.clave.replace("N_MAX_", "") }}: el proceso tiene {{ p.usuario }} y la plantilla exige {{ p.plantilla }}.
+        </p>
+        <p>Sube el N_MAX o elige otra plantilla.</p>
+      </AlertDescription>
     </Alert>
 
-    <!-- ── el boton de generar la prevision ────────────────────────── -->
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      :disabled="!puedeGenerar"
-      data-testid="crear-generar"
-      @click="generar"
-    >
-      <Spinner v-if="crear.generando" data-icon="inline-start" />
-      {{ textoGenerar }}
-    </Button>
-
     <!-- ── el error del store ──────────────────────────────────────── -->
-    <Alert
-      v-if="crear.error"
-      class="bg-destructive/10 border-destructive text-destructive-texto"
-      data-testid="crear-error"
-    >
-      ✗ {{ crear.error }}
+    <Alert v-if="crear.error" variant="destructive" data-testid="crear-error">
+      <CircleXIcon aria-hidden="true" />
+      <AlertTitle>No se puede continuar</AlertTitle>
+      <AlertDescription>{{ crear.error }}</AlertDescription>
     </Alert>
 
     <!-- ── la prevision, solo si vale para el PLC/proceso/plantilla ──── -->
@@ -445,199 +518,216 @@ onMounted(() => {
         class="bg-warning/10 border-warning text-warning"
         data-testid="crear-preview-aviso"
       >
-        <p v-for="linea in [
-          ...(crear.prevision ? crear.prevision.missing_blocks || [] : []),
-          ...(crear.prevision ? crear.prevision.warnings || [] : []),
-        ]" :key="linea">
-          ⚠️ {{ linea }}
-        </p>
+        <TriangleAlertIcon aria-hidden="true" />
+        <AlertTitle>Avisos de la prevision</AlertTitle>
+        <AlertDescription>
+          <p v-for="linea in [
+            ...(crear.prevision ? crear.prevision.missing_blocks || [] : []),
+            ...(crear.prevision ? crear.prevision.warnings || [] : []),
+          ]" :key="linea">
+            {{ linea }}
+          </p>
+        </AlertDescription>
       </Alert>
 
       <!-- el banner de colisiones -->
-      <Alert
-        v-if="crear.colisiones.length"
-        class="bg-destructive/10 border-destructive text-destructive-texto"
-        data-testid="crear-colisiones"
-      >
-        <p class="font-semibold mb-1">
-          ⚠️ {{ crear.colisiones.length }} colision(es) detectada(s) con bloques ya existentes en el PLC.
-        </p>
-        <ul class="list-disc list-inside font-mono mb-1">
-          <li v-for="c in crear.colisiones" :key="c">
-            {{ c }}
-            <span v-if="crear.prevision && crear.prevision.colisiones_con && crear.prevision.colisiones_con[c]">
-              ({{ crear.prevision.colisiones_con[c] }})
-            </span>
-          </li>
-        </ul>
-        <p class="text-destructive-texto">
-          Cambia el proceso o plantilla para evitar pisar bloques existentes.
-        </p>
+      <Alert v-if="crear.colisiones.length" variant="destructive" data-testid="crear-colisiones">
+        <CircleXIcon aria-hidden="true" />
+        <AlertTitle>
+          {{ crear.colisiones.length }} colision(es) detectada(s) con bloques ya existentes en el PLC.
+        </AlertTitle>
+        <AlertDescription>
+          <ul class="list-disc list-inside font-mono mb-1">
+            <li v-for="c in crear.colisiones" :key="c">
+              {{ c }}
+              <span v-if="crear.prevision && crear.prevision.colisiones_con && crear.prevision.colisiones_con[c]">
+                ({{ crear.prevision.colisiones_con[c] }})
+              </span>
+            </li>
+          </ul>
+          <p>Cambia el proceso o plantilla para evitar pisar bloques existentes.</p>
+        </AlertDescription>
       </Alert>
 
       <!-- la tabla de bloques previstos -->
-      <div data-testid="crear-bloques">
-        <h3 class="text-sm font-semibold text-foreground mb-2">
-          Bloques a generar ({{ crear.bloquesPrevistos.length }})
-        </h3>
-        <div class="flex-1 min-h-56 overflow-auto bg-card border border-border rounded">
-          <Table>
-            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
-              <TableRow>
-                <TableHead class="text-muted-foreground">BLOQUE ORIGINAL</TableHead>
-                <TableHead class="text-muted-foreground">BLOQUE NUEVO</TableHead>
-                <TableHead class="text-muted-foreground">ESTADO</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow
-                v-for="fila in crear.bloquesPrevistos"
-                :key="fila.nombre_original + '|' + fila.nombre_nuevo"
-              >
-                <TableCell class="align-top font-mono whitespace-nowrap">
-                  {{ fila.nombre_original }}
-                </TableCell>
-                <TableCell class="align-top font-mono whitespace-nowrap">
-                  {{ fila.nombre_nuevo }}
-                </TableCell>
-                <TableCell
-                  class="align-top font-mono font-bold whitespace-nowrap"
-                  :class="estadoDeBloque(fila.estado)"
+      <Card data-testid="crear-bloques">
+        <CardHeader>
+          <CardTitle class="flex items-center gap-2">
+            <BoxIcon class="size-4" aria-hidden="true" />
+            Bloques a generar ({{ crear.bloquesPrevistos.length }})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div class="min-h-56 overflow-auto rounded-lg border border-border">
+            <Table>
+              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                <TableRow>
+                  <TableHead class="text-muted-foreground">BLOQUE ORIGINAL</TableHead>
+                  <TableHead class="text-muted-foreground">BLOQUE NUEVO</TableHead>
+                  <TableHead class="text-muted-foreground">ESTADO</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="fila in crear.bloquesPrevistos"
+                  :key="fila.nombre_original + '|' + fila.nombre_nuevo"
                 >
-                  {{ fila.estado }}
-                </TableCell>
-              </TableRow>
-              <TableEmpty v-if="crear.bloquesPrevistos.length === 0" :colspan="3">
-                (no hay bloques previstos)
-              </TableEmpty>
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+                  <TableCell class="align-top font-mono whitespace-nowrap">
+                    {{ fila.nombre_original }}
+                  </TableCell>
+                  <TableCell class="align-top font-mono whitespace-nowrap">
+                    {{ fila.nombre_nuevo }}
+                  </TableCell>
+                  <TableCell
+                    class="align-top font-mono font-bold whitespace-nowrap"
+                    :class="estadoDeBloque(fila.estado)"
+                  >
+                    {{ fila.estado }}
+                  </TableCell>
+                </TableRow>
+                <TableEmpty v-if="crear.bloquesPrevistos.length === 0" :colspan="3">
+                  (no hay bloques previstos)
+                </TableEmpty>
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
       <!-- la tabla de dependencias -->
-      <div data-testid="crear-dependencias">
-        <h3 class="text-sm font-semibold text-foreground mb-2">
-          Dependencias ({{
-            ((crear.prevision && crear.prevision.dependencias_ok &&
-              crear.prevision.dependencias_ok.length) || 0) +
-              crear.dependenciasFaltantes.length
-          }})
-        </h3>
-        <div class="flex-1 min-h-56 overflow-auto bg-card border border-border rounded">
-          <Table>
-            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
-              <TableRow>
-                <TableHead class="text-muted-foreground">DEPENDENCIA PLC</TableHead>
-                <TableHead class="text-muted-foreground">ESTADO</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow
-                v-for="dep in [
-                  ...(crear.prevision ? crear.prevision.dependencias_ok || [] : []).map((d) => ({ dep: d, falta: false })),
-                  ...(crear.dependenciasFaltantes || []).map((d) => ({ dep: d, falta: true })),
-                ]"
-                :key="dep.dep"
-              >
-                <TableCell class="align-top font-mono whitespace-nowrap">{{ dep.dep }}</TableCell>
-                <TableCell
-                  class="align-top font-mono font-bold whitespace-nowrap"
-                  :class="dep.falta ? 'text-destructive' : 'text-success'"
+      <Card data-testid="crear-dependencias">
+        <CardHeader>
+          <CardTitle class="flex items-center gap-2">
+            <GitBranchIcon class="size-4" aria-hidden="true" />
+            Dependencias ({{
+              ((crear.prevision && crear.prevision.dependencias_ok &&
+                crear.prevision.dependencias_ok.length) || 0) +
+                crear.dependenciasFaltantes.length
+            }})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div class="min-h-56 overflow-auto rounded-lg border border-border">
+            <Table>
+              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                <TableRow>
+                  <TableHead class="text-muted-foreground">DEPENDENCIA PLC</TableHead>
+                  <TableHead class="text-muted-foreground">ESTADO</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="dep in [
+                    ...(crear.prevision ? crear.prevision.dependencias_ok || [] : []).map((d) => ({ dep: d, falta: false })),
+                    ...(crear.dependenciasFaltantes || []).map((d) => ({ dep: d, falta: true })),
+                  ]"
+                  :key="dep.dep"
                 >
-                  {{ dep.falta ? "FALTA" : "OK" }}
-                </TableCell>
-              </TableRow>
-              <TableEmpty
-                v-if="!crear.prevision || ((crear.prevision.dependencias_ok || []).length + (crear.dependenciasFaltantes || []).length === 0)"
-                :colspan="2"
-              >
-                (la plantilla no declara dependencias externas)
-              </TableEmpty>
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+                  <TableCell class="align-top font-mono whitespace-nowrap">{{ dep.dep }}</TableCell>
+                  <TableCell
+                    class="align-top font-mono font-bold whitespace-nowrap"
+                    :class="dep.falta ? 'text-destructive' : 'text-success'"
+                  >
+                    {{ dep.falta ? "FALTA" : "OK" }}
+                  </TableCell>
+                </TableRow>
+                <TableEmpty
+                  v-if="!crear.prevision || ((crear.prevision.dependencias_ok || []).length + (crear.dependenciasFaltantes || []).length === 0)"
+                  :colspan="2"
+                >
+                  (la plantilla no declara dependencias externas)
+                </TableEmpty>
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
 
     <!-- la prevision no vale para el PLC/proceso/plantilla actuales -->
-    <div
-      v-if="crear.hayPrevision && !previsionActual"
-      class="bg-card border border-border rounded p-3 text-xs text-muted-foreground"
-      data-testid="crear-preview-invalida"
-    >
-      La previsión es de otro proceso, PLC o plantilla: genera una nueva.
-    </div>
+    <Alert v-if="crear.hayPrevision && !previsionActual" data-testid="crear-preview-invalida">
+      <InfoIcon aria-hidden="true" />
+      <AlertTitle>Prevision no vigente</AlertTitle>
+      <AlertDescription>La previsión es de otro proceso, PLC o plantilla: genera una nueva.</AlertDescription>
+    </Alert>
 
     <!-- ── el boton de crear en TIA Portal ─────────────────────────── -->
-    <Button
-      type="button"
-      :disabled="!puedeCrear"
-      data-testid="crear-aplicar"
-      class="w-full"
-      @click="abrirDialogo"
-    >
-      <Spinner v-if="crear.aplicando" data-icon="inline-start" />
-      {{ textoAplicar }}
-    </Button>
+    <Card>
+      <CardContent class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs text-muted-foreground">
+          Se importan las tablas y los bloques en una sola transaccion y se compila. Esta operacion modifica el PLC.
+        </span>
+        <Button
+          type="button"
+          :disabled="!puedeCrear"
+          data-testid="crear-aplicar"
+          @click="abrirDialogo"
+        >
+          <Spinner v-if="crear.aplicando" data-icon="inline-start" />
+          <SquareCheckBigIcon v-else data-icon="inline-start" aria-hidden="true" />
+          {{ textoAplicar }}
+        </Button>
+      </CardContent>
+    </Card>
 
     <!-- ── el resultado del aplicar ────────────────────────────────── -->
-    <div
-      v-if="crear.resultadoAplicar"
-      class="bg-card border border-success rounded p-3 text-xs text-success"
-      data-testid="crear-resultado"
-    >
-      <p class="text-sm font-semibold flex items-center gap-2">
-        <span>✅</span>
-        <span>Proceso {{ crear.resultadoAplicar.process_label }} creado correctamente.</span>
-      </p>
-      <p class="mt-1">
-        {{ (crear.resultadoAplicar.archivos_generados || []).length }} archivos generados
-      </p>
+    <Card v-if="crear.resultadoAplicar" data-testid="crear-resultado">
+      <CardContent class="text-success text-xs">
+        <p class="text-sm font-semibold flex items-center gap-2">
+          <CircleCheckBigIcon class="size-4" aria-hidden="true" />
+          Proceso {{ crear.resultadoAplicar.process_label }} creado correctamente.
+        </p>
+        <p class="mt-1">
+          {{ (crear.resultadoAplicar.archivos_generados || []).length }} archivos generados
+        </p>
 
-      <!-- el estado de cada transaccion -->
-      <div
-        v-if="crear.transacciones.length > 0"
-        class="mt-3 bg-card border border-border rounded p-3"
-        data-testid="crear-transacciones"
-      >
-        <div class="text-xs uppercase text-muted-foreground mb-1">Transacciones</div>
-        <ul class="text-xs">
-          <li
-            v-for="transaccion in crear.transacciones"
-            :key="transaccion.nombre"
-            class="flex flex-wrap items-baseline gap-x-2"
-          >
-            <span class="text-foreground">{{ transaccion.nombre }}: </span>
-            <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
-            <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
-              {{ transaccion.detalle }}
-            </span>
-          </li>
-        </ul>
-      </div>
+        <!-- el estado de cada transaccion -->
+        <div
+          v-if="crear.transacciones.length > 0"
+          class="mt-3 rounded-lg border border-border p-3"
+          data-testid="crear-transacciones"
+        >
+          <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
+          <ul class="text-xs">
+            <li
+              v-for="transaccion in crear.transacciones"
+              :key="transaccion.nombre"
+              class="flex flex-wrap items-baseline gap-x-2"
+            >
+              <span class="text-foreground">{{ transaccion.nombre }}: </span>
+              <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
+              <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
+                {{ transaccion.detalle }}
+              </span>
+            </li>
+          </ul>
+        </div>
 
-      <!-- el resultado de la compilacion, solo si fallo -->
-      <p
-        v-if="crear.resultadoAplicar.compilacion && !crear.resultadoAplicar.compilacion.ok"
-        class="mt-2 text-warning"
-        data-testid="crear-compilacion"
-      >
-        ⚠️ Compilación: {{ crear.resultadoAplicar.compilacion.error || "con errores" }}
-      </p>
+        <!-- el resultado de la compilacion, solo si fallo -->
+        <p
+          v-if="crear.resultadoAplicar.compilacion && !crear.resultadoAplicar.compilacion.ok"
+          class="mt-2 text-warning flex items-center gap-1.5"
+          data-testid="crear-compilacion"
+        >
+          <TriangleAlertIcon class="size-3.5" aria-hidden="true" />
+          Compilación: {{ crear.resultadoAplicar.compilacion.error || "con errores" }}
+        </p>
 
-      <!-- el escaneo no se pudo refrescar -->
-      <p
-        v-if="crear.resultadoAplicar.escaneo_actualizado === false"
-        class="mt-2 text-warning"
-        data-testid="crear-escaneo-aviso"
-      >
-        ⚠️ No se pudo refrescar el escaneo: vuelve a escanear el PLC.
-      </p>
-    </div>
+        <!-- el escaneo no se pudo refrescar -->
+        <p
+          v-if="crear.resultadoAplicar.escaneo_actualizado === false"
+          class="mt-2 text-warning flex items-center gap-1.5"
+          data-testid="crear-escaneo-aviso"
+        >
+          <TriangleAlertIcon class="size-3.5" aria-hidden="true" />
+          No se pudo refrescar el escaneo: vuelve a escanear el PLC.
+        </p>
+      </CardContent>
+    </Card>
 
     <!-- ── la nota de version, solo en TIA anterior a V21 ──────────── -->
-    <p v-if="notaVersionVisible" class="text-xs text-muted-foreground" data-testid="crear-nota-version">
+    <p v-if="notaVersionVisible" class="text-xs text-muted-foreground flex items-center gap-1.5" data-testid="crear-nota-version">
+      <InfoIcon class="size-3.5" aria-hidden="true" />
       Crear un proceso necesita TIA Portal V21 o superior.
     </p>
 
@@ -649,5 +739,5 @@ onMounted(() => {
       @confirmar="confirmar"
       @cancelar="cerrarDialogo"
     />
-  </section>
+  </div>
 </template>
