@@ -13,7 +13,7 @@
  * y no cambia al cambiar de proceso.
  */
 import { computed, onMounted, ref } from "vue";
-import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Card,
   CardContent,
@@ -21,7 +21,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BoxesIcon, MessageSquareIcon, TriangleAlertIcon } from "@lucide/vue";
 import { useProcesosStore } from "../stores/procesos.js";
 import ComentariosProceso from "./ComentariosProceso.vue";
 import CrearProceso from "./CrearProceso.vue";
@@ -108,24 +116,27 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="procesos">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="procesos">
     <!-- ── banner: sin Excel / sin PLC / sin procesos ────────────────── -->
-    <div
+    <Alert
       v-if="!excel.cargado || !plc.seleccionado || !hayProcesos"
-      class="bg-card border border-warning rounded p-3 text-xs text-warning"
+      class="bg-warning/10 border-warning text-warning"
       data-testid="procesos-banner"
     >
-      <span v-if="!excel.cargado">
-        ⚠️ No hay Excel cargado. Sube un Excel en
-        <strong class="text-primary-texto">"Definición programación"</strong>.
-      </span>
-      <span v-else-if="!plc.seleccionado">
-        ⚠️ Selecciona un PLC en el <strong class="text-primary-texto">topbar</strong> para ver sus procesos.
-      </span>
-      <span v-else>
-        ⚠️ El PLC <strong>{{ plc.seleccionado }}</strong> no tiene procesos definidos en el Excel cargado.
-      </span>
-    </div>
+      <TriangleAlertIcon aria-hidden="true" />
+      <template v-if="!excel.cargado">
+        <AlertTitle>No hay Excel cargado.</AlertTitle>
+        <AlertDescription>
+          Sube un Excel en <strong class="text-primary-texto">"Definición programación"</strong> para ver los procesos del PLC.
+        </AlertDescription>
+      </template>
+      <AlertTitle v-else-if="!plc.seleccionado">
+        Selecciona un PLC en el <strong class="text-primary-texto">topbar</strong> para ver sus procesos.
+      </AlertTitle>
+      <AlertTitle v-else>
+        El PLC <strong>{{ plc.seleccionado }}</strong> no tiene procesos definidos en el Excel cargado.
+      </AlertTitle>
+    </Alert>
 
     <!-- ── la tarjeta del selector ──────────────────────────────────── -->
     <Card>
@@ -139,9 +150,10 @@ onMounted(() => {
           :disabled="!hayProcesos"
           @update:model-value="elegirProceso"
         >
-          <SelectTrigger data-testid="procesos-select" class="w-full justify-start font-mono font-bold">
+          <SelectTrigger data-testid="procesos-select" class="w-full justify-start">
             <SelectValue
               data-testid="procesos-select-placeholder"
+              class="font-mono font-bold"
               :placeholder="hayProcesos ? 'Selecciona un proceso…' : 'No hay procesos cargados'"
             />
           </SelectTrigger>
@@ -167,53 +179,53 @@ onMounted(() => {
         <CardTitle>¿Qué quieres hacer?</CardTitle>
       </CardHeader>
       <CardContent>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Button
-            type="button"
+        <div class="grid grid-cols-2 gap-3">
+          <Item
+            as="button"
             variant="outline"
-            data-testid="procesos-tarjeta-crear"
-            class="h-auto justify-start rounded-lg p-3 text-left flex flex-col items-start hover:border-primary hover:shadow-lg focus:ring-primary"
+            type="button"
+            class="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             :class="modo === 'crear' ? 'border-primary' : 'border-border'"
             :disabled="!tarjetasHabilitadas"
             :title="motivoCrear"
+            data-testid="procesos-tarjeta-crear"
             @click="activarModo('crear')"
           >
-            <span class="text-2xl mb-1" aria-hidden="true">🏗️</span>
-            <span class="text-sm font-semibold text-foreground leading-snug">Crear proceso completo</span>
-            <span class="text-xs text-muted-foreground mt-0.5 leading-snug">
-              Genera el DB + bloques + UDTs del proceso.
-            </span>
-          </Button>
+            <ItemMedia variant="icon" class="size-8 rounded-lg bg-muted">
+              <BoxesIcon class="size-4" aria-hidden="true" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>Crear proceso completo</ItemTitle>
+              <ItemDescription>Genera el DB + bloques + UDTs del proceso.</ItemDescription>
+            </ItemContent>
+          </Item>
 
-          <Button
-            type="button"
+          <Item
+            as="button"
             variant="outline"
-            data-testid="procesos-tarjeta-comentarios"
-            class="h-auto justify-start rounded-lg p-3 text-left flex flex-col items-start hover:border-primary hover:shadow-lg focus:ring-primary"
+            type="button"
+            class="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             :class="modo === 'comentarios' ? 'border-primary' : 'border-border'"
             :disabled="!tarjetasHabilitadas"
             :title="motivoComentarios"
+            data-testid="procesos-tarjeta-comentarios"
             @click="activarModo('comentarios')"
           >
-            <span class="text-2xl mb-1" aria-hidden="true">💬</span>
-            <span class="text-sm font-semibold text-foreground leading-snug">Actualizar comentarios de DB</span>
-            <span class="text-xs text-muted-foreground mt-0.5 leading-snug">
-              Sincroniza los comentarios de los DBs existentes.
-            </span>
-          </Button>
+            <ItemMedia variant="icon" class="size-8 rounded-lg bg-muted">
+              <MessageSquareIcon class="size-4" aria-hidden="true" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>Actualizar comentarios de DB</ItemTitle>
+              <ItemDescription>Sincroniza los comentarios de los DBs existentes.</ItemDescription>
+            </ItemContent>
+          </Item>
         </div>
       </CardContent>
     </Card>
 
     <!-- ── la tarjeta de la vista activa (una sola a la vez) ────────── -->
-    <Card v-if="modo === 'comentarios' || modo === 'crear'" class="flex-1 min-h-0">
-      <!-- El scroll lo lleva el contenido: la Card raiz recorta con su
-           overflow-hidden y aqui se scrollea dentro, como el section que
-           sustituye. -->
-      <CardContent
-        class="min-h-0 flex-1 overflow-y-auto"
-        data-testid="procesos-contenido"
-      >
+    <Card v-if="modo === 'comentarios' || modo === 'crear'" data-testid="procesos-contenido">
+      <CardContent class="flex flex-col gap-3">
         <template v-if="modo === 'comentarios'">
           <ComentariosProceso
             :proceso="procesoElegido"
@@ -226,5 +238,5 @@ onMounted(() => {
         </template>
       </CardContent>
     </Card>
-  </section>
+  </div>
 </template>

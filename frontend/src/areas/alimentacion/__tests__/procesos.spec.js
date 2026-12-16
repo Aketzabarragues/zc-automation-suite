@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { toast } from "vue-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Procesos from "../vistas/Procesos.vue";
 import { useProcesosStore } from "../stores/procesos.js";
@@ -8,6 +9,12 @@ import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useSesionStore } from "../../../nucleo/stores/sesion.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
 import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
+
+// El aviso al operario es parte del contrato del store de trabajos: se mockea
+// para poder comprobarlo sin montar el Toaster.
+vi.mock("vue-sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
 /**
  * El volcado del Excel maestro que tiene el backend, en el mismo shape que
@@ -227,6 +234,8 @@ async function abrirComentarios(wrapper) {
 
 describe("Procesos", () => {
   beforeEach(() => {
+    toast.error.mockClear();
+    toast.success.mockClear();
     global.fetch = vi.fn((ruta) => {
       const url = String(ruta);
       if (url.includes("/api/v1/areas/alimentacion/excel")) {
@@ -773,13 +782,11 @@ describe("Procesos", () => {
 
       const crear = wrapper.find('[data-testid="procesos-tarjeta-crear"]');
       expect(crear.exists()).toBe(true);
-      expect(crear.text()).toContain("🏗️");
       expect(crear.text()).toContain("Crear proceso completo");
       expect(crear.text()).toContain("Genera el DB + bloques + UDTs del proceso.");
 
       const comentarios = wrapper.find('[data-testid="procesos-tarjeta-comentarios"]');
       expect(comentarios.exists()).toBe(true);
-      expect(comentarios.text()).toContain("💬");
       expect(comentarios.text()).toContain("Actualizar comentarios de DB");
       expect(comentarios.text()).toContain("Sincroniza los comentarios de los DBs existentes.");
     });
@@ -879,7 +886,7 @@ describe("Procesos", () => {
       expect(wrapper.find('[data-testid="procesos-tarjeta-crear"]').classes()).not.toContain("border-primary");
     });
 
-    it("la tarjeta del modo crear deja hacer scroll y no recorta", async () => {
+    it("la tarjeta del contenido no scrollea por dentro: el scroll lo lleva el main", async () => {
       const { wrapper } = montarConTodo();
       await flushPromises();
       await wrapper.find('[data-testid="procesos-tarjeta-crear"]').trigger("click");
@@ -887,8 +894,10 @@ describe("Procesos", () => {
 
       const tarjeta = wrapper.find('[data-testid="procesos-contenido"]');
       expect(tarjeta.exists()).toBe(true);
-      expect(tarjeta.classes()).toContain("overflow-y-auto");
-      expect(tarjeta.classes()).not.toContain("overflow-hidden");
+      expect(tarjeta.classes()).not.toContain("overflow-y-auto");
+      const raiz = wrapper.find('[data-testid="procesos"]');
+      expect(raiz.exists()).toBe(true);
+      expect(raiz.classes()).not.toContain("overflow-y-auto");
     });
 
     it("pulsar 'crear' monta CrearProceso y oculta la de comentarios", async () => {
