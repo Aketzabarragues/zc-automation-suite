@@ -106,13 +106,14 @@ logs: la consola fija del pie pasa a ser una vista a página completa.
   `data-state`, carpetas plegadas con el primitivo `collapsible` y tabla
   de edición compacta con marco único. La tarjeta de contexto con el PLC
   se probó y se quitó: repetía la topbar y el badge de la edición.
-- El alto de las dos listas va del mínimo fijo (288px el árbol, 224px la
-  tabla) al máximo que queda en la pantalla, medido por bloque: el chrome
-  por encima no es el mismo (253px en el árbol, 281px en la tabla), así
-  que cada una lleva su `calc` propio sobre `100vh`. El borde inferior
-  del bloque cae exactamente en el borde de la pantalla. Nunca en `%`:
-  el porcentaje se resuelve contra la `Card`, que crece con el
-  contenido.
+- El alto de las dos listas **se reparte solo**: el root de la vista va
+  `flex-1 min-h-0`, la Card `flex-1 overflow-visible`, su `CardContent`
+  `flex-1 min-h-0` y el bloque `flex-1`. El `main` del shell es un
+  contenedor scrollean, así que sin esa cadena el bloque crece con su
+  contenido en vez de tomar el espacio disponible. El mínimo sigue fijo
+  (288px el árbol, 224px la tabla) y el `calc` sobre `100vh` queda como
+  tope de seguridad. Nunca en `%`: el porcentaje se resuelve contra la
+  `Card`, que crece con el contenido.
 - Al medir, dos trampas de medición falsearon un diagnóstico: hay dos
   `<main>` anidados y el que scrollea es el interno
   (`querySelectorAll('main')[1]`), y leer el DOM en el mismo `eval` tras
