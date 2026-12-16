@@ -10,12 +10,14 @@
  * el tag y el comentario, tanto de TIA como del Excel.
  */
 import { computed, onMounted, ref } from "vue";
+import { LayersIcon, SearchIcon, SquareCheckBigIcon } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -76,12 +78,12 @@ function estadoDe(fila) {
 /** El texto del boton de generar. */
 const textoGenerar = computed(() => {
   if (entidades.generando) return "Generando prevision…";
-  return "🔍 Generar Previsión";
+  return "Generar Previsión";
 });
 
 /** El texto del boton de aplicar. */
 const textoAplicar = computed(
-  () => `✅ Aplicar Cambios en TIA Portal (${entidades.numeroDeCambios} cambios)`,
+  () => `Aplicar Cambios en TIA Portal (${entidades.numeroDeCambios} cambios)`,
 );
 
 /** `true` mientras el dialogo de confirmacion esta abierto. */
@@ -132,7 +134,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="entidades">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="entidades">
     <!-- ── la tarjeta de arriba: resumen y boton ────────────────────── -->
     <Card>
       <CardHeader>
@@ -158,170 +160,165 @@ onMounted(() => {
             @click="generar"
           >
             <Spinner v-if="entidades.generando" data-icon="inline-start" />
+            <SearchIcon v-else data-icon="inline-start" />
             {{ textoGenerar }}
           </Button>
         </CardAction>
       </CardHeader>
     </Card>
 
-    <!-- ── el error ─────────────────────────────────────────────────── -->
-    <div
-      v-if="entidades.error"
-      class="bg-card border border-border rounded p-3 text-xs text-destructive"
-      data-testid="entidades-error"
-    >
-      ✗ {{ entidades.error }}
-    </div>
-
     <!-- ── la tarjeta del contenido ─────────────────────────────────── -->
-    <Card class="flex-1 min-h-0 flex flex-col" data-testid="entidades-contenido">
+    <Card data-testid="entidades-contenido">
       <!-- El relleno lo dan el primitivo (Card py-4, CardContent px-4);
            el CardContent solo ordena el contenido con el mismo ritmo que
            tenia antes (gap-4). -->
-      <CardContent class="flex min-h-0 flex-1 flex-col gap-4">
-      <!-- la tarjeta de N_MAX -->
-      <div
-        v-if="entidades.hayPrevision && entidades.tarjetasNMax.length > 0"
-        class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3"
-        data-testid="entidades-nmax"
-      >
+      <CardContent class="flex flex-col gap-4">
+        <!-- la tarjeta de N_MAX -->
         <div
-          v-for="tarjeta in entidades.tarjetasNMax"
-          :key="tarjeta.name"
-          class="bg-card border border-border rounded p-3"
+          v-if="entidades.hayPrevision && entidades.tarjetasNMax.length > 0"
+          class="grid grid-cols-2 gap-2"
+          data-testid="entidades-nmax"
         >
-          <div class="text-xs uppercase tracking-widest text-muted-foreground">
-            {{ entidades.etiquetaNMax[tarjeta.name] || tarjeta.name }}
-          </div>
-          <div class="text-xl font-bold">
-            <template v-if="tarjeta.status === 'actualizar'">
-              <span class="inline-flex items-baseline gap-1.5">
-                <span
-                  v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
-                  class="text-primary-texto"
-                >
-                  {{ tarjeta.actual }}
+          <div
+            v-for="tarjeta in entidades.tarjetasNMax"
+            :key="tarjeta.name"
+            class="rounded-lg border border-border p-3"
+          >
+            <div class="text-xs uppercase tracking-widest text-muted-foreground">
+              {{ entidades.etiquetaNMax[tarjeta.name] || tarjeta.name }}
+            </div>
+            <div class="text-xl font-bold">
+              <template v-if="tarjeta.status === 'actualizar'">
+                <span class="inline-flex gap-1.5">
+                  <span
+                    v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
+                    class="text-primary-texto"
+                  >
+                    {{ tarjeta.actual }}
+                  </span>
+                  <span class="text-muted-foreground">→</span>
+                  <span class="text-warning">{{ tarjeta.nuevo }}</span>
                 </span>
-                <span class="text-muted-foreground">→</span>
-                <span class="text-warning">{{ tarjeta.nuevo }}</span>
-              </span>
-            </template>
-            <template v-else>
-              <span class="text-primary-texto">{{ tarjeta.nuevo }}</span>
-            </template>
+              </template>
+              <template v-else>
+                <span class="text-primary-texto">{{ tarjeta.nuevo }}</span>
+              </template>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- la tabla del diff -->
-      <div class="flex-1 min-h-0 overflow-auto rounded border border-border mt-2">
-        <Table v-if="entidades.hayPrevision" data-testid="entidades-tabla">
-          <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
-            <TableRow>
-              <TableHead class="w-14 text-muted-foreground">#</TableHead>
-              <TableHead class="text-muted-foreground">Tag Actual (TIA)</TableHead>
-              <TableHead class="text-muted-foreground">Comentario Actual (TIA)</TableHead>
-              <TableHead class="text-muted-foreground">Tag Deseado (Excel)</TableHead>
-              <TableHead class="text-muted-foreground">Comentario Deseado (Excel)</TableHead>
-              <TableHead class="text-muted-foreground">Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow v-for="fila in entidades.filas" :key="fila.plc_tag + '-' + fila.status">
-              <TableCell class="font-mono text-muted-foreground">
-                {{ fila.numero_excel ?? fila.numero_tia ?? "—" }}
-              </TableCell>
-              <TableCell
-                class="font-mono"
-                :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
-              >
-                {{ fila.status === "agregar" ? "—" : fila.plc_tag }}
-              </TableCell>
-              <TableCell
-                :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
-              >
-                {{ fila.comment_tia ?? "—" }}
-              </TableCell>
-              <TableCell
-                class="font-mono"
-                :class="
-                  fila.status === 'agregar'
-                    ? 'text-primary-texto'
-                    : fila.status === 'renombrar'
-                      ? 'text-warning'
-                      : 'text-muted-foreground'
-                "
-              >
-                {{ fila.status === "eliminar" ? "—" : fila.plc_tag }}
-              </TableCell>
-              <TableCell
-                :class="
-                  fila.status === 'agregar'
-                    ? 'text-primary-texto'
-                    : fila.status === 'renombrar'
-                      ? 'text-warning'
-                      : 'text-muted-foreground'
-                "
-              >
-                {{ fila.comment_excel ?? "—" }}
-              </TableCell>
-              <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
-                {{ estadoDe(fila).label }}
-              </TableCell>
-            </TableRow>
-            <TableEmpty v-if="entidades.filas.length === 0" :colspan="6">
-              Sin operaciones.
-            </TableEmpty>
-          </TableBody>
-        </Table>
+        <!-- la tabla del diff -->
+        <div class="min-h-56 overflow-auto rounded-lg border border-border">
+          <Table v-if="entidades.hayPrevision" data-testid="entidades-tabla">
+            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableRow>
+                <TableHead class="w-14 text-muted-foreground">#</TableHead>
+                <TableHead class="text-muted-foreground">Tag Actual (TIA)</TableHead>
+                <TableHead class="text-muted-foreground">Comentario Actual (TIA)</TableHead>
+                <TableHead class="text-muted-foreground">Tag Deseado (Excel)</TableHead>
+                <TableHead class="text-muted-foreground">Comentario Deseado (Excel)</TableHead>
+                <TableHead class="text-muted-foreground">Estado</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="fila in entidades.filas" :key="fila.plc_tag + '-' + fila.status">
+                <TableCell class="font-mono text-muted-foreground">
+                  {{ fila.numero_excel ?? fila.numero_tia ?? "—" }}
+                </TableCell>
+                <TableCell
+                  class="font-mono"
+                  :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
+                >
+                  {{ fila.status === "agregar" ? "—" : fila.plc_tag }}
+                </TableCell>
+                <TableCell
+                  :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
+                >
+                  {{ fila.comment_tia ?? "—" }}
+                </TableCell>
+                <TableCell
+                  class="font-mono"
+                  :class="
+                    fila.status === 'agregar'
+                      ? 'text-primary-texto'
+                      : fila.status === 'renombrar'
+                        ? 'text-warning'
+                        : 'text-muted-foreground'
+                  "
+                >
+                  {{ fila.status === "eliminar" ? "—" : fila.plc_tag }}
+                </TableCell>
+                <TableCell
+                  :class="
+                    fila.status === 'agregar'
+                      ? 'text-primary-texto'
+                      : fila.status === 'renombrar'
+                        ? 'text-warning'
+                        : 'text-muted-foreground'
+                  "
+                >
+                  {{ fila.comment_excel ?? "—" }}
+                </TableCell>
+                <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
+                  {{ estadoDe(fila).label }}
+                </TableCell>
+              </TableRow>
+              <TableEmpty v-if="entidades.filas.length === 0" :colspan="6">
+                Sin operaciones.
+              </TableEmpty>
+            </TableBody>
+          </Table>
 
-        <Empty v-else class="p-10" data-testid="entidades-vacio">
-          <EmptyHeader>
-            <EmptyMedia>
-              <span class="text-5xl opacity-40" aria-hidden="true">🗂️</span>
-            </EmptyMedia>
-            <EmptyTitle>Sin prevision generada.</EmptyTitle>
-            <EmptyDescription>
-              Pulsa <strong class="text-primary-texto">"🔍 Generar Previsión"</strong> para ver el diff
-              completo.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </div>
+          <Empty v-else data-testid="entidades-vacio">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <LayersIcon />
+              </EmptyMedia>
+              <EmptyTitle>Sin prevision generada.</EmptyTitle>
+              <EmptyDescription>
+                Pulsa <strong class="text-foreground">"Generar Previsión"</strong> para ver el diff
+                completo.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </div>
 
-      <!-- el boton de aplicar -->
-      <Button
-        type="button"
-        class="mt-3 w-full"
-        :disabled="!puedeAplicar"
-        data-testid="entidades-aplicar"
-        @click="abrirDialogo"
-      >
-        {{ textoAplicar }}
-      </Button>
-
-      <!-- el estado de las transacciones del ultimo sync -->
-      <div
-        v-if="entidades.transacciones.length > 0"
-        class="mt-3 bg-card border border-border rounded p-3"
-        data-testid="entidades-transacciones"
-      >
-        <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
-        <ul class="text-xs">
-          <li
-            v-for="transaccion in entidades.transacciones"
-            :key="transaccion.nombre"
-            class="flex flex-wrap items-baseline gap-x-2"
-          >
-            <span class="text-foreground">{{ transaccion.nombre }}: </span>
-            <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
-            <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
-              {{ transaccion.detalle }}
-            </span>
-          </li>
-        </ul>
-      </div>
+        <!-- el estado de las transacciones del ultimo sync -->
+        <div
+          v-if="entidades.transacciones.length > 0"
+          class="rounded-lg border border-border p-3"
+          data-testid="entidades-transacciones"
+        >
+          <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
+          <ul class="text-xs">
+            <li
+              v-for="transaccion in entidades.transacciones"
+              :key="transaccion.nombre"
+              class="flex flex-wrap gap-x-2"
+            >
+              <span class="text-foreground">{{ transaccion.nombre }}: </span>
+              <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
+              <span v-if="transaccion.detalle" class="text-xs text-muted-foreground">
+                {{ transaccion.detalle }}
+              </span>
+            </li>
+          </ul>
+        </div>
       </CardContent>
+      <CardFooter class="justify-between">
+        <span class="text-xs text-muted-foreground">
+          Los "sin cambios" no se tocan. Esta operacion modifica el PLC.
+        </span>
+        <Button
+          type="button"
+          data-testid="entidades-aplicar"
+          :disabled="!puedeAplicar"
+          @click="abrirDialogo"
+        >
+          <SquareCheckBigIcon data-icon="inline-start" />
+          {{ textoAplicar }}
+        </Button>
+      </CardFooter>
     </Card>
 
     <!-- ── el dialogo de confirmacion ────────────────────────────────── -->
@@ -332,5 +329,5 @@ onMounted(() => {
       @confirmar="confirmar"
       @cancelar="cerrarDialogo"
     />
-  </section>
+  </div>
 </template>

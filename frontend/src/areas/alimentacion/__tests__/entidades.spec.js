@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { toast } from "vue-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Entidades from "../vistas/Entidades.vue";
 import { useEntidadesStore } from "../stores/entidades.js";
@@ -8,6 +9,12 @@ import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useSesionStore } from "../../../nucleo/stores/sesion.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
 import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
+
+// El aviso al operario es parte del contrato del store de trabajos: se mockea
+// para poder comprobarlo sin montar el Toaster.
+vi.mock("vue-sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
 /** El Excel maestro que tiene el backend. */
 const EXCEL_CARGADO = { cargado: true, archivo: "Maestro.xlsm" };
@@ -147,6 +154,8 @@ async function confirmarAplicacion(wrapper) {
 
 describe("Entidades", () => {
   beforeEach(() => {
+    toast.error.mockClear();
+    toast.success.mockClear();
     global.fetch = vi.fn((ruta) => {
       const url = String(ruta);
       if (url.includes("/api/v1/catalogo")) {
@@ -425,7 +434,7 @@ describe("Entidades", () => {
     expect(bloque.text()).toContain("Comentarios: no ejecutada");
   });
 
-  it("el error de la sincronizacion se ve en la vista", async () => {
+  it("el error de la sincronizacion se anuncia por toast y no se pinta en la vista", async () => {
     const { wrapper, trabajos } = montarConPrevision();
     await flushPromises();
 
@@ -440,9 +449,8 @@ describe("Entidades", () => {
     });
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="entidades-error"]').text()).toContain(
-      "La transaccion de constantes se revirtio",
-    );
+    expect(toast.error).toHaveBeenCalledWith("La transaccion de constantes se revirtio");
+    expect(wrapper.find('[data-testid="entidades-error"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="entidades-transacciones"]').exists()).toBe(false);
   });
 
@@ -478,5 +486,48 @@ describe("Entidades", () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="entidades-tabla"]').exists()).toBe(false);
+  });
+
+  it("los botones de generar y aplicar llevan icono y no emoji", async () => {
+    const { wrapper } = montarConPrevision();
+    await flushPromises();
+
+    const generar = wrapper.find('[data-testid="entidades-generar"]');
+    const aplicar = wrapper.find('[data-testid="entidades-aplicar"]');
+    expect(generar.find("svg").exists()).toBe(true);
+    expect(aplicar.find("svg").exists()).toBe(true);
+    expect(generar.text()).not.toContain("🔍");
+    expect(aplicar.text()).not.toContain("✅");
+  });
+
+  it("mientras se genera, el boton de generar muestra el spinner y queda deshabilitado", async () => {
+    const { wrapper, entidades } = montarConPrevision();
+    await flushPromises();
+
+    entidades.generando = true;
+    await flushPromises();
+
+    const boton = wrapper.find('[data-testid="entidades-generar"]');
+    expect(boton.text()).toContain("Generando prevision…");
+    expect(boton.find("svg").exists()).toBe(true);
+    expect(boton.attributes("disabled")).toBeDefined();
+  });
+
+  it("el pie de la tarjeta lleva la nota y el boton de aplicar", async () => {
+    const { wrapper } = montarConPrevision();
+    await flushPromises();
+
+    const contenido = wrapper.find('[data-testid="entidades-contenido"]');
+    expect(contenido.text()).toContain('Los "sin cambios" no se tocan');
+    expect(contenido.text()).toContain("Esta operacion modifica el PLC");
+  });
+
+  it("el estado vacio lleva un icono y ningun emoji", async () => {
+    const { wrapper } = montar();
+    await flushPromises();
+
+    const vacio = wrapper.find('[data-testid="entidades-vacio"]');
+    expect(vacio.find("svg").exists()).toBe(true);
+    expect(vacio.text()).not.toContain("🗂️");
   });
 });
