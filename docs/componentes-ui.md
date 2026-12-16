@@ -14,6 +14,11 @@ salen de los tokens semanticos del tema (`frontend/src/style.css`): el
 guard `tokens_semanticos` no deja clases de paleta cruda fuera de
 `src/components/ui/` y los tests.
 
+Este documento es la mitad "primitivo". La mitad "vista" (anatomia de una
+vista, tarjetas, estados vacios, errores, tablas, politica de `data-testid`
+y checklist de aceptacion) esta en
+[`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
+
 ## Como anadir un componente
 
 ```

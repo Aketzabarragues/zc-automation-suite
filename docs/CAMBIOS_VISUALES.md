@@ -6,6 +6,10 @@ de dominio con los tokens semanticos, las anomalias conocidas y lo que
 queda pendiente de decidir. Se cierra cuando el operario decida el estado
 final de cada punto.
 
+La guia canonica de como se compone una vista (la que hay que seguir al
+migrar una vista nueva) esta en
+[`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
+
 ## Aspecto respecto a `main`
 
 - El tema neutro del CLI sustituye al tema "Industrial Claro": los tokens
