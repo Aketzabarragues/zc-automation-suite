@@ -16,13 +16,16 @@
  * Los valores arbitrarios sin unidad (`data-[state=on]`,
  * `group-data-[collapsible=icon]`) no son medidas: no fallan.
  *
- * La unica excepcion es el chip de tipo de bloque de
- * `nucleo/vistas/EditorBloques.vue` (la funcion `estiloTipo` y su `style`
- * inline en pixeles): es el color de dominio del tipo de bloque, con los
- * valores en pixeles que usa TIA Portal, pendiente de tokens. La excepcion
- * se identifica por un marcador estable (fichero + fragmento unico de
- * codigo, nunca un numero de linea); si apunta a algo que ya no existe, el
- * guard falla.
+ * Las excepciones son las de `nucleo/vistas/EditorBloques.vue`: el chip de
+ * tipo de bloque (la funcion `estiloTipo` y su `style` inline en pixeles, el
+ * color de dominio del tipo, con los valores en pixeles que usa TIA Portal,
+ * pendiente de tokens) y el tope de las dos listas del editor,
+ * `max-h-[calc(100vh_-_253px)]` (arbol) y `max-h-[calc(100vh_-_281px)]`
+ * (tabla): el maximo es el de pantalla, el viewport menos el chrome fijo por
+ * encima del bloque; la escala de Tailwind no lleva calc con vh sin
+ * corchetes. La excepcion se identifica por un marcador estable (fichero +
+ * fragmento unico de codigo, nunca un numero de linea); si apunta a algo que
+ * ya no existe, el guard falla.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -43,6 +46,21 @@ const EXCEPCIONES = [
     motivo:
       "chip de tipo de bloque (estiloTipo): color de dominio del tipo, con los " +
       "valores en pixeles de TIA Portal, pendiente de tokens",
+  },
+  {
+    fichero: join("nucleo", "vistas", "EditorBloques.vue"),
+    marcador: "max-h-[calc(100vh_-_253px)]",
+    motivo:
+      "tope de la lista del arbol: el maximo es el de pantalla, el viewport " +
+      "menos el chrome fijo por encima del bloque (253px medidos en el " +
+      "navegador); la escala de Tailwind no lleva calc con vh sin corchetes",
+  },
+  {
+    fichero: join("nucleo", "vistas", "EditorBloques.vue"),
+    marcador: "max-h-[calc(100vh_-_281px)]",
+    motivo:
+      "tope de la tabla de edicion: mismo criterio que la lista del arbol, " +
+      "con el chrome propio de su Card (281px medidos en el navegador)",
   },
 ];
 
@@ -87,16 +105,19 @@ function lineaDe(fuente, offset) {
 
 /**
  * Las medidas de un fichero: `null` si no hay, la lista de fallos si los
- * hay, o un fallo unico si el fichero es la excepcion y esta obsoleta.
+ * hay, o un fallo unico por cada excepcion obsoleta si el fichero es
+ * excepcion y algun marcador deja de existir.
  */
 function medir(rutaRel, fuente) {
-  const excepcion = EXCEPCIONES.find((e) => e.fichero === rutaRel);
-  if (excepcion) {
-    if (!fuente.includes(excepcion.marcador)) {
-      return [
-        `excepcion obsoleta en ${rutaRel} (marcador ${excepcion.marcador}): ` +
+  const excepciones = EXCEPCIONES.filter((e) => e.fichero === rutaRel);
+  if (excepciones.length) {
+    const obsoletas = excepciones.filter((e) => !fuente.includes(e.marcador));
+    if (obsoletas.length) {
+      return obsoletas.map(
+        (e) =>
+          `excepcion obsoleta en ${rutaRel} (marcador ${e.marcador}): ` +
           "el fragmento ya no existe; borrarla del guard",
-      ];
+      );
     }
     return null;
   }

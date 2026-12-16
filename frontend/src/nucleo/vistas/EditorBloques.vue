@@ -715,12 +715,16 @@ function etiquetaTipo(tipo) {
             </Button>
           </div>
 
-          <!-- Tope en la escala de Tailwind, no en %: el porcentaje se
-               resuelve contra la Card, que crece con el contenido, y al
-               expandir la lista se disparaba hasta 613px. Con el tope
-               fijo la lista scrollea dentro y la Card no crece. -->
+          <!-- Minimo fijo (min-h-72, 288px) y maximo de pantalla: el
+               viewport menos el chrome fijo que hay por encima del bloque
+               (topbar, cabecera de la vista, cabecera de la Card, toolbar y
+               sus huecos, 253px medidos en el navegador). No es un porcentaje
+               del viewport: 70vh mediria la ventana entera y el bloque se
+               pasaria de lo que cabe. Crece con las filas hasta el tope y
+               scrollea dentro a partir de ahi; cuando llega al tope scrollea
+               la vista. Excepcion declarada en medidas_guard. -->
           <div
-            class="max-h-72 overflow-y-auto rounded-lg border text-sm"
+            class="min-h-72 max-h-[calc(100vh_-_253px)] overflow-y-auto rounded-lg border text-sm"
             data-testid="editor-arbol-lista"
           >
             <ItemGroup class="gap-0!">
@@ -905,11 +909,15 @@ function etiquetaTipo(tipo) {
 
           <!-- El marco lo pone el contenedor una sola vez (rounded-md
                border, como TablaDatos): el primitivo Table no lleva
-               overflow-x-auto. El scroll vertical vive en este bloque;
-               el tope es de la escala, no en %, porque el porcentaje se
-               resolveria contra la Card y seguiria al contenido. -->
+               overflow-x-auto. El scroll vertical vive en este bloque; el
+               minimo es min-h-56, no min-h-0: los hermanos de flex le quitan
+               la altura y la tabla se queda en una franja. El maximo es el de
+               pantalla, con el mismo criterio que la lista del arbol pero con
+               el chrome propio de su Card (281px medidos en el navegador): el
+               bloque crece con las filas hasta el tope y scrollea dentro a
+               partir de ahi. Excepcion declarada en medidas_guard. -->
           <div
-            class="min-h-56 max-h-72 overflow-auto rounded-md border"
+            class="min-h-56 max-h-[calc(100vh_-_281px)] overflow-auto rounded-md border"
             data-testid="editor-tabla"
             @keydown="moverFoco"
           >
