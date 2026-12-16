@@ -1,5 +1,5 @@
 ---
-description: "Comparativa tecnica y arquitectonica entre el estado pre-rewrite (commit b4112117, arquitectura vieja con core/ y areas/) y el estado actual (e9a45d54, backend/zc_suite/ + frontend/ con Vue y shadcn-vue): metricas duras, capas, concurrencia con TIA, logs, frontend y balance de deuda."
+description: "Comparativa tecnica y arquitectonica entre el estado pre-rewrite (commit b4112117, arquitectura vieja con core/ y areas/) y el estado actual (0dc5c595, backend/zc_suite/ + frontend/ con Vue y shadcn-vue): metricas duras, capas, concurrencia con TIA, logs, frontend y balance de deuda."
 read_if: "Evaluar que se gano y que se perdio con la reescritura del backend y la migracion a shadcn-vue; preparar la comparativa contra TIA Portal real; justificar decisiones de arquitectura frente a la version anterior."
 ---
 
@@ -10,7 +10,7 @@ Dos estados comparados, mismo repositorio, historia lineal:
 | | Estado | Commit | Ubicacion |
 |---|---|---|---|
 | **PRE** | Arquitectura vieja: `core/`, `areas/`, `main.py`, SPA en JS plano | `b4112117` (2026-11-10) | worktree `/tmp/zc-pre-rewrite` (temporal, ya retirado) |
-| **ACTUAL** | `backend/zc_suite/`, `frontend/` con Vue 3 y shadcn-vue | `e9a45d54` (2026-12-16) | rama `feature/ui-shadcn-puro` |
+| **ACTUAL** | `backend/zc_suite/`, `frontend/` con Vue 3 y shadcn-vue | `0dc5c595` (2026-12-16) | rama `feature/ui-shadcn-puro` |
 
 El commit `b4112117` es el ultimo con la arquitectura vieja intacta. El siguiente,
 `81fc3b6a` ("chore: borra la arquitectura vieja"), la borra y dice en su mensaje que
@@ -34,26 +34,30 @@ cada transaccion en el resumen del sync.
 
 **La migracion a shadcn-vue gano un sistema de diseno y tests de frontend, que antes
 no existian.** El pre-rewrite tenia cero tests JS y una SPA sin router servida con
-Vue ESM vendored a pelo. Hoy hay 329 `it()` en 26 specs, tres guards que hacen
+Vue ESM vendored a pelo. Hoy hay 342 `it()` en 27 specs, cuatro guards que hacen
 cumplir la arquitectura automaticamente, y 30 primitivos de los que 29 son puros.
 
-**La complejidad nueva es real y se concentra en tres puntos.** (1) El frontend
+**La complejidad nueva es real y se concentra en dos puntos.** (1) El frontend
 necesita Node 22, `npm ci` y `npm run build` para empaquetar, donde antes no habia
 build step. (2) El CSS de los paquetes esta vendorizado a mano en `frontend/src/assets/`
 (1.224 lineas): cada `npm install` de version nueva obliga a recopiarlo, y
 `npx shadcn-vue add` reintroduce imports prohibidos que hay que quitar a mano.
-(3) Hay una dependencia npm muerta: `vue-router` esta declarada en
-`frontend/package.json:22` y no se usa en ningun sitio de `frontend/src/`.
+La dependencia npm muerta (`vue-router`, sin ningun consumidor: el shell cambia de
+vista por estado, no por URL) y la duplicacion de paquetes de iconos
+(`lucide-vue-next` + `@lucide/vue`) se resolvieron en la pasada de limpieza
+(`e92c690b`).
 
 **Veredicto por bloque:** el backend es un avance claro y defendible. El frontend
 es un avance claro en mantenibilidad a cambio de un coste de build que hay que
-vigilar. La deuda que queda es visual y de empaquetado, no estructural.
+vigilar. La deuda que queda es de empaquetado y de verificacion en vivo, no
+estructural ni visual: los colores de dominio ya salen de tokens semanticos y las
+tarjetas del area siguen el patron puro de las vistas del nucleo (`0dc5c595`).
 
 ---
 
 ## 2. Metricas duras
 
-| Metrica | PRE `b4112117` | ACTUAL `e9a45d54` | Delta |
+| Metrica | PRE `b4112117` | ACTUAL `0dc5c595` | Delta |
 |---|---:|---:|---|
 | Ficheros Python de produccion | 158 | 97 | -39 % |
 | Lineas de Python de produccion | 32.479 | 20.103 | -38 % |
@@ -62,11 +66,11 @@ vigilar. La deuda que queda es visual y de empaquetado, no estructural.
 | Ficheros de test Python | 166 | 84 | -49 % |
 | Lineas de test Python | 37.289 | 28.343 | -24 % |
 | Casos `def test_` de backend | 1.405 | 1.167 | -17 % |
-| Frontend (ficheros / lineas) | 42 / 11.760 | 249 / 21.784 | +358 % |
-| Tests de frontend | 0 | 26 specs / 329 `it()` | nuevo |
+| Frontend (ficheros / lineas) | 42 / 11.760 | 250 / 22.303 | +495 % ficheros / +90 % lineas |
+| Tests de frontend | 0 | 27 specs / 342 `it()` | nuevo |
 | Dependencias Python de runtime | 7 (en `requirements.txt`) | 6 (en `pyproject.toml`) | -1 |
 | Dependencias Python de dev | 1 fichero | 3 (`dev` + `build`) | +2 |
-| Dependencias npm | 0 | 19 (11 runtime + 8 dev) | +19 |
+| Dependencias npm | 0 | 17 (9 runtime + 8 dev) | +17 |
 | Linter | ninguno | ruff, 11 familias de reglas | nuevo |
 | Tests de humo contra TIA | no existen | 14 ficheros en `scripts/smoke/` | nuevo |
 | `vendor/` versionado | 24 ficheros | 0 | -24 |
@@ -101,13 +105,14 @@ vigilar. La deuda que queda es visual y de empaquetado, no estructural.
 | Tramo | Commits | Ficheros tocados | Lineas |
 |---|---:|---:|---|
 | Rewrite: `b4112117` -> `d39a4151` (merge en main) | 327 | 746 | +69.490 / -116.224 |
-| shadcn-vue + auditorias: `d39a4151` -> `e9a45d54` | 220 | 400 | +33.695 / -4.777 |
+| shadcn-vue + auditorias: `d39a4151` -> `0dc5c595` | 223 | 402 | +34.506 / -4.858 |
 
 El primer tramo es el que borra: 116.224 lineas frente a 69.490 anadidas. El segundo
 tramo es el que construye encima: casi todo anadido, muy poco borrado. El tramo
 shadcn-vue se desglosa en migracion de vistas a primitivos, auditoria del backend
 (118 hallazgos), auditoria del frontend (51 hallazgos), auditoria de logs, consola a
-pagina completa y el rediseño del editor de bloques.
+pagina completa, el rediseño del editor de bloques, la limpieza de dependencias y los
+tokens semanticos.
 
 ---
 
@@ -270,9 +275,9 @@ propios de tema "Industrial Claro" y **cero CSS escrito a mano**.
 El frontend pre-rewrite se repartia en dos carpetas: `areas/alimentacion/frontend/`
 (25 ficheros, 6.257 lineas: componentes, `manifest.js`, `lib/`) y
 `core/web_server/static/` (17 ficheros, 5.503 lineas: `index.html`, `store.js`,
-`api.js`, vistas del shell). En el actual todo cuelga de `frontend/src/`: 249
-ficheros y 21.908 lineas, de las que 4.989 son los primitivos vendorizados, 1.224
-el CSS de los paquetes y 15.695 el codigo de aplicacion propio (vistas, stores,
+`api.js`, vistas del shell). En el actual todo cuelga de `frontend/src/`: 250
+ficheros y 22.303 lineas, de las que 4.989 son los primitivos vendorizados, 1.224
+el CSS de los paquetes y 16.090 el codigo de aplicacion propio (vistas, stores,
 helpers y sus tests).
 
 **Como quedo.** Vite empaqueta, minifica y tree-shakea; las areas se recogen con
@@ -282,23 +287,24 @@ runtime.
 | Bloque | PRE | ACTUAL |
 |---|---|---|
 | Primitivos | ninguno (markup propio con utilidades Tailwind) | 30 directorios / 180 ficheros / 4.989 lineas, **29 puros**; el unico adaptado es `table/Table.vue:14-16` (sin `overflow-x-auto`, porque rompe el `thead sticky`) |
-| Tokens | 25 tokens propios de tema ("Industrial Claro") | tema de fabrica shadcn + `--success` y `--warning` propios, con contraste verificado **AA 5.7:1 / 8.1:1** (success) y **5.6:1 / 8.4:1** (warning) en claro/oscuro (`style.css:81-83`, `:119-121`) |
-| Estados vacios | `div` con clases propias | primitivo `Empty`, usado en 13 ficheros |
+| Tokens | 25 tokens propios de tema ("Industrial Claro") | tema de fabrica shadcn + tokens propios `--success`, `--warning`, `--primary-texto` y `--destructive-texto`, con contraste verificado AA en claro/oscuro: success **5.7:1 / 8.1:1**, warning **5.6:1 / 8.4:1**, primary-texto **6.82:1 / 6.20:1** y destructive-texto **4.70:1** sobre `bg-destructive/10` (`style.css:107-108`, `:151-152`) |
+| Estados vacios | `div` con clases propias | primitivo `Empty`, usado en 9 ficheros |
 | Consola de logs | `<footer class="h-36">` fijo en **todas** las vistas del area (`main.js:287`) | pagina completa `nucleo/vistas/Logs.vue` (239 lineas) con filtro por nivel, desde el boton del topbar (`ShellTopbar.vue:7`) |
 | Faceplate de progreso | panel fijo en el sidebar | toast flotante (`vue-sonner`) |
-| Estado | `store.js` de **1.422 lineas**, un `reactive` global con todo | 7 stores de Pinia de nucleo (715 lineas) + 6 de area (1.451) + `eventos.js` (187) |
+| Estado | `store.js` de **1.422 lineas**, un `reactive` global con todo | 7 stores de Pinia de nucleo (715 lineas) + 6 de area (1.454) + `eventos.js` (187) |
 | Previsiones | replicadas en 4 vistas-monolito (`Dispositivos.js` 465, `Entidades.js` 487, `ProcesosSyncView.js` 771, `ProcesosCrearView.js` 832) | helper comun `frontend/src/areas/alimentacion/stores/_prevision.js` (148 lineas): `previsionVigente`, `hidratarPrevision`, `generarPrevision`, `aplicarPrevision`, con las diferencias por parametro |
-| Transacciones (frontend) | logica de color repetida | `transacciones.js` (10 lineas): `claseDeTransaccion(estado)` |
-| Tests JS | **0** | 26 specs / 329 `it()` |
+| Transacciones (frontend) | logica de color repetida | `transacciones.js` (13 lineas): `claseDeTransaccion(estado)` |
+| Tests JS | **0** | 27 specs / 342 `it()` |
 
-**Los 3 guards.** Son la traduccion automatica de las reglas de composicion, y cada
-uno protege un fallo concreto que ya ocurrio:
+**Los cuatro guards.** Son la traduccion automatica de las reglas de composicion, y
+cada uno protege un fallo concreto que ya ocurrio:
 
 | Guard | Que garantiza | Que fallo evita |
 |---|---|---|
-| `imports_guard.spec.js` | todo `@import` en `src/**/*.css` es local o `tailwindcss` | en Windows `@tailwindcss/vite` resuelve los imports con `enhanced-resolve` sin la condicion `style`, y `shadcn-vue` solo exporta su CSS con esa condicion: el arranque roto con `Can't resolve 'shadcn-vue/tailwind.css'` |
+| `imports_guard.spec.js` | todo `@import` en `src/**/*.css` es local o `tailwindcss`, y ningun `.vue` ni `.js` de `src/` importa de `lucide-vue-next` | en Windows `@tailwindcss/vite` resuelve los imports con `enhanced-resolve` sin la condicion `style`, y `shadcn-vue` solo exporta su CSS con esa condicion: el arranque roto con `Can't resolve 'shadcn-vue/tailwind.css'`; y dos librerias de iconos duplicaban el mismo set por dos rutas de import |
 | `controles_guard.spec.js` | ningun `<button>`, `<select>`, `<textarea>`, `<table>` o `<input>` nativo fuera de `src/components/ui/` | que se cuele markup propio en vez de primitivos. Las excepciones se declaran por marcador estable (fichero + atributo), y una excepcion obsoleta tambien falla |
 | `medidas_guard.spec.js` | ninguna clase con valor arbitrario con unidad, ni `style` inline en px | que reaparezcan alturas y anchos magicos, que fue justo el fallo de la migracion inicial |
+| `tokens_semanticos.spec.js` | ninguna clase de color de dominio con numero (`bg-`/`text-`/`border-`/`ring-` con red\|green\|amber\|... y tono 50..900) fuera de `src/components/ui/`; los estados del diff y `claseDeTransaccion` pintan con tokens semanticos; `style.css` expone `--primary-texto` y `--destructive-texto` | que vuelvan las clases cocidas de paleta cruda; el `--primary` de fabrica en oscuro da 2.03:1 y el `--destructive` sobre el tinte `bg-destructive/10` da 3.99:1, y no pasan AA como texto. Excepciones vivas: el token del proyecto `green-500` y el chip `COLORES_TIPO` del editor de bloques, por marcador estable |
 
 ---
 
@@ -317,19 +323,26 @@ uno protege un fallo concreto que ya ocurrio:
   cerrado de cuatro palabras.
 - **118 hallazgos de la auditoria del backend cerrados** (11 Alta, 30 Media, 77
   Baja), incluidos los tres de mayor dano (dano a datos).
-- **Cero tests de frontend antes, 329 ahora**, mas tres guards que hacen cumplir la
-  arquitectura sin depender de la disciplina de quien escribe.
+- **Cero tests de frontend antes, 342 ahora**, mas cuatro guards que hacen
+  cumplir la arquitectura sin depender de la disciplina de quien escribe.
+
+### Deuda resuelta en esta pasada
+
+La pasada de limpieza de la rama cerro cuatro filas de la deuda anterior:
+
+| Deuda | Como quedo resuelta |
+|---|---|
+| Dependencia npm muerta (`vue-router`) | Eliminada de `frontend/package.json` y del lockfile: no tenia ningun consumidor, el shell cambia de vista por estado, no por URL (commit `e92c690b`) |
+| Dependencia npm redundante (iconos por dos paquetes) | `lucide-vue-next` eliminado: las siete vistas que lo importaban pasan a `@lucide/vue`, el paquete del registro `reka-nova` que usan los primitivos; el guard `imports_guard` prohíbe que vuelva (commit `e92c690b`) |
+| Colores de dominio sin token | Los estados del diff y de las transacciones salen de tokens semanticos (`--primary-texto`, `--warning`, `--destructive`, `--success`, `--muted-foreground`) y el guard `tokens_semanticos` impide que vuelvan las clases cocidas; el chip `COLORES_TIPO` del editor de bloques es la excepcion viva, con marcador estable en los guards de medidas y de tokens (commit `0dc5c595`) |
+| Etiquetas provisionales en los stores | La etiqueta AGREGAR paso de `text-primary` (provisional a la espera de tokens de marca) a `text-primary-texto`, el token de texto del tema: ya no hay nada provisional (commit `0dc5c595`) |
 
 ### Deuda y riesgo que quedan
 
 | Riesgo | Gravedad | Detalle | Mitigacion |
 |---|---|---|---|
 | Smoke contra TIA Portal real pendiente | **Alta** | Nada de lo anterior esta verificado contra TIA real en esta maquina: no hay TIA, ni SDK de Siemens, ni pythonnet. Los tests usan dobles propios | El operario corre los 14 smokes de `scripts/smoke/` en una VM con TIA, sobre copia PRUEBA, nunca contra produccion |
-| Dependencia npm muerta | Baja | `vue-router` declarada en `frontend/package.json:22` y sin un solo uso en `frontend/src/` | Quitar del `package.json` |
-| Dependencia npm redundante | Baja | Los iconos se importan por dos paquetes: `@lucide/vue` (21 ficheros, primitivos) y `lucide-vue-next` (7 ficheros, vistas del area). Mismo set de iconos por dos rutas | Unificar en el que use el CLI (`@lucide/vue`) |
 | CSS vendorizado a mano | Media | 1.224 lineas en `frontend/src/assets/` copiadas de `node_modules`; tras cada `npm install` de version nueva hay que recopiarlas, y `npx shadcn-vue add` reintroduce imports prohibidos | Comando de regeneracion documentado (`docs/componentes-ui.md:48-87`) |
-| Colores de dominio sin token | Media | `docs/CAMBIOS_VISUALES.md:118-276` inventaria, fichero y linea, los colores de dominio pendientes de token | El chip `COLORES_TIPO` del editor de bloques es la excepcion viva del `medidas_guard` |
-| Etiquetas provisionales en los stores | Baja | `text-accent` -> `text-primary` y `text-ink-muted` -> `text-muted-foreground` en los stores de dispositivos, entidades y procesos, pendientes de los tokens de marca | Ya registrado en `CAMBIOS_VISUALES.md:277-289` |
 | Coste de build en el empaquetado | Media | `npm ci` + `npm run build` obligatorios (`build_exe.py:483-517`), Node 22+ con fail-fast (`:450-461`) | Ya fail-fast: el error es explicito, no silencioso |
 | Dos instancias compartiendo `zc.log` | Baja | Hallazgo L2-7, abierto por decision del operario | Mutex o log por PID |
 | `abrir_proyecto` sin llamador | Baja | Hallazgo L7-5, abierto por decision del operario | Limpieza en un lote propio |
@@ -350,7 +363,7 @@ SPA en modo demo (`?demo=1`) y medir el DOM, no comparar capturas.
 # ficheros por categoria
 git ls-files '*.py' | wc -l
 git ls-tree -r --name-only b4112117 areas/alimentacion/frontend/
-git ls-tree -r --name-only e9a45d54 frontend/src/
+git ls-tree -r --name-only 0dc5c595 frontend/src/
 
 # lineas
 git ls-files '*.py' | xargs wc -l | tail -1
@@ -361,10 +374,15 @@ rg -c '^\s*def ' --stats
 
 # tests
 rg -c '^\s*def test_' tests/ | awk -F: '{s+=$2} END {print s}'
-rg -c '\bit\(' frontend/src/ --stats
+git ls-files 'frontend/src/**/*.spec.js' | wc -l          # specs de frontend
+rg -c '\bit\(' frontend/src/ --stats                       # conta literales; 2 tests
+                                                           # salen de un bucle, asi que
+                                                           # la cifra oficial (342) la da
+                                                           # vitest: cd frontend && npx vitest run
+node -e "const p=require('./frontend/package.json');console.log(Object.keys(p.dependencies).length, Object.keys(p.devDependencies).length)"
 
 # evolucion
 git diff --shortstat b4112117 d39a4151
 git diff --dirstat=files,0 b4112117 d39a4151
-git log --oneline d39a4151..e9a45d54 | wc -l
+git log --oneline d39a4151..0dc5c595 | wc -l
 ```

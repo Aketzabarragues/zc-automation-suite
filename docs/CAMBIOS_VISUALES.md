@@ -1,9 +1,10 @@
 # Cambios visuales de la migracion a shadcn-vue
 
 Registro de la migracion de la SPA a shadcn-vue puro: lo que cambia en
-aspecto y en comportamiento respecto a `main`, los colores de dominio
-pendientes de tokens, las anomalias conocidas y lo que queda pendiente de
-decidir. Se cierra cuando el operario decida el estado final de cada punto.
+aspecto y en comportamiento respecto a `main`, como quedaron los colores
+de dominio con los tokens semanticos, las anomalias conocidas y lo que
+queda pendiente de decidir. Se cierra cuando el operario decida el estado
+final de cada punto.
 
 ## Aspecto respecto a `main`
 
@@ -16,6 +17,22 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   y `warning` de la vista de registros usan tokens semánticos propios
   (`--success` / `--warning`), que varían por modo para pasar el contraste
   AA sobre el card.
+- Los estados del diff y de las transacciones ya no usan la paleta cocida
+  (`text-green-600`, `text-amber-700`, `text-red-700`, ...): salen de los
+  tokens semanticos del tema, y el tema trae dos tokens de texto nuevos
+  (`--primary-texto` y `--destructive-texto`). Detalle en "Colores de
+  dominio: como quedo".
+- Las tarjetas de las vistas del area siguen el patron puro de
+  `nucleo/vistas/Plc.vue` y `nucleo/vistas/Logs.vue`: `Card` +
+  `CardHeader` (`CardTitle` + `CardDescription` + `CardAction`) +
+  `CardContent`, con el padding del primitivo (sin `p-4` en la `Card`
+  raiz ni `p-0` en el `CardHeader`/`CardContent`). Afecta a
+  `Dispositivos.vue`, `Entidades.vue`, `Procesos.vue`,
+  `DefinicionProgramacion.vue`, `ComentariosProceso.vue` y
+  `CrearProceso.vue`.
+- Los avisos y errores de las vistas del area dejan de ser `div` con
+  clases cocidas: son el primitivo `Alert` de shadcn-vue, o `Card` +
+  `CardContent`.
 - Botones, inputs y tablas usan los tamanos y radios de los primitivos:
   nada de alturas forzadas ni de `font-*` sobre controles.
 - El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
@@ -115,178 +132,115 @@ decidir. Se cierra cuando el operario decida el estado final de cada punto.
   maestro.
 - El resto, `frontend/src/components/ui/**`, esta tal cual lo genero el CLI.
 
-## Pendiente de tokens
+## Colores de dominio: como quedo
 
-Colores de dominio que NO se han tocado y que la fase de tokens de marca
-debe sustituir por tokens semanticos. Lista real obtenida con:
+Los colores de dominio migraron a los tokens semanticos del tema
+(`frontend/src/style.css`). El guard `tokens_semanticos`
+(`frontend/src/__tests__/tokens_semanticos.spec.js`) impide que vuelvan:
+prohibe, en todo `.vue` y `.js` de `src/` fuera de `src/components/ui/` y
+los tests, cualquier clase utilitaria de color de dominio con numero
+(`bg-`, `text-`, `border-`, `ring-` con red|green|amber|blue|yellow|
+orange|emerald|slate|gray|zinc y tono 50..900).
 
-```
-rg -o -n '(bg|text|border|ring)-(red|green|amber|blue|yellow|orange)-[0-9]{2,3}' frontend/src --glob '!frontend/src/components/ui/**' --glob '!**/__tests__/**'
-```
+### Los dos tokens de texto nuevos
 
-### `frontend/src/areas/alimentacion/stores/dispositivos.js`
+`--primary` y `--destructive` de fabrica estan hechos para relleno
+(`bg-primary` + `--primary-foreground` en los primitivos `Button` y
+`Badge`), no para texto: el `--primary` de fabrica en oscuro da solo
+2.03:1 sobre el card oscuro, y el `--destructive` de fabrica en claro da
+3.99:1 sobre el fondo tintado `bg-destructive/10`. Ninguno pasa AA como
+texto. Por eso el tema anade dos tokens de texto; los `--primary` y
+`--destructive` de fabrica NO se tocan (los usa el relleno de los
+primitivos):
 
-- L34 `text-amber-700`: estado RENOMBRAR del diff de dispositivos.
-- L35 `text-red-700`: estado ELIMINAR del diff de dispositivos.
+- `--primary-texto` (clase `text-primary-texto`): en `:root` repite el
+  `--primary` de fabrica, `oklch(0.488 0.243 264.376)`, que ya pasaba AA
+  sobre el card blanco (6.82:1); en `.dark` aclara el tono a
+  `oklch(0.7 0.199 265.638)`, que da 6.20:1.
+- `--destructive-texto` (clase `text-destructive-texto`): en `:root`
+  oscurece el tono de fabrica a `oklch(0.52 0.245 27.325)`, que da 4.70:1
+  (AA) sobre el fondo tintado `bg-destructive/10` (el de fabrica da
+  3.99:1); en `.dark` repite el `--destructive` de fabrica,
+  `oklch(0.704 0.191 22.216)`, que ahi ya pasa AA (5.46:1).
 
-### `frontend/src/areas/alimentacion/stores/entidades.js`
+Los tokens `--success` y `--warning` ya existian (varian por modo para
+pasar AA sobre el card); del bloque `@theme inline` de `style.css` salen
+ademas todas sus variantes (`border-success`, `border-warning`,
+`bg-warning/10`, `bg-success/10`, ...).
 
-- L34 `text-amber-700`: estado RENOMBRAR del diff de entidades.
-- L35 `text-red-700`: estado ELIMINAR del diff de entidades.
+### Los estados del diff y de las transacciones
 
-### `frontend/src/areas/alimentacion/stores/procesos.js`
+- `DISP_STATUS` (`frontend/src/areas/alimentacion/stores/dispositivos.js`),
+  `ENT_STATUS` (`frontend/src/areas/alimentacion/stores/entidades.js`) y
+  `PROC_STATUS` (`frontend/src/areas/alimentacion/stores/procesos.js`):
+  agregar -> `text-primary-texto`, renombrar -> `text-warning`, eliminar
+  -> `text-destructive`, sin_cambios -> `text-muted-foreground`.
+- `claseDeTransaccion`
+  (`frontend/src/areas/alimentacion/transacciones.js`): confirmada ->
+  `text-success`, revertida -> `text-destructive`, resto ->
+  `text-muted-foreground`.
 
-- L37 `text-green-600`: estado AGREGAR del diff de procesos.
-- L38 `text-amber-600`: estado RENOMBRAR del diff de procesos.
-- L39 `text-red-700`: estado ELIMINAR del diff de procesos.
+### Las dos excepciones vivas
 
-### `frontend/src/areas/alimentacion/vistas/CrearProceso.vue`
+- `green-500`: el token propio del proyecto `--color-green-500`
+  (`frontend/src/style.css`); shadcn no trae color de exito. Lo usan el
+  punto de estado del PLC en `frontend/src/nucleo/vistas/Plc.vue` y el
+  icono de paso hecho en
+  `frontend/src/nucleo/componentes/FaceplateProgreso.vue`. El guard lo
+  reconoce como token del proyecto, no como paleta cruda.
+- El chip de tipo de bloque de `frontend/src/nucleo/vistas/EditorBloques.vue`
+  (`estiloTipo`, `COLORES_TIPO`): colores de dominio de TIA Portal en
+  linea. Lleva excepcion por marcador estable (fichero + fragmento unico)
+  en los guards de medidas y de tokens semanticos; en el de medidas es la
+  excepcion documentada desde el origen. En `EditorBloques.vue` solo el
+  texto "Aplicando cambios en TIA Portal" paso a `text-primary-texto`.
 
-- L142 `text-green-700` / `text-red-700`: estado de un bloque previsto (OK /
-  no-OK).
-- L147 `text-green-600`: transaccion confirmada.
-- L148 `text-red-600`: transaccion revertida.
-- L262 `text-amber-700`: aviso de ruta de plantillas no configurada.
-- L321 `text-red-700`: error de la ruta de plantillas.
-- L329 `border-amber-300` / `text-amber-800`: aviso del listado de
-  plantillas (carpeta inexistente o caida).
-- L392 `bg-red-50`: fila del N_MAX con problema (fondo).
-- L398 `text-red-700`: valor del N_MAX con problema.
-- L410 `border-red-600` / `text-red-600`: aviso de minimos incumplidos.
-- L431 `border-red-600` / `text-red-600`: error del store.
-- L445 `border-amber-300` / `text-amber-800`: aviso de bloques ausentes y
-  warnings de la prevision.
-- L459 `border-red-600` / `text-red-700`: banner de colisiones con bloques
-  existentes.
-- L473 `text-red-600`: consejo de colisiones (cambiar proceso o plantilla).
-- L546 `text-red-700` / `text-green-700`: dependencia FALTA / OK.
-- L586 `border-green-600` / `text-green-700`: banner de resultado de
-  aplicar.
-- L622 `text-amber-700`: aviso de compilacion con errores.
-- L631 `text-amber-700`: aviso de escaneo no refrescado.
+### El faceplate de progreso (contexto)
 
-### `frontend/src/areas/alimentacion/vistas/Entidades.vue`
+Flota sobre el contenido como toast global (`toast.custom` de
+`vue-sonner`, id fijo `progreso-tarea`, `duration: Infinity`): lo monta
+`faceplate.js` y lo actualiza en sitio con cada evento `progress`. Es una
+`Card` de 24rem (`w-96`) con sombra, sin tokens de sidebar; la barra de
+avance es el primitivo `Progress` y el paso en curso lo dibuja el
+primitivo `Spinner`. Los estados de los pasos usan iconos lucide
+(`CircleIcon` pendiente, `CircleCheckIcon` hecho, `CircleXIcon` error) en
+vez de los caracteres que los pintaban antes. Se cierra cuando el trabajo
+termina (evento `job`), cuando el progreso deja de estar activo o cuando
+el operario lo cierra a mano; el aviso de fin queda solo en el toast
+terminal que emite el store (`toast.success` / `toast.error`): el toast
+del faceplate tiene id fijo y el del store id propio, asi que no se
+pisan.
 
-- L111 `text-green-600`: transaccion confirmada.
-- L112 `text-red-600`: transaccion revertida.
-- L134 `text-amber-700`: resumen, entidades a renombrar.
-- L135 `text-red-700`: resumen, entidades a eliminar.
-- L186 `text-amber-700`: nombre nuevo en la tarjeta del diff.
-- L216 `text-red-700`: fila del diff con estado eliminar (tachado).
-- L221 `text-red-700`: ditto, segunda columna.
-- L231 `text-amber-800`: etiqueta de estado renombrar de la fila.
-- L242 `text-amber-800`: ditto, columna del PLC tag.
+### La vista de logs (contexto)
 
-### `frontend/src/areas/alimentacion/vistas/Procesos.vue`
-
-- L109 `border-amber-300` / `text-amber-800`: banner sin Excel / sin PLC /
-  sin procesos.
-
-### `frontend/src/areas/alimentacion/vistas/DefinicionProgramacion.vue`
-
-- L247 `text-green-600`: aviso "Excel cargado".
-- L257 `border-red-600` / `text-red-600`: error del Excel.
-- L265 `text-red-600`: boton de cerrar el aviso de error.
-- L277 `border-amber-300` / `text-amber-800`: avisos del Excel maestro.
-- L286 `text-amber-600`: icono del aviso.
-
-### `frontend/src/areas/alimentacion/vistas/ComentariosProceso.vue`
-
-- L285 `text-green-600`: transaccion confirmada.
-- L286 `text-red-600`: transaccion revertida.
-- L303 `text-amber-700`: aviso de que falta proceso seleccionado.
-- L314 `text-amber-700`: resumen, slots a renombrar.
-- L318 `text-red-700`: resumen, slots a eliminar.
-- L360 `bg-amber-100` / `border-amber-300` / `text-amber-800`: banner de
-  precondition.
-- L377 `text-red-700`: etiqueta de fila que no existe en el PLC.
-- L381 `text-red-600`: nota "(no existe en PLC)".
-- L413 `text-amber-700`: nombre nuevo en la tarjeta del diff.
-- L496 `text-green-600`: marca "Aplicado" del proceso.
-
-### `frontend/src/areas/alimentacion/vistas/Dispositivos.vue`
-
-- L125 `text-green-600`: transaccion confirmada.
-- L126 `text-red-600`: transaccion revertida.
-- L163 `text-amber-700`: resumen, dispositivos a renombrar.
-- L164 `text-red-700`: resumen, dispositivos a eliminar.
-- L215 `text-amber-700`: nombre nuevo en la tarjeta del diff.
-- L268 `text-red-700`: fila del diff con estado eliminar (tachado).
-- L278 `text-amber-800`: etiqueta de estado renombrar de la fila.
-
-### `frontend/src/nucleo/vistas/Plc.vue`
-
-- L184 `bg-green-500`: punto del worker, activo.
-- L199 `bg-green-500`: punto del estado de TIA, conectado (y
-  `bg-muted-foreground/50` cuando no).
-
-Es el token del proyecto en `style.css` (ver la excepcion (d) de
-`docs/componentes-ui.md`); el resto de la vista va con colores semanticos.
-
-### `frontend/src/nucleo/componentes/FaceplateProgreso.vue`
-
-- `text-green-500`: icono del paso `done` (token del proyecto en
-  `style.css`, ver la excepcion (d) de `docs/componentes-ui.md`).
-
-El faceplate flota sobre el contenido, en la esquina inferior derecha, como
-toast global: lo monta `faceplate.js` con `toast.custom` (id `progreso-tarea`,
-`duration: Infinity`) y lo actualiza en sitio con cada evento `progress`. Es
-una tarjeta (`Card` con `CardHeader` y `CardContent`) de 24rem (`w-96`), sin
-tokens de sidebar. La barra de avance es el primitivo `Progress` y el paso en
-curso lo dibuja el primitivo `Spinner`. Los estados de los pasos usan iconos
-lucide (`CircleIcon` pendiente, `CircleCheckIcon` hecho, `CircleXIcon`
-error) en vez de los caracteres que los pintaban antes.
-
-Al terminar el trabajo el faceplate se cierra y el aviso de fin queda solo en
-el toast terminal que emite el store (`toast.success` / `toast.error`): el
-toast del faceplate tiene id fijo y el del store id propio, asi que no se
-pisan. El boton de cerrar despide el toast del faceplate y limpia el
-progreso del store.
-
-### `frontend/src/nucleo/componentes/faceplate.js`
-
-El ciclo de vida del toast del faceplate: se abre mientras hay trabajo que
-reportar (`progreso.active` o `progreso.error`) y solo con un area activa, y
-se cierra cuando el trabajo termina (evento `job`), cuando el progreso deja
-de estar activo o cuando el operario lo cierra a mano.
-
-### `frontend/src/nucleo/vistas/Logs.vue`
-
-- Sustituye a la consola fija del pie (`ConsolaLogs.vue`, borrada). Los
-  registros se ven en una vista a página completa, dentro del `main` del
-  área, que hereda su scroll vertical: no hay alturas fijas ni scroll
-  interno. Se abre con el botón de icono de la esquina derecha del
-  `ShellTopbar`, que lleva un punto rojo cuando hay avisos o errores sin
-  leer.
-- `text-success` / `text-warning` / `text-destructive`: niveles `success`,
-  `warning` y `error` de la línea (tokens semánticos de `style.css`, que
-  varían por modo para pasar el contraste AA). El nivel se señala además
-  con una etiqueta textual (`INFO`, `OK`, `AVISO`, `ERROR`), para no
-  depender solo del color.
-- El filtro por nivel es un `ToggleGroup` sobre la lista, fuera de la
-  cabecera de la tarjeta: en el `CardAction` cabría, pero con cinco opciones
-  aprieta el título a 1024px. La cabecera de la tarjeta lleva solo el
-  contador de visibles/totales y el botón de limpiar.
-- El boton de "ver detalle" conserva `h-auto px-0` sobre el `Button` de
-  variante `link`: sin ellos, el boton mide 28px (el `h-6` de `size="xs"` no
-  es el alto que le da el contenido) y sobresale 5px por encima y por debajo
-  de la linea de texto, con lo que las lineas con detalle serian un 36% mas
-  altas y el texto ganaria 16px de separacion horizontal. Es la unica
-  altura forzada que queda en el repo, y es aqui donde hace falta.
+`frontend/src/nucleo/vistas/Logs.vue` sustituye a la consola fija del pie
+(`ConsolaLogs.vue`, borrada): los registros se ven en una vista a pagina
+completa dentro del `main` del area, que hereda su scroll vertical. Los
+niveles usan `text-success` / `text-warning` / `text-destructive`
+(tokens semanticos de `style.css`, que varian por modo para pasar el
+contraste AA) y se senalan ademas con una etiqueta textual (`INFO`, `OK`,
+`AVISO`, `ERROR`), para no depender solo del color. El filtro por nivel
+es un `ToggleGroup` sobre la lista, fuera de la cabecera de la tarjeta:
+en el `CardAction` cabria, pero con cinco opciones aprieta el titulo a
+1024px. El boton de "ver detalle" conserva `h-auto px-0` sobre el
+`Button` de variante `link`: sin ellos, el boton mide 28px y sobresale
+5px por encima y por debajo de la linea de texto. Es la unica altura
+forzada que queda en el repo, y es aqui donde hace falta.
 
 ## Anomalias conocidas que quedan sin resolver
 
-- **PROVISIONAL** — etiqueta AGREGAR de los stores
-  `frontend/src/areas/alimentacion/stores/dispositivos.js` y
-  `entidades.js`: antes usaba `text-accent`, que resuelve al acento casi
-  blanco de shadcn (etiqueta blanca sobre blanco). Ahora mapea a
-  `text-primary` (y la etiqueta OK, `text-ink-muted`, a
-  `text-muted-foreground`, en los tres stores: `dispositivos.js`,
-  `entidades.js`, `procesos.js`). **PROVISIONAL**: el color definitivo del
-  estado AGREGAR llega con los tokens de marca.
+- Etiqueta AGREGAR de los stores
+  `frontend/src/areas/alimentacion/stores/dispositivos.js`,
+  `entidades.js` y `procesos.js`: antes usaba `text-accent`, que resuelve
+  al acento casi blanco de shadcn (etiqueta blanca sobre blanco), y
+  despues paso a `text-primary` como provisional. Ya no lo es: mapea a
+  `text-primary-texto`, el token de texto del tema (la etiqueta OK, antes
+  `text-ink-muted`, mapea a `text-muted-foreground` en los tres stores).
+  Detalle en "Colores de dominio: como quedo".
 - El chip de tipo de bloque de `frontend/src/nucleo/vistas/EditorBloques.vue`
-  (`estiloTipo`, `COLORES_TIPO`) sigue con `style` inline en pixeles; lleva
-  excepcion documentada en el guard de medidas.
+  (`estiloTipo`, `COLORES_TIPO`) sigue con `style` inline en pixeles con
+  los colores de TIA Portal; lleva excepcion por marcador estable en los
+  guards de medidas y de tokens semanticos.
 
 ## Lo que NO se ha migrado y por que
 

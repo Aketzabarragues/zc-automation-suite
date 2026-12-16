@@ -2,56 +2,56 @@
 
 ## Objetivo actual
 
-Auditoría del sistema de logs de `zc-automation-suite` de extremo a extremo
-(backend, puente SSE, stores y consola visual): `docs/AUDITORIA_LOGS.md`
-documenta 49 hallazgos en 6 lotes. Los tres bloques de refactor (P1, P2, P3)
-están aplicados y verificados. El último cambio reestructura el visor de
-logs: la consola fija del pie pasa a ser una vista a página completa.
+Rama `feature/ui-shadcn-puro` al dia tras la pasada de limpieza de
+dependencias y tokens semanticos: una sola libreria de iconos y sin
+router muerto, los estados de la SPA salen de tokens semanticos, las
+tarjetas del area siguen el patron puro de las vistas del nucleo y los
+docs reflejan el estado real de la rama. Pendiente: el push de la rama,
+el smoke en vivo y la comprobacion visual en navegador.
 
 ## Cambios realizados
 
-- **P1 — un único canal de emisión** (commit `58e72462`): `Job.log` pasó de
-  publicar directo al bus SSE a emitir por `logging`, así que la misma línea
-  llega a la consola del operario y queda en `zc.log`. Se borraron los 15
-  pares `logger.warning` + `job.log` duplicados del área `alimentacion` y
-  los avisos del Excel pasaron a `logger.warning`. El banner de arranque, la
-  línea de escucha del servidor y la importación de bloques bajaron a DEBUG.
-  El fallo de un trabajo se registra una sola vez, en `servicio._ejecutar`
-  (con `job.id` y traza solo si es inesperado): `Job.finalizar` ya no lo
-  repite. `arrancar()` configura el logging y los hooks de excepción, que
-  pasan a ser idempotentes, para que el arranque de desarrollo no pierda los
-  INFO ni las excepciones no capturadas.
-- **P2 — convenciones entre gemelos y limpieza** (commit `354611ef`): fuera
-  los prefijos `[disp sync]`, `[ent sync]` y `[proc sync]`; `Job.log` tipada
-  con `Literal["info", "success", "warning", "error"]`; el texto canónico del
-  aviso de XML ausente/corrupto vive en `sincronizacion_comun.aviso_xml_ausente`
-  y `aviso_xml_corrupto`, y lo usan dispositivos y entidades; el `detail` de
-  los pasos deja de repetir el texto del aviso; "Config incompatible" es
-  `warning`; el mensaje de un `ZCError` ya no antepone el nombre de la clase;
-  y fuera el código muerto.
-- **P3 — señal y contexto en el frontend** (commit `904d83fa`): la consola
-  marca el hueco de logs cuando el stream SSE se reconecta; el nivel se
-  señala con etiqueta textual (`INFO`/`OK`/`AVISO`/`ERROR`), `aria-live` y
-  `aria-expanded`, con tokens semánticos `--success` y `--warning` que
-  pasan AA en claro y en oscuro; el buffer baja a 250 filas y el `Set` de
-  desplegados se poda; el demo ya ejercita el nivel `success`.
-- **Visor de logs a página completa** (este commit): la consola fija del pie
-  (`ConsolaLogs.vue`, 145 líneas) desaparece de `App.vue` y de todas las
-  vistas, incluida `Bienvenida`. Los registros se ven ahora en
-  `nucleo/vistas/Logs.vue`, dentro del `main` del área, que hereda su scroll
-  vertical: sin alturas fijas ni scroll interno. Se abre con un botón de
-  icono `ghost`/`icon` en la esquina derecha del `ShellTopbar`
-  (`data-testid="topbar-logs"`), con un punto rojo cuando hay avisos o
-  errores sin leer (`avisosSinLeer`, que se resetea al abrir la vista). El
-  botón alterna: abrir y volver a la vista anterior (`areas.irALogs` con
-  `vistaPrevia`). La vista lleva contador de visibles/totales, filtro por
-  nivel (`ToggleGroup`), botón de limpiar y estado vacío con `Empty` para
-  los dos casos (sin registros / ningún registro coincide con el filtro).
-- Revisión de diseño aplicada: la cabecera de la tarjeta ya no repite el
-  título de la vista, el filtro sale del `CardAction` (a 1024px apritaba el
-  título) y va sobre la lista, el texto del estado vacío de filtro ya no
-  confunde "limpiar el filtro" con el botón que vacía todo, y la etiqueta
-  de nivel hereda el color de la línea en vez de fundirse con la hora.
+- **Dependencias e iconos** (commit `e92c690b`): fuera `vue-router` de
+  `frontend/package.json` y del lockfile (no tenia ningun consumidor: el
+  shell cambia de vista por estado, no por URL). Los iconos se importaban
+  por dos paquetes, `lucide-vue-next` en las vistas y `@lucide/vue` en los
+  primitivos: las siete vistas que usaban `lucide-vue-next`
+  (`DefinicionProgramacion.vue`, `ShellTopbar.vue`, `TablaDatos.vue`,
+  `ShellSidebar.vue`, `Logs.vue`, `Plc.vue` y `EditorBloques.vue`) pasan a
+  `@lucide/vue`, el paquete del registro shadcn-vue `reka-nova` que usan
+  los primitivos; los nombres de los iconos no cambian. El guard
+  `imports_guard` juga ademas la prohibicion de importar
+  `lucide-vue-next` (helper `problemasLucideVueNext`).
+- **Tokens semanticos y tarjetas puras** (commit `0dc5c595`):
+  - `frontend/src/style.css` anade dos tokens de texto: `--primary-texto`
+    (en claro repite el `--primary` de fabrica, 6.82:1 sobre el card
+    blanco; en oscuro aclara el tono hasta 6.20:1, porque el de fabrica da
+    solo 2.03:1 como texto) y `--destructive-texto` (el tono de fabrica da
+    3.99:1 sobre el fondo tintado `bg-destructive/10` y este 4.70:1, AA;
+    en oscuro repite el de fabrica). Los `--primary` y `--destructive` de
+    fabrica no se tocan: los usa el relleno de los primitivos `Button` y
+    `Badge`.
+  - Los mapas de estado del diff (`DISP_STATUS`, `ENT_STATUS`,
+    `PROC_STATUS`) y `claseDeTransaccion` pintan con tokens semanticos;
+    fuera la paleta cocida de los stores y de las vistas del area.
+  - Las tarjetas del area siguen el patron puro de `nucleo/vistas/Plc.vue`
+    y `Logs.vue`: `Card` + `CardHeader` (`CardTitle` + `CardDescription` +
+    `CardAction`) + `CardContent`, con el padding del primitivo. Los avisos
+    y errores pasan al primitivo `Alert` o a `Card` + `CardContent`.
+  - Guard nuevo `tokens_semanticos`
+    (`frontend/src/__tests__/tokens_semanticos.spec.js`): prohíbe las
+    clases de color de dominio con numero fuera de `src/components/ui/` y
+    los tests, con dos excepciones por marcador estable (`green-500`, el
+    token del proyecto, y el chip `COLORES_TIPO` del editor de bloques), y
+    comprueba el contrato de los tokens de texto.
+  - Verificado con `npm test` (27 ficheros / 342 tests en verde) y
+    `npm run build` correctos.
+- **Docs al dia** (este cambio): `docs/CAMBIOS_VISUALES.md` (los colores
+  de dominio dejan de ser deuda abierta y quedan como quedaron),
+  `docs/COMPARATIVA_REWRITE.md` (la deuda de dependencias, iconos,
+  colores y etiquetas provisionales marcada como resuelta; cifras al dia),
+  `docs/componentes-ui.md` (cuatro guards y la regla del token de texto),
+  `CHANGELOG.md` y este fichero.
 
 ## Decisiones técnicas
 
@@ -77,26 +77,17 @@ logs: la consola fija del pie pasa a ser una vista a página completa.
 
 ## Pendientes / Siguiente paso inmediato
 
-- **Los registros ya no se ven en la pantalla de `Bienvenida`**: el botón
-  del topbar solo existe dentro de un área. Es el hueco que dejó el
-  diseñador abierto: el aviso persistente de `BannerConfig` cubre la
-  pantalla de inicio, pero un fallo de conexión temprano ya no se ve
-  hasta entrar en un área. Si el operario lo pide, el arreglo es subir el
-  botón a la raíz de `App.vue`.
-- `avisosSinLeer` solo se limpia al abrir la vista: si el operario nunca
-  entra, el punto rojo sigue acumulándose (por diseño).
-- **Smoke en vivo contra un proyecto de PRUEBA de TIA**: solo el operario.
-  El refactor del logging toca el núcleo y los FB del área.
-- Quedan fuera de P1–P3, sin resolver a propósito: los prefijos de los
-  módulos de dominio (`entidades/sincronizacion.py`,
-  `dispositivos/sincronizacion.py`, `procesos/sincronizacion.py`); el
-  `logger.info` multilínea de la bandeja (L1-B6, cosmético); y
-  `procesos/generar_prevision.py` sigue acumulando avisos en el payload
-  `warnings` (lo consume el frontend de procesos, a diferencia de
-  dispositivos).
-- La auditoría de backend sigue con dos puntos pendientes por decisión del
-  operario: L7-5 (`abrir_proyecto` sin llamador en producción) y L2-7 (dos
-  instancias compartiendo `zc.log`). Detalle en `docs/AUDITORIA_BACKEND.md`.
+- **`git push` de la rama**: la rama `feature/ui-shadcn-puro` esta 3 commits
+  por delante de `origin` (la comparativa, la limpieza de dependencias y
+  los tokens semanticos); los docs de esta pasada salen en un commit
+  propio antes del push.
+- **Smoke en vivo contra TIA Portal**: solo lo puede correr el operario,
+  sobre una copia PRUEBA, nunca contra produccion.
+- **Comprobacion visual en navegador de las tarjetas reestructuradas**: no
+  se ha hecho. Los cambios son verificables con los tests y el CSS
+  compilado, pero el aspecto final (el padding de las tarjetas del area,
+  los `Alert` de los avisos y el color de los estados) no se ha medido en
+  el navegador.
 
 ## Editor de bloques (commits `e97e771` y `2826d23`)
 

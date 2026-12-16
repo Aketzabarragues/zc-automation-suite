@@ -9,10 +9,10 @@ app esta 100% alineada con el registro actual `reka-nova` de shadcn-vue
 registro hoy y se regeneran con el CLI, no se editan a mano (la unica
 excepcion deliberada es el contenedor de `Table.vue`, ver "Tablas: regla
 obligatoria"). Las vistas y los componentes de la aplicacion siguen las
-reglas de composicion de "Reglas de composicion". Los tokens de marca
-(navy Siemens, acento, estados) llegan en una fase posterior; hasta
-entonces la app se ve con el tema neutral de shadcn y los colores de
-dominio siguen en las vistas.
+reglas de composicion de "Reglas de composicion". Los colores de dominio
+salen de los tokens semanticos del tema (`frontend/src/style.css`): el
+guard `tokens_semanticos` no deja clases de paleta cruda fuera de
+`src/components/ui/` y los tests.
 
 ## Como anadir un componente
 
@@ -160,9 +160,9 @@ import Input from "@/components/ui/input";
 
 Reglas de la skill oficial de shadcn-vue, adaptadas a este repo. Cada regla
 lleva el par incorrecto/correcto; donde la regla se desvia del repo, la
-adaptacion va marcada. Los guards `controles_guard` y `medidas_guard` ya
-traducen a codigo parte de estas reglas (ver "Los dos guards"): la regla y el
-guard son la misma cosa.
+adaptacion va marcada. Los guards `imports_guard`, `controles_guard`,
+`medidas_guard` y `tokens_semanticos` ya traducen a codigo parte de estas
+reglas (ver "Los guards"): la regla y el guard son la misma cosa.
 
 ### Estilos y Tailwind
 
@@ -170,6 +170,14 @@ guard son la misma cosa.
   `variant`, despues tokens semanticos (`bg-primary`,
   `text-muted-foreground`), al ultimo variables CSS. Nunca pisar el color del
   primitivo con `class`.
+- El `--primary` y el `--destructive` de shadcn estan hechos para relleno
+  (`bg-primary` + `--primary-foreground`), no para texto: como texto no
+  pasan AA (el `--primary` de fabrica en oscuro da 2.03:1 sobre el card
+  oscuro; el `--destructive` de fabrica en claro da 3.99:1 sobre el fondo
+  tintado `bg-destructive/10`). Para texto estan los tokens del tema
+  `--primary-texto` (`text-primary-texto`) y `--destructive-texto`
+  (`text-destructive-texto`), con su contraste medido en
+  `frontend/src/style.css`.
 - Sin `space-x-*` / `space-y-*`: `flex` + `gap-*`.
 - `size-*` cuando ancho y alto son iguales: `size-10`, no `w-10 h-10`.
 - `truncate` en vez de `overflow-hidden text-ellipsis whitespace-nowrap`.
@@ -201,8 +209,8 @@ Correcto:
 
 Adaptaciones de esta seccion:
 
-- Paleta cruda prohibida, con la excepcion de los tokens del proyecto
-  `text-green-500` y `text-amber-500` (ver "Excepciones vivas").
+- Paleta cruda prohibida (la vigila `tokens_semanticos`), con la excepcion
+  del token del proyecto `--color-green-500` (ver "Excepciones vivas").
 - El `overflow-x-auto` que el CLI anade al contenedor de `Table.vue` es la
   unica excepcion deliberada de un primitivo (ver "Tablas: regla obligatoria").
 - El `cn` es el paquete npm oficial `cn` (shadcn-ui/cn), el mismo que usa el
@@ -353,7 +361,7 @@ llevan clase de tamano. La regla a seguir es no ponerla: los `cva` de los
 primitivos aplican `size-4` al svg salvo que ya lleve clase de tamano
 (`[svg:not([class*=size-])]`), asi que el `size-4` manual es innecesario
 salvo que se quiera otro tamano, y ese debe ser de la escala, no
-arbitrario (ver "Los dos guards").
+arbitrario (ver "Los guards").
 
 Quedan dos iconos con clase de tamano, y los dos son correctos: viven
 en un `div`, `p` o `span` propios, no dentro de un primitivo
@@ -477,9 +485,10 @@ text-sm`) vive en `src/components/ui/`, exento del guard de controles.
   escalas de Tailwind (`p-2`, `w-64`, `text-xs`, `min-h-56`).
 - `font-*` sobre un control para imitar el diseno anterior: los primitivos
   ya llevan su fuente y su peso.
-- Clases de paleta cruda (`bg-red-500`, `text-green-600`, ...): no en nada
-  nuevo; los usos de dominio existentes quedan inventariados en
-  `docs/CAMBIOS_VISUALES.md` para la fase de tokens.
+- Clases de paleta cruda (`bg-red-500`, `text-green-600`, ...): las vigila
+  el guard `tokens_semanticos` en todo `src/` fuera de `src/components/ui/`
+  y los tests; los estados salen de los tokens semanticos de
+  `frontend/src/style.css`.
 - Tokens legacy del tema anterior: `bg-surface*`, `text-ink*`,
   `border-line*`, `bg-shell*`, `text-on-shell*`, `text-accent`,
   `bg-accent`.
@@ -496,32 +505,45 @@ controles esta vacia. Las excepciones vivas son:
 
 - El chip de tipo de bloque de
   `frontend/src/nucleo/vistas/EditorBloques.vue` (`estiloTipo` y `COLORES_TIPO`):
-  color de dominio del tipo de bloque, con los valores en pixeles de TIA
-  Portal, pendiente de tokens. Lleva excepcion documentada en el guard de
-  medidas.
-- `text-green-500` y `text-amber-500`: son tokens del proyecto definidos en
-  `frontend/src/style.css` (`--color-green-500`, `--color-amber-500`), no
-  clases de paleta cruda. shadcn no trae color de exito ni de aviso; se usan
-  en la consola de logs y el faceplate de progreso.
+  color de dominio del tipo de bloque, con los colores de TIA Portal en
+  linea. Lleva excepcion por marcador estable en el guard de medidas y en
+  el guard `tokens_semanticos`.
+- `green-500`: el token del proyecto `--color-green-500` definido en
+  `frontend/src/style.css`, no una clase de paleta cruda. shadcn no trae
+  color de exito; lo usan el punto de estado del PLC (`Plc.vue`) y el
+  icono de paso hecho del faceplate (`FaceplateProgreso.vue`). El guard
+  `tokens_semanticos` lo reconoce como token del proyecto.
 
-## Los dos guards
+## Los guards
 
-`frontend/src/__tests__/controles_guard.spec.js` y
-`frontend/src/__tests__/medidas_guard.spec.js` vigilan todo `src/` excepto
-`src/components/ui/` y los tests.
+`frontend/src/__tests__/` lleva cuatro guards que vigilan todo `src/`
+excepto `src/components/ui/` y los tests:
 
+- **imports_guard**: todo `@import` de un `.css` de `src/` es local o
+  `tailwindcss` (los CSS de paquetes se vendorizan en `src/assets/`), y
+  ningun `.vue` ni `.js` de `src/` importa de `lucide-vue-next`: la app
+  tiene una sola libreria de iconos, `@lucide/vue`, la del registro
+  `reka-nova` que usan los primitivos.
 - **controles_guard**: parsea cada `.vue` y falla ante `<button>`,
   `<select>`, `<textarea>`, `<table>` (cualquier aparicion; la tabla va por
   el primitivo `Table` de `@/components/ui/table`) y ante cualquier `<input>`
   nativo (se usa el primitivo `Input`). Tambien falla si una excepcion
   declarada apunta a un elemento que ya no existe (excepcion obsoleta).
 - **medidas_guard**: falla ante cualquier clase con valor arbitrario con
-  unidad (`[..]` con `px`, `rem`, `em`, `vh`, `vw`, `ch`, `%` o `%`) en un
+  unidad (`[..]` con `px`, `rem`, `em`, `vh`, `vw`, `ch`, `%`) en un
   atributo `class`/`:class` y ante un `style` inline con valores en `px`. La
   unica excepcion documentada es el chip de tipo de bloque de
-  `EditorBloques.vue` (color de dominio en pixeles, pendiente de tokens); si
-  la excepcion apunta a un fragmento que ya no existe, el guard falla
-  (excepcion obsoleta).
+  `EditorBloques.vue` (color de dominio en pixeles); si la excepcion apunta
+  a un fragmento que ya no existe, el guard falla (excepcion obsoleta).
+- **tokens_semanticos**: falla ante cualquier clase utilitaria de color de
+  dominio con numero (`bg-`, `text-`, `border-`, `ring-` con
+  red|green|amber|blue|yellow|orange|emerald|slate|gray|zinc y tono
+  50..900). Excepciones documentadas por marcador estable: el token del
+  proyecto `green-500` y el chip `COLORES_TIPO` de `EditorBloques.vue`.
+  Ademas comprueba que los tres mapas de estado del diff
+  (`DISP_STATUS`, `ENT_STATUS`, `PROC_STATUS`) y `claseDeTransaccion`
+  pintan con tokens semanticos, y que `style.css` expone
+  `--primary-texto` y `--destructive-texto` con su valor por modo.
 
 Como se anade una excepcion al guard de controles: un objeto en
 `EXCEPCIONES_INPUT` con `fichero` (ruta relativa a `src/`), `marcador`
