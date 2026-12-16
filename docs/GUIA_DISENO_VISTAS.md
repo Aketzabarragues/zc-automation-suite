@@ -1,14 +1,18 @@
 ---
-description: "Guia canonica de diseno y composicion de vistas del frontend: la anatomia estandar de una vista (contenedor raiz, tarjeta pura, accion en CardAction, estado vacio, error y exito), las reglas de tablas, desplegables y controles, la politica de data-testid durante el refactor, el checklist de aceptacion y el orden de migracion de las vistas del area de alimentacion."
-read_if: "Antes de crear una vista nueva, de refactorizar o revisar una vista existente del frontend, de tocar el markup de una tarjeta, un boton de accion, un aviso, un estado vacio o una tabla, o de migrar una vista al patron puro de shadcn-vue."
+description: "Guia canonica de diseno y composicion de vistas del frontend: la anatomia estandar de una vista (contenedor raiz, tarjeta pura, accion en CardAction, estado vacio, y como se anuncian error, aviso y exito con toast), las reglas de tablas, desplegables y controles, la politica de data-testid durante el refactor, el checklist de aceptacion y el orden de migracion de las vistas del area de alimentacion."
+read_if: "Antes de crear una vista nueva, de refactorizar o revisar una vista existente del frontend, de tocar el markup de una tarjeta, un boton de accion, un aviso, un estado vacio o una tabla, de decidir si un error o un aviso se pinta en la vista o se anuncia con un toast, o de migrar una vista al patron puro de shadcn-vue."
 ---
 
 # Guia de diseno y composicion de vistas
 
 Como se compone una vista del frontend. La referencia son
-`frontend/src/nucleo/vistas/Plc.vue` y `frontend/src/nucleo/vistas/Logs.vue`:
-las dos vistas ya migradas al patron puro de `shadcn-vue` y el modelo que
-toda vista nueva debe seguir.
+`frontend/src/nucleo/vistas/Plc.vue` y
+`frontend/src/nucleo/vistas/EditorBloques.vue`: las dos vistas ya
+migradas al patron puro de `shadcn-vue` y el modelo que toda vista nueva
+debe seguir. `Logs.vue` es la tercera referencia, para el estado vacio y
+los contadores.
+
+Una vista que no encaje en este modelo no esta migrada: se migra.
 
 Esta guia es la mitad "vista" de las reglas. La mitad "primitivo" esta en
 [`componentes-ui.md`](componentes-ui.md): que primitivos hay, como se anaden
@@ -24,7 +28,8 @@ y que prohiben. El registro de lo que cambio en la migracion esta en
 ```
 
 - Flujo vertical, `max-w-6xl`, `mx-auto`, `gap-5`. Es el contenedor de
-  `Plc.vue:105` y `Logs.vue:133`.
+  `Plc.vue:105` y `Logs.vue:133`. `EditorBloques.vue:616` es el mismo
+  contenedor con la cadena de altura (`flex-1 min-h-0`).
 - **NUNCA** `items-center justify-center p-8`: eso centra la vista en
   vertical y rompe el ritmo del resto de la app.
 - **NUNCA** un scroll vertical propio. El scroll vertical UNICO de la
@@ -144,68 +149,73 @@ El estado vacio va en **su propia `Card`**, con `Empty` dentro:
   Un emoji a `text-5xl opacity-40` es la marca de la deuda visual.
 - El `Empty` va con su `Card` propia (`Plc.vue:267-281` y `368-389`), no
   mezclado con la tabla: si hay tabla, la tabla manda; si no hay, la tarjeta
-  del vacio la sustituye.
+  del vacio la sustituye. `EditorBloques.vue:627-638` es el mismo patron.
 - El `data-testid` del vacio se conserva.
 
-### 1.6 Errores
+### 1.6 Errores y avisos
 
-Los errores son el primitivo `Alert`, nunca un `div`:
+**En la vista no se pinta ningun error ni aviso: se anuncian con un
+toast.** El `Toaster` ya esta montado en la raiz del shell
+(`frontend/src/App.vue:104`) y trae los cuatro iconos (`success`, `info`,
+`warning`, `error`) en `frontend/src/components/ui/sonner/Sonner.vue`.
 
-```vue
-<Alert variant="destructive" data-testid="...">
-  <CircleXIcon />
-  <AlertTitle>No se pudo generar la prevision</AlertTitle>
-  <AlertDescription>{{ error }}</AlertDescription>
-</Alert>
+```js
+// en el store, no en la vista
+toast.error(error.message);
+toast.warning(aviso);
 ```
 
-- La variante `destructive` pinta `text-destructive` sobre `bg-card`; el
-  `AlertTitle` hereda ese color y el `AlertDescription` lo recibe al 90%
-  (`*:data-[slot=alert-description]:text-destructive/90`).
-- **El icono no lleva clase de color**: el `Alert` impone
-  `*:[svg]:text-current` a sus hijos SVG, asi que hereda el color del
-  `Alert`. Solo hay que envolverlo si el color es distinto del del
-  `Alert` (ver 1.7).
-- Si el aviso lleva superficie tintada, se pisan las clases: `cn` deja que
-  la clase que pase por `class` gane.
-- Si el error tiene un boton de cierre o una accion, va en `AlertAction`
-  (posicionado en la esquina por el primitivo).
-- El `Alert` lleva `role="alert"` implicito: el lector de pantalla lo
-  anuncia sin trabajo extra.
-- **NUNCA** `div.bg-card.border.border-border.rounded.p-3`.
+- El aviso lo emite el **store**, que es quien sabe que fallo: la vista
+  no decide ni pinta. El store del area no usa toast hoy
+  (`frontend/src/areas/alimentacion/stores/`); es lo que hay que anadir.
+- El trabajo terminado ya lo anuncia
+  `frontend/src/nucleo/stores/trabajos.js:82-86` (`toast.error` y
+  `toast.success`). Es el precedente de la regla y la razon por la que el
+  `Alert` de error de `Plc.vue` se elimino
+  (`docs/CAMBIOS_VISUALES.md`).
+- La vista NO repite el error. `Plc.vue` no tiene ni un mensaje de error.
+- Una **precondicion** que bloquea una accion se avisa con toast Y el
+  boton queda `disabled` con su `title` con el motivo: el toast avisa, el
+  boton explica. Ese es el patron de `Procesos.vue`.
+- **NUNCA** `div.bg-card.border.border-border.rounded.p-3`, ni `Alert`: esa
+  superficie cocida es lo que hay que sustituir.
+
+Lo que NO se lleva al toast es el **estado persistente**: que archivo hay
+cargado, que PLC esta seleccionado, cuantas filas tiene la prevision. Eso
+es contenido de la vista, no un mensaje, y se queda.
+
+El toast **es efimero**: el `Toaster` se monta sin props
+(`frontend/src/App.vue:104`), asi que dura lo que por defecto tenga
+`vue-sonner` y se cierra solo. Consecuencia: un mensaje que el operario
+tenga que leer con calma (una precondicion larga, el detalle de un
+fallo) no puede depender solo del toast. Para eso esta el `title` del
+boton deshabilitado, que es el motivo consultable de la accion
+(`frontend/src/areas/alimentacion/vistas/Procesos.vue:177-178`); el spec
+comprueba ese atributo
+(`frontend/src/areas/alimentacion/__tests__/procesos.spec.js:532`).
 
 ### 1.7 Feedback de exito
 
-El patron unico para las siete vistas. **`Alert` neutro con icono de
-exito en `text-success`**:
+Igual que el error: **el exito lo anuncia un toast**, no la vista.
 
-```vue
-<Alert data-testid="...">
-  <span class="text-success">
-    <CircleCheckIcon />
-  </span>
-  <AlertTitle>Aplicado correctamente</AlertTitle>
-  <AlertDescription>{{ detalle }}</AlertDescription>
-</Alert>
+```js
+toast.success("Aplicado correctamente");
 ```
 
-- **El color va en el envoltorio, no en el icono.** El `Alert` impone
-  `*:[svg]:text-current` a sus hijos SVG: una clase de color puesta en el
-  propio icono se pierde. Se envuelve en un `<span>` con la clase. El
-  precedente de esa forma esta en
-  `frontend/src/nucleo/componentes/FaceplateProgreso.vue:148-155`, que
-  envuelve el icono del estado en un `<span>` con la clase; ahi la clase es
-  `text-green-500`, que el guard `tokens_semanticos` deja pasar por ser un
-  token del proyecto. En las vistas del area la clase es `text-success`,
-  para que el estado se pinte con el token semantico.
-- El icono sin clase `size-` la recibe del primitivo
-  (`*[svg:not([class*=size-])]:size-4`): no hay que darle tamano.
-- `Alert` neutro = variante `default` = `bg-card text-card-foreground`.
-- Cuando el exito es un bloque con contenido denso (el resultado de crear
-  un proceso, con sus transacciones y su compilacion), se usa
-  **`Card` + `CardContent`** y el texto en `text-success`. Las dos formas
-  son validas; lo que NO es valido es el `div` cocido de antes.
-- `Alert` NO tiene variante de exito: no existe `variant="success"`.
+- El trabajo terminado ya usa `toast.success` en
+  `frontend/src/nucleo/stores/trabajos.js:85`.
+- Un exito que es **estado y no mensaje** (que archivo se ha cargado, que
+  se ha aplicado y cuando) no se lleva al toast: se queda en la vista con
+  el token `text-success`, porque el operario tiene que poder consultarlo
+  mientras trabaja. `frontend/src/areas/alimentacion/vistas/DefinicionProgramacion.vue:273-279`
+  es el caso: "Excel cargado" y el nombre del archivo.
+- El color va con los tokens semanticos: `text-success`, `text-warning`,
+  `text-destructive`, `text-primary-texto`, `text-muted-foreground`.
+- Cuando el resultado es un bloque con contenido denso (el resultado de
+  crear un proceso, con sus transacciones y su compilacion), va en
+  **`Card` + `CardContent`** con el texto en `text-success`.
+- Lo que NO es valido es el `div` cocido de antes
+  (`div.bg-card.border.border-success.rounded.p-3`).
 
 ## 2. Tablas, desplegables y controles
 
@@ -362,7 +372,49 @@ Ejemplos reales (specs del area de alimentacion):
 Lo que NO se hace: relajar la asercion para que pase sin cambiar el
 markup, ni borrar el `data-testid` para que el spec deje de encontrarlo.
 
-### 3.3 Los cuatro guards
+### 3.3 Los mensajes que pasan al toast
+
+Los specs del area buscan los mensajes por `data-testid` y por **texto**,
+dentro del wrapper de la vista:
+
+```js
+expect(wrapper.find('[data-testid="crear-error"]').text()).toContain("...");
+```
+
+Cuando un mensaje se va al toast, **esos specs hay que reescribirlos**: el
+toast no esta en el wrapper de la vista. Afectan a 14 aserciones en 7
+specs, que buscarian un elemento que ya no existe:
+
+| Spec | Testid |
+|---|---|
+| `entidades.spec.js:443` | `entidades-error` |
+| `dispositivos.spec.js:486` | `dispositivos-error` |
+| `procesos.spec.js:687,702` | `procesos-error`, `procesos-precond` |
+| `definicion_programacion.spec.js:196,202-203` | `definicion-error`, `definicion-error-cerrar` |
+| `crear_proceso.spec.js:255,278,432,460,584,596,647,913` | `crear-aviso`, `crear-minimos-aviso`, `crear-error`, `crear-colisiones`, `crear-preview-aviso` |
+
+Como el toast se emite desde el store, el spec comprueba el `toast` del
+`vue-sonner` (mockeado), igual que hace
+`frontend/src/nucleo/__tests__/sesion.spec.js:92`:
+
+```js
+expect(toast.error).toHaveBeenCalledWith("...");
+```
+
+La asercion funcional no se relaja: se cambia **de donde se mira**, no que
+se comprueba. El mensaje sigue siendo el mismo y con el mismo texto.
+
+Los `text-destructive` que asertan los specs
+(`entidades.spec.js:261`, `dispositivos.spec.js:291`,
+`procesos.spec.js:392`, `crear_proceso.spec.js:609`) son de **celdas de
+tabla**, no del mensaje de error: esos no se tocan.
+
+El caso de `definicion-error-cerrar` es distinto: el boton de cerrar el
+error desaparece con el mensaje. Si el error ya no esta en la vista, el
+boton tampoco: hay que borrar el `data-testid` y su asercion, porque el
+toast se cierra solo.
+
+### 3.4 Los cuatro guards
 
 `npm test` en `frontend/` los ejecuta. Todo cambio de vista tiene que
 pasarlos:
@@ -400,12 +452,17 @@ falla: hay que borrar la excepcion.
       izquierda (`frontend/src/nucleo/vistas/EditorBloques.vue:835-847` es
       la referencia).
 - [ ] Todo `Button` lleva `type="button"`.
-- [ ] No hay `div` con `bg-card border rounded p-3` donde deba ir un `Alert`.
-- [ ] Todo error es un `Alert` con `AlertTitle`/`AlertDescription`, y con
-      `AlertAction` si tiene cierre.
+- [ ] No hay `div` con `bg-card border rounded p-3` donde vaya un mensaje.
+- [ ] La vista NO pinta ningun error ni aviso: los anuncia un `toast`
+      desde el store. No hay `Alert` ni parrafo de error.
+- [ ] La vista NO repite el error de un trabajo: ya lo anuncia el toast
+      de `stores/trabajos.js`.
+- [ ] Toda precondicion que bloquea una accion va con toast y con el
+      boton `disabled` y su `title` con el motivo.
 - [ ] Todo estado vacio es un `Empty` en su propia `Card`, con `EmptyMedia`
       de icono lucide y CERO emojis.
-- [ ] Todo exito usa el patron de la seccion 1.7.
+- [ ] El exito que es estado y no mensaje (el archivo cargado, lo aplicado)
+      se queda en la vista con `text-success`.
 - [ ] Los iconos vienen de `@lucide/vue`; no hay emoji como icono de boton.
 - [ ] Los colores de estado salen de los tokens semanticos.
 - [ ] El contenedor de la tabla tiene minimo fijo de la escala (`min-h-56`),
@@ -443,16 +500,20 @@ mas sencilla a mas compleja, en commits de 1-2 ficheros:
 | # | Vista | Que hay que cambiar | Lo que el spec fija |
 |---|---|---|---|
 | 1 | `Inicio.vue` | contenedor raiz, `Card` horizontal, `CardAction`, iconos lucide, emojis fuera | el ORDEN de las tarjetas y el `data-testid` de cada boton |
-| 2 | `Entidades.vue` | `Alert` del error, tarjetas de N_MAX, contenedor de tabla, transacciones, boton de aplicar | el texto del resumen y del estado vacio |
+| 2 | `Entidades.vue` | el error cocido (lo anuncia el store con toast), tarjetas de N_MAX, contenedor de tabla, transacciones, boton de aplicar | el texto del resumen y del estado vacio |
 | 3 | `Dispositivos.vue` | lo mismo, mas las pestanas por tipo y el `Empty` en su propia `Card` | el texto del resumen y de las pestanas |
-| 4 | `Procesos.vue` | `Alert` del banner, tarjetas de accion como `Item`/`Card`, scroll de la `Card` | los `:title` de los botones deshabilitados y la ausencia de `procesos-contenido` sin modo |
-| 5 | `DefinicionProgramacion.vue` | `Alert` del error (con `AlertAction`) y de los avisos, contenedor de tabla, `Separator` (a medir antes de quitarlo), emojis de boton | el texto de cada `definicion-pestana-*` y del error |
-| 6 | `ComentariosProceso.vue` | `CardHeader`/`CardTitle`/`CardAction`, tarjetas de N_MAX, tabla, `Empty`, transacciones | el texto de la cabecera y del `procesos-bloques-tia` |
-| 7 | `CrearProceso.vue` | `CardHeader`/`CardAction`, panel de ruta, 3 contenedores de tabla, resultado, `h3` -> `CardTitle` | el `h2` y su texto, `flex-none` sin `min-h-0`, `min-h-56` + `overflow-auto`, y los `data-test` legacy |
+| 4 | `Procesos.vue` | el banner cocido (a toast), tarjetas de accion como `Item`/`Card`, scroll de la `Card` | los `:title` de los botones deshabilitados y la ausencia de `procesos-contenido` sin modo |
+| 5 | `DefinicionProgramacion.vue` | el error y los avisos cocidos (a toast), contenedor de tabla, `Separator` (a medir antes de quitarlo), emojis de boton | el texto de cada `definicion-pestana-*` y del error |
+| 6 | `ComentariosProceso.vue` | `CardHeader`/`CardTitle`/`CardAction`, los dos `Alert` (a toast), tarjetas de N_MAX, tabla, `Empty`, transacciones | el texto de la cabecera y del `procesos-bloques-tia` |
+| 7 | `CrearProceso.vue` | `CardHeader`/`CardAction`, los cinco `Alert` (a toast), panel de ruta, 3 contenedores de tabla, resultado, `h3` -> `CardTitle` | el `h2` y su texto, `flex-none` sin `min-h-0`, `min-h-56` + `overflow-auto`, y los `data-test` legacy |
 
-Los pasos 2 y 3 fijan el ritmo de las superficies cocidas (el `Alert` de
-error, el contenedor de tabla, el bloque de transacciones) que los pasos 6 y
-7 reutilizan: conviene hacerlos antes.
+Los pasos 2 y 3 fijan el ritmo de las superficies cocidas (el error como
+toast, el contenedor de tabla, el bloque de transacciones) que los pasos 6
+y 7 reutilizan: conviene hacerlos antes.
+
+El toast lo emite el **store** de cada area, no la vista. Cada store de
+`frontend/src/areas/alimentacion/stores/` tiene que importar `toast` de
+`vue-sonner` y avisar en el `catch` donde hoy guarda `this.error`.
 
 Al final, un paso de barrido para lo que este repetido en varias vistas:
 
