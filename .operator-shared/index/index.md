@@ -149,6 +149,23 @@ Ningun objeto .NET sale de aqui: se devuelven `dict`, `list`, `str`, `int` y `bo
 - `vistas/DefinicionProgramacion.vue` — Definicion de programacion.
 - `stores/` — `excel.js`, `dispositivos.js`, `entidades.js`, `procesos.js`, `crear_proceso.js`.
 
+### `frontend/demo/` — Demo visual de las vistas del area
+
+HTML autocontenido, uno por vista, con las cuatro variantes de diseno (literal,
+compacta, guiado, densa-operativa) en pestañas. Sirve para elegir el diseno con
+el que se migra cada vista; no sustituye a la app.
+
+- `index.html` — El indice de las siete vistas.
+- `vistas/*.html` — Una vista por fichero (`inicio`, `entidades`,
+  `dispositivos`, `procesos`, `definicion-programacion`, `comentarios-proceso`,
+  `crear-proceso`).
+- `capturas/` — Una captura por variante (28).
+- `INFORME.md` — Que cambia cada variante respecto de A, cual se recomienda y
+  las decisiones que se tomaron al maquetar.
+- `_base.css`, `_shell.html`, `_iconos.md` — Base comun: tokens de `style.css`,
+  plantilla y catalogo de iconos de lucide.
+- `_capturar.mjs`, `_medidas.json` — Verificador Playwright y sus medidas.
+
 ### `tests/` — Suite de pytest (espeja `backend/zc_suite/`)
 
 - `conftest.py` — Fixtures compartidos (van aqui, no como funciones importadas).
