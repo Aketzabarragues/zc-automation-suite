@@ -230,6 +230,46 @@ aplicar debe quedar fuera del scroll.
 - Los ficheros `_base.css`, `_shell.html`, `_iconos.md`, `_capturar.mjs` y
   `_medidas.json` son apoyo de la demo, no deliverable.
 
+## Paridad con la app real (medida, no supuesta)
+
+La demo no se comparo con la guia sino con la APP REAL servida en
+`localhost:4317/?demo=1` (vista PLC, la referencia migrada): mismo metodo,
+`getComputedStyle()` en los dos lados. Lo que se encontro y se corrigio:
+
+| Hallazgo | Causa | Correccion |
+|---|---|---|
+| `box-sizing: content-box` en toda la demo | La demo no traia el preflight de Tailwind (`*,::before,::after{box-sizing:border-box;border:0 solid;margin:0;padding:0}`) | El reset, copiado tal cual, en `_base.css` |
+| El `Badge` media 26px en vez de 20px | Consecuencia del anterior: `height:1.25rem` + padding + borde, en content-box | Lo mismo |
+| El boton tenia 1px de padding vertical | El UA de Chrome pone `padding:1px 6px` en `<button>`; el reset de Tailwind lo anula | El reset, y `padding: 0 …` en `.button` |
+| Padding del lado del icono: 10px en vez de 8px | El repo ajusta ese lado con `has-data-[icon=inline-start]:pl-2`; la demo no lo reproducia | Los 114 botones con icono llevan `data-icon="inline-start"` y el CSS reproduce el ajuste (`pl-1.5` en `sm`, `pl-2` en `default`) |
+| `CardHeader` sin `rounded-t-xl` | El primitivo lo lleva | Anadido |
+| `align-items: start` en vez de `flex-start` | Valor hardcodeado | Corregido |
+
+Lo que ya coincidia y se dejo como estaba: `Card` (radio 14px, `py 16px`,
+`gap 16px`, fondo `oklch(1 0 0)`, `overflow:hidden`), `CardHeader`,
+`CardTitle` (16px/22px/500), `CardDescription` (14px/20px, muted),
+`CardContent`, `CardAction`, `Button default` (32px, radio 10px, `pl 8px`/
+`pr 10px`) y `Badge` (20px, radio 26px, padding 8px).
+
+## El skeleton: decision y por que
+
+Se pregunto si los estados de carga deberian pintarse con el primitivo
+`Skeleton` en vez de con `Empty`. Decision: **NO, salvo donde ya esta**.
+
+| Caso | Decision | Razon |
+|---|---|---|
+| Sin prevision todavia | NO | No hay trabajo en curso: el skeleton dice "cargando" y la verdad es "no hay nada". El `Empty` con su CTA es el patron de la guia 1.5. |
+| Prevision GENERANDOSE | NO | El store no borra la prevision anterior (`stores/dispositivos.js:52`): la tabla sigue legible y taparla destruye informacion. Ademas el avance ya lo pinta el faceplate global y el boton lleva su `Spinner`. |
+| Excel subiendo / parseandose | SI | Es el unico caso honesto: el area de contenido se vacia de verdad y el trabajo la va a rellenar con esa forma. **Ya esta en el codigo** (`DefinicionProgramacion.vue:420-421`). |
+| Tabla que se repinta al cambiar de tipo | NO | `filas` es un `computed` que filtra la prevision ya cargada en cliente (`Dispositivos.vue:73-76`): es instantaneo, no hay carga que representar. |
+
+El ciclo `Empty -> boton con Spinner + faceplate -> datos` ya esta completo. Un
+skeleton en "generando" seria un segundo signal redundante que ademas oculta la
+prevision vigente.
+
+La unica diferencia que arrastro la demo: el skeleton de carga llevaba `w-96`
+en vez del `w-64` de la app. Corregido.
+
 ## Pendiente para el operario
 
 - **Decidir la variante por vista.** La tabla de arriba es la propuesta; las

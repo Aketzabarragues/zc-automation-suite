@@ -108,6 +108,21 @@ body {
   line-height: 1.25rem;
 }
 
+/* ── el reset de Tailwind (preflight) ─────────────────────────────────────
+   El repo lo hereda del preflight de Tailwind v4: `box-sizing:border-box`,
+   `border:0 solid`, `margin:0`, `padding:0` en TODO. Sin el, los primitivos
+   de la demo miden distinto: el `.badge` (alto + padding + borde) crece 6px
+   y el boton nativo del Chrome deja 1px de padding vertical. */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+
 /* ── utilidades de texto ───────────────────────────────────────────────── */
 
 .text-xs { font-size: 0.75rem; line-height: 1rem; }
@@ -370,7 +385,10 @@ body {
   padding-left: 1rem;
   padding-right: 1rem;
   grid-template-rows: auto auto;
-  align-items: start;
+  align-items: flex-start;
+  /* El primitivo lleva `rounded-t-xl` (lo pone el Card, que lo recorta). */
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
 }
 .card-header:has([data-slot="card-action"]) {
   grid-template-columns: 1fr auto;
@@ -417,8 +435,9 @@ body {
   white-space: nowrap;
   border-radius: var(--radius-lg);
   border: 1px solid transparent;
-  padding-left: 0.625rem;
-  padding-right: 0.625rem;
+  /* Tailwind resetea el padding del boton nativo; sin esto el UA deja 1px
+     vertical, que el repo no tiene. */
+  padding: 0 0.625rem;
   height: 2rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -429,6 +448,9 @@ body {
 }
 .button svg { width: 1rem; height: 1rem; pointer-events: none; flex-shrink: 0; }
 .button[data-icon="inline-start"] svg { margin-right: 0.125rem; }
+/* El repo ajusta el lado del icono: `has-data-[icon=inline-start]:pl-2`. */
+.button[data-icon="inline-start"] { padding-left: 0.5rem; }
+.button[data-icon="inline-end"] { padding-right: 0.5rem; }
 
 .button.default { background-color: var(--primary); color: var(--primary-foreground); }
 .button.default:hover { background-color: color-mix(in oklab, var(--primary) 80%, transparent); }
@@ -462,9 +484,13 @@ body {
   height: auto;
 }
 
-.button.sm { height: 1.75rem; gap: 0.25rem; padding-left: 0.625rem; padding-right: 0.625rem; font-size: 0.8rem; border-radius: min(var(--radius-md), 12px); }
+.button.sm { height: 1.75rem; gap: 0.25rem; padding: 0 0.625rem; font-size: 0.8rem; line-height: 1.143rem; border-radius: min(var(--radius-md), 12px); }
+.button.sm[data-icon="inline-start"] { padding-left: 0.375rem; }
+.button.sm[data-icon="inline-end"] { padding-right: 0.375rem; }
 .button.sm svg { width: 0.875rem; height: 0.875rem; }
-.button.xs { height: 1.5rem; gap: 0.25rem; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.75rem; border-radius: min(var(--radius-md), 10px); }
+.button.xs { height: 1.5rem; gap: 0.25rem; padding: 0 0.5rem; font-size: 0.75rem; line-height: 1rem; border-radius: min(var(--radius-md), 10px); }
+.button.xs[data-icon="inline-start"] { padding-left: 0.25rem; }
+.button.xs[data-icon="inline-end"] { padding-right: 0.25rem; }
 .button.xs svg { width: 0.75rem; height: 0.75rem; }
 .button.icon { width: 2rem; height: 2rem; padding: 0; }
 .button.icon-xs { width: 1.5rem; height: 1.5rem; padding: 0; border-radius: min(var(--radius-md), 10px); }
@@ -934,7 +960,6 @@ input[type="file"].input::file-selector-button {
 }
 .demo-nota-inner svg { width: 0.875rem; height: 0.875rem; flex-shrink: 0; margin-top: 0.125rem; }
 .demo-nota-inner b { color: var(--foreground); font-weight: 500; }
-
     </style>
   </head>
   <body>
@@ -946,7 +971,7 @@ input[type="file"].input::file-selector-button {
             <h1>Definicion programacion</h1>
             <p>Consulta del Excel maestro del area de alimentacion — 4 variantes de diseno sobre los mismos data-testid.</p>
             <div style="margin-left:auto;display:flex;gap:0.375rem;align-items:center">
-              <button type="button" class="button outline sm" id="btn-tema" title="Alternar claro / oscuro">
+              <button type="button" class="button outline sm" id="btn-tema" title="Alternar claro / oscuro" data-icon="inline-start">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
                 Tema
               </button>
@@ -997,7 +1022,7 @@ input[type="file"].input::file-selector-button {
     <div class="card-content flex flex-col gap-2">
       <div class="flex items-center gap-3">
         <input type="file" class="input flex-1" data-testid="definicion-fichero" accept=".xlsx" />
-        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
+        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
       </div>
       <div class="text-xs">
         <p class="text-success font-semibold flex items-center gap-1.5" data-testid="definicion-cargado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>Excel cargado</p>
@@ -1018,10 +1043,10 @@ input[type="file"].input::file-selector-button {
     <div class="card-content flex flex-col gap-3">
       <div data-testid="definicion-pestanas">
         <div class="tabs-list w-max min-w-full">
-          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
+          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
         </div>
       </div>
       <div class="table-wrap min-h-56 rounded-lg border border-border" data-testid="definicion-tabla">
@@ -1048,7 +1073,7 @@ input[type="file"].input::file-selector-button {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
         <div class="alert-title">No se pudo leer el Excel</div>
         <div class="alert-description">Hoja «Dispositivos» sin cabeceras reconocidas.</div>
-        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       </div>
       <div class="card">
         <div class="card-content flex flex-col gap-3">
@@ -1094,7 +1119,7 @@ input[type="file"].input::file-selector-button {
           </div>
           <p class="flex items-center gap-2 text-xs text-muted-foreground" data-testid="definicion-subiendo"><span class="spinner"></span>Subiendo el Excel…</p>
           <div class="flex flex-col gap-3" data-testid="definicion-cargando">
-            <div class="skeleton h-8 w-96"></div>
+            <div class="skeleton h-8 w-64"></div>
             <div class="skeleton h-40 w-full"></div>
           </div>
         </div>
@@ -1126,7 +1151,7 @@ input[type="file"].input::file-selector-button {
     <div class="card-content flex flex-col gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <input type="file" class="input flex-1" data-testid="definicion-fichero" accept=".xlsx" />
-        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
+        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
         <span class="text-xs text-success font-semibold flex items-center gap-1" data-testid="definicion-cargado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>Excel cargado</span>
         <span class="text-xs text-muted-foreground flex items-center gap-1" data-testid="definicion-archivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a2 2 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg><span class="font-mono text-foreground">maestro_2026_01.xlsx</span></span>
       </div>
@@ -1145,10 +1170,10 @@ input[type="file"].input::file-selector-button {
     <div class="card-content flex flex-col gap-2">
       <div data-testid="definicion-pestanas">
         <div class="tabs-list w-max min-w-full">
-          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
+          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
         </div>
       </div>
       <div class="table-wrap min-h-56 rounded-lg border border-border" data-testid="definicion-tabla">
@@ -1175,7 +1200,7 @@ input[type="file"].input::file-selector-button {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
         <div class="alert-title">No se pudo leer el Excel</div>
         <div class="alert-description">Hoja «Dispositivos» sin cabeceras reconocidas.</div>
-        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       </div>
       <div class="card">
         <div class="card-content flex flex-col gap-2">
@@ -1209,7 +1234,7 @@ input[type="file"].input::file-selector-button {
           </div>
           <p class="flex items-center gap-2 text-xs text-muted-foreground" data-testid="definicion-subiendo"><span class="spinner"></span>Subiendo el Excel…</p>
           <div class="flex flex-col gap-2" data-testid="definicion-cargando">
-            <div class="skeleton h-8 w-96"></div>
+            <div class="skeleton h-8 w-64"></div>
             <div class="skeleton h-40 w-full"></div>
           </div>
         </div>
@@ -1263,7 +1288,7 @@ input[type="file"].input::file-selector-button {
     <div class="card-content flex flex-col gap-2">
       <div class="flex items-center gap-3">
         <input type="file" class="input flex-1" data-testid="definicion-fichero" accept=".xlsx" />
-        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
+        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
       </div>
       <p class="flex items-center gap-1.5 text-xs text-muted-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Durante la subida el boton se deshabilita: el parseo es un trabajo y no se puede relanzar.</p>
       <div class="text-xs">
@@ -1285,10 +1310,10 @@ input[type="file"].input::file-selector-button {
     <div class="card-content flex flex-col gap-3">
       <div data-testid="definicion-pestanas">
         <div class="tabs-list w-max min-w-full">
-          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
+          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
         </div>
       </div>
       <div class="table-wrap min-h-56 rounded-lg border border-border" data-testid="definicion-tabla">
@@ -1316,7 +1341,7 @@ input[type="file"].input::file-selector-button {
             <span class="badge secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>Trabajo</span>
             <span class="truncate text-xs text-muted-foreground">Carga de Excel — 2/2</span>
           </div>
-          <button type="button" class="button ghost icon-xs" title="Cerrar (limpiar el progreso)" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          <button type="button" class="button ghost icon-xs" title="Cerrar (limpiar el progreso)" aria-label="Cerrar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       </div>
       <div class="card-content flex flex-col gap-2">
@@ -1354,7 +1379,7 @@ input[type="file"].input::file-selector-button {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
         <div class="alert-title">No se pudo leer el Excel</div>
         <div class="alert-description">Hoja «Dispositivos» sin cabeceras reconocidas.</div>
-        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       </div>
       <div class="card">
         <div class="card-content flex flex-col gap-3">
@@ -1388,7 +1413,7 @@ input[type="file"].input::file-selector-button {
           </div>
           <p class="flex items-center gap-2 text-xs text-muted-foreground" data-testid="definicion-subiendo"><span class="spinner"></span>Subiendo el Excel…</p>
           <div class="flex flex-col gap-3" data-testid="definicion-cargando">
-            <div class="skeleton h-8 w-96"></div>
+            <div class="skeleton h-8 w-64"></div>
             <div class="skeleton h-40 w-full"></div>
           </div>
         </div>
@@ -1418,7 +1443,7 @@ input[type="file"].input::file-selector-button {
       <div class="card-description">Cache del ultimo Excel subido — solo lectura.</div>
       <div class="card-action flex flex-wrap items-center gap-2" data-slot="card-action">
         <span class="badge secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a2 2 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>maestro_2026_01.xlsx</span>
-        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
+        <button type="button" class="button outline sm" data-testid="definicion-reseleccionar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Volver a seleccionar</button>
       </div>
     </div>
     <div class="card-content flex flex-col gap-2">
@@ -1435,10 +1460,10 @@ input[type="file"].input::file-selector-button {
       </div>
       <div data-testid="definicion-pestanas">
         <div class="tabs-list line w-max min-w-full">
-          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
-          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
+          <button type="button" class="tab-trigger" data-state="active" data-testid="definicion-pestana-configuracion" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Configuración <span class="ml-2 text-xs opacity-70">(6)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-dispositivos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></svg>Dispositivos <span class="ml-2 text-xs opacity-70">(17)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-procesos" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Procesos <span class="ml-2 text-xs opacity-70">(13)</span></button>
+          <button type="button" class="tab-trigger" data-testid="definicion-pestana-entidades" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 mr-1" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Entidades <span class="ml-2 text-xs opacity-70">(9)</span></button>
         </div>
       </div>
       <div class="table-wrap min-h-72 rounded-lg border border-border" data-testid="definicion-tabla">
@@ -1457,7 +1482,7 @@ input[type="file"].input::file-selector-button {
         </table>
       </div>
       <div>
-        <button type="button" class="collapsible-trigger" data-collapsible-trigger aria-controls="def-D-subpestanas" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Subpestanas de Dispositivos y Procesos</button>
+        <button type="button" class="collapsible-trigger" data-collapsible-trigger aria-controls="def-D-subpestanas" aria-expanded="false" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Subpestanas de Dispositivos y Procesos</button>
         <div id="def-D-subpestanas" hidden class="mt-2 flex flex-col gap-2">
           <div data-testid="definicion-subpestanas-dispositivos">
             <div class="tabs-list w-max min-w-full">
@@ -1485,7 +1510,7 @@ input[type="file"].input::file-selector-button {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
         <div class="alert-title">No se pudo leer el Excel</div>
         <div class="alert-description">Hoja «Dispositivos» sin cabeceras reconocidas.</div>
-        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+        <div class="alert-action"><button type="button" class="button ghost icon" title="Cerrar el aviso" aria-label="Cerrar" data-testid="definicion-error-cerrar" data-icon="inline-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       </div>
       <div class="card">
         <div class="card-content flex flex-col gap-2">
@@ -1504,7 +1529,7 @@ input[type="file"].input::file-selector-button {
           </div>
           <p class="flex items-center gap-2 text-xs text-muted-foreground" data-testid="definicion-subiendo"><span class="spinner"></span>Subiendo el Excel…</p>
           <div class="flex flex-col gap-2" data-testid="definicion-cargando">
-            <div class="skeleton h-8 w-96"></div>
+            <div class="skeleton h-8 w-64"></div>
             <div class="skeleton h-40 w-full"></div>
           </div>
         </div>
