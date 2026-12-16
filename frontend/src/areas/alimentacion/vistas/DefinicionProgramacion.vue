@@ -8,7 +8,7 @@
  * termina, asi que la vista se recarga sola.
  */
 import { computed, onMounted, ref, watch } from "vue";
-import { ChartColumnIcon } from "lucide-vue-next";
+import { ChartColumnIcon } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
   Empty,

@@ -7,7 +7,7 @@
  * boton de conectar aqui: la conexion se hace en la vista PLC.
  */
 import { computed } from "vue";
-import { CpuIcon, ScrollTextIcon } from "lucide-vue-next";
+import { CpuIcon, ScrollTextIcon } from "@lucide/vue";
 import {
   Breadcrumb,
   BreadcrumbItem,

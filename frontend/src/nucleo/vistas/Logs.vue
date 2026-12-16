@@ -9,7 +9,7 @@
  * de cada linea se despliega bajo el mensaje con un boton.
  */
 import { computed, onMounted, ref, watch } from "vue";
-import { ScrollTextIcon, Trash2Icon } from "lucide-vue-next";
+import { ScrollTextIcon, Trash2Icon } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

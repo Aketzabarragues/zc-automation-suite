@@ -17,7 +17,7 @@ import {
   FolderOpenIcon,
   PlugIcon,
   TriangleAlertIcon,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
