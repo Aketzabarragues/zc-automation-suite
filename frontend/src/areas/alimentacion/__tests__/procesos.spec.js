@@ -310,13 +310,15 @@ describe("Procesos", () => {
     ).toBeUndefined();
   });
 
-  it("el boton de generar muestra la lupa una sola vez", async () => {
+  it("el boton de generar lleva su icono y el texto literal", async () => {
     const { wrapper } = montarConTodo();
     await flushPromises();
     await abrirComentarios(wrapper);
 
     const boton = wrapper.find('[data-testid="proc-sync-generate-preview"]');
-    expect(boton.text()).toBe("\u{1F50D} Generar Previsión");
+    expect(boton.find("svg").exists()).toBe(true);
+    expect(boton.text()).toContain("Generar Previsión");
+    expect(boton.text()).not.toContain("🔍");
   });
 
   it("sin prevision enseña el estado vacio", async () => {
@@ -329,7 +331,7 @@ describe("Procesos", () => {
       "Sin prevision generada.",
     );
     expect(wrapper.find('[data-testid="procesos-vacio"]').text()).toContain(
-      'Pulsa "🔍 Generar Previsión" para ver el diff completo.',
+      'Pulsa "Generar Previsión" para ver el diff completo.',
     );
     expect(wrapper.find('[data-testid="procesos-tabla"]').exists()).toBe(false);
   });
@@ -365,7 +367,7 @@ describe("Procesos", () => {
     await abrirComentarios(wrapper);
 
     const cabecera = wrapper.find('[data-testid="procesos-comentarios"]');
-    expect(cabecera.find("h2").text()).toBe("💬 Actualizar comentarios de DB");
+    expect(cabecera.find("h2").text()).toContain("Actualizar comentarios de DB");
     const texto = cabecera.text();
     expect(texto).toContain("Proceso");
     expect(texto).toContain("CPR");
@@ -651,7 +653,7 @@ describe("Procesos", () => {
 
     const aplicado = wrapper.find('[data-testid="procesos-aplicado"]');
     expect(aplicado.exists()).toBe(true);
-    expect(aplicado.text()).toContain("✓ Aplicado:");
+    expect(aplicado.text()).toContain("Aplicado:");
   });
 
   it("el estado de cada transaccion se ve al terminar la sincronizacion", async () => {
@@ -676,7 +678,7 @@ describe("Procesos", () => {
     expect(bloque.text()).toContain("Comentarios: confirmada");
   });
 
-  it("el error de la sincronizacion se ve en la vista", async () => {
+  it("el error de la sincronizacion se anuncia por toast y no se pinta en la vista", async () => {
     const { wrapper, trabajos } = montarConPrevision();
     await flushPromises();
     await abrirComentarios(wrapper);
@@ -692,9 +694,9 @@ describe("Procesos", () => {
     });
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="procesos-error"]').text()).toContain(
-      "La transaccion de N_MAX se revirtio",
-    );
+    expect(toast.error).toHaveBeenCalledWith("La transaccion de N_MAX se revirtio");
+    expect(wrapper.find('[data-testid="procesos-error"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="procesos-transacciones"]').exists()).toBe(false);
   });
 
   it("las precondiciones no cumplidas se avisan", async () => {

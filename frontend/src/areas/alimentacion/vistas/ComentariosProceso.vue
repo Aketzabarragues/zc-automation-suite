@@ -12,10 +12,16 @@
  * dialogo de confirmacion y el estado de las transacciones tambien.
  */
 import { computed, ref } from "vue";
-import { Alert } from "@/components/ui/alert";
+import {
+  CircleCheckIcon,
+  MessageSquareIcon,
+  SearchIcon,
+  SquareCheckBigIcon,
+  TriangleAlertIcon,
+} from "@lucide/vue";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -106,17 +112,15 @@ const nombreProceso = computed(() => (props.proceso ? props.proceso.nombre : "")
 /** El codigo del proceso, para la cabecera. */
 const codigoProceso = computed(() => (props.proceso ? props.proceso.codigo : ""));
 
-/**
- * El banner de precondiciones: los bloques que faltan en el PLC.
- */
-const precondError = computed(() => {
-  const p = previsionProceso.value;
-  if (!p) return null;
-  if (p.precondiciones_ok) return null;
-  return p.missing_blocks && p.missing_blocks.length > 0
-    ? p.missing_blocks.join(" · ")
-    : "Precondiciones no cumplidas";
-});
+/** `true` si la prevision del proceso incumple las precondiciones. */
+const precondIncumplidas = computed(() =>
+  Boolean(previsionProceso.value && !previsionProceso.value.precondiciones_ok),
+);
+
+/** Los bloques que faltan en el PLC, unidos con ` · ` (vacio si no hay). */
+const precondBloques = computed(() =>
+  (previsionProceso.value?.missing_blocks || []).join(" · "),
+);
 
 /**
  * Las filas del bloque "Bloques TIA objetivo", con la marca de presencia en
@@ -229,18 +233,18 @@ function estadoDe(fila) {
 /**
  * El texto del boton de generar.
  *
- * La lupa estatica vive en su propio `<span>`; mientras genera, el boton
- * lleva un `<Spinner />` en su lugar (el texto no la duplica).
+ * La lupa estatica es un `<SearchIcon />`; mientras genera, el boton lleva
+ * un `<Spinner />` en su lugar (el texto no la duplica).
  */
 const textoGenerar = computed(() => {
   if (procesos.generando) return "Generando…";
   return "Generar Previsión";
 });
 
-/** El texto del boton de aplicar (el Spinner de carga va aparte). */
+/** El texto del boton de aplicar (el icono y el Spinner de carga van aparte). */
 const textoAplicar = computed(() => {
   if (procesos.aplicando) return "Aplicando…";
-  return "✅ Aplicar al PLC";
+  return "Aplicar al PLC";
 });
 
 /** El motivo por el que el boton de aplicar esta deshabilitado. */
@@ -295,11 +299,14 @@ async function confirmar() {
 </script>
 
 <template>
-  <section class="flex-none flex flex-col" data-testid="procesos-comentarios">
+  <div class="flex flex-col gap-3" data-testid="procesos-comentarios">
     <!-- ── la cabecera ────────────────────────────────────────────── -->
-    <header class="flex justify-between items-start mb-4">
+    <header class="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h2 class="text-lg font-bold text-foreground">💬 Actualizar comentarios de DB</h2>
+        <h2 class="text-lg font-bold text-foreground flex items-center gap-2">
+          <MessageSquareIcon class="size-4" aria-hidden="true" />
+          Actualizar comentarios de DB
+        </h2>
         <p v-if="proceso" class="text-xs text-muted-foreground mt-0.5">
           Proceso
           <span class="font-semibold text-foreground">{{ nombreProceso }}</span>
@@ -346,66 +353,59 @@ async function confirmar() {
           @click="generar"
         >
           <Spinner v-if="procesos.generando" data-icon="inline-start" />
-          <span v-else aria-hidden="true">🔍</span>
+          <SearchIcon v-else data-icon="inline-start" />
           {{ textoGenerar }}
         </Button>
       </div>
     </header>
 
-    <!-- ── el error del flujo ─────────────────────────────────────── -->
-    <Alert
-      v-if="procesos.error"
-      class="mb-3 bg-destructive/10 border-destructive text-destructive-texto"
-      data-testid="procesos-error"
-    >
-      ⚠️ {{ procesos.error }}
-    </Alert>
-
     <!-- ── el banner de precondiciones ────────────────────────────── -->
     <Alert
-      v-if="precondError"
-      class="mb-3 bg-warning/10 border-warning text-warning"
+      v-if="precondIncumplidas"
+      class="bg-warning/10 border-warning text-warning"
       data-testid="procesos-precond"
     >
-      ⚠️ Precondiciones no cumplidas: {{ precondError }}
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertTitle>Precondiciones no cumplidas</AlertTitle>
+      <AlertDescription v-if="precondBloques">
+        Faltan en el PLC: {{ precondBloques }}
+      </AlertDescription>
     </Alert>
 
     <!-- ── los bloques TIA objetivo ───────────────────────────────── -->
-    <Card
+    <div
       v-if="previsionProceso && previsionProceso.db_param_name"
-      class="mb-3"
+      class="rounded-lg border border-border p-3 text-xs"
       data-testid="procesos-bloques-tia"
     >
-      <CardContent class="text-xs">
-        <div class="text-muted-foreground mb-1 font-semibold">Bloques TIA objetivo</div>
-        <div
-          v-for="row in nombresTiaConEstado"
-          :key="row.label"
-          class="font-mono"
-          :class="row.existe === false ? 'text-destructive' : 'text-foreground'"
-        >
-          {{ row.label }}:
-          <span class="font-semibold">{{ row.nombre }}</span>
-          <span v-if="row.existe === false" class="ml-1 text-xs text-destructive">
-            (no existe en PLC)
-          </span>
-        </div>
-      </CardContent>
-    </Card>
+      <div class="text-muted-foreground mb-1 font-semibold">Bloques TIA objetivo</div>
+      <div
+        v-for="row in nombresTiaConEstado"
+        :key="row.label"
+        class="font-mono"
+        :class="row.existe === false ? 'text-destructive' : 'text-foreground'"
+      >
+        {{ row.label }}:
+        <span class="font-semibold">{{ row.nombre }}</span>
+        <span v-if="row.existe === false" class="ml-1 text-xs text-destructive">
+          (no existe en PLC)
+        </span>
+      </div>
+    </div>
 
     <!-- ── las tarjetas de N_MAX ──────────────────────────────────── -->
     <div
       v-if="tarjetasNMax.length > 0"
-      class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3"
+      class="grid grid-cols-3 gap-2"
       data-testid="proc-sync-nmax-cards"
     >
       <div
         v-for="tarjeta in tarjetasNMax"
         :key="tarjeta.name"
         :data-testid="'proc-sync-nmax-' + tarjeta.kind"
-        class="bg-card border border-border rounded p-3"
+        class="rounded-lg border border-border p-3"
       >
-        <div class="text-xs uppercase text-muted-foreground">
+        <div class="text-xs uppercase tracking-widest text-muted-foreground">
           {{ procesos.etiquetaNMax(tarjeta) }}
         </div>
         <div class="text-xl font-bold">
@@ -430,7 +430,7 @@ async function confirmar() {
     </div>
 
     <!-- ── las pestanas de los arrays ─────────────────────────────── -->
-    <Tabs v-if="hayPrevision" v-model="pestanaActiva" class="flex flex-col">
+    <Tabs v-if="hayPrevision" v-model="pestanaActiva">
       <div class="overflow-x-auto" data-testid="procesos-pestanas">
         <TabsList class="w-max min-w-full">
           <TabsTrigger v-for="array in ARRAYS" :key="array" :value="array">
@@ -443,7 +443,7 @@ async function confirmar() {
       </div>
 
       <!-- ── la tabla del diff ──────────────────────────────────────── -->
-      <div class="flex-1 min-h-56 bg-card border border-border rounded overflow-auto mt-2">
+      <div class="min-h-56 overflow-auto rounded-lg border border-border">
         <Table data-testid="procesos-tabla">
           <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
             <TableRow>
@@ -484,24 +484,25 @@ async function confirmar() {
       data-testid="procesos-vacio"
     >
       <EmptyHeader>
-        <EmptyMedia>
-          <span class="text-5xl opacity-40" aria-hidden="true">⚙️</span>
+        <EmptyMedia variant="icon">
+          <MessageSquareIcon />
         </EmptyMedia>
         <EmptyTitle>Sin prevision generada.</EmptyTitle>
         <EmptyDescription>
-          Pulsa <strong class="text-primary-texto">"🔍 Generar Previsión"</strong> para ver el diff completo.
+          Pulsa <strong class="text-primary-texto">"Generar Previsión"</strong> para ver el diff completo.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
     <!-- ── el boton de aplicar ────────────────────────────────────── -->
-    <div v-if="hayPrevisionProceso" class="mt-3">
+    <div v-if="hayPrevisionProceso">
       <div
         v-if="procesos.aplicadoEn"
-        class="flex justify-end items-center gap-3 mb-2"
+        class="flex items-center gap-1.5 mb-2 text-xs text-success"
         data-testid="procesos-aplicado"
       >
-        <span class="text-xs text-success">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
+        <CircleCheckIcon class="size-3.5" aria-hidden="true" />
+        Aplicado: {{ procesos.aplicadoEn }}
       </div>
       <Button
         type="button"
@@ -512,6 +513,7 @@ async function confirmar() {
         @click="abrirDialogo"
       >
         <Spinner v-if="procesos.aplicando" data-icon="inline-start" />
+        <SquareCheckBigIcon v-else data-icon="inline-start" />
         {{ textoAplicar }}
       </Button>
     </div>
@@ -519,10 +521,10 @@ async function confirmar() {
     <!-- ── el estado de las transacciones del ultimo sync ─────────── -->
     <div
       v-if="procesos.transacciones.length > 0"
-      class="mt-3 bg-card border border-border rounded p-3"
+      class="rounded-lg border border-border p-3"
       data-testid="procesos-transacciones"
     >
-      <div class="text-xs uppercase text-muted-foreground mb-1">Transacciones</div>
+      <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
       <ul class="text-xs">
         <li
           v-for="transaccion in procesos.transacciones"
@@ -546,5 +548,5 @@ async function confirmar() {
       @confirmar="confirmar"
       @cancelar="cerrarDialogo"
     />
-  </section>
+  </div>
 </template>
