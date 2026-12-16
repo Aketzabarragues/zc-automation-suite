@@ -182,7 +182,7 @@ describe("DefinicionProgramacion", () => {
     expect(wrapper.find('[data-testid="definicion-avisos"]').exists()).toBe(false);
   });
 
-  it("un error del backend se ve en la vista y no en un alert", async () => {
+  it("un error del backend se ve en la vista y se puede cerrar", async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 500,
@@ -196,6 +196,9 @@ describe("DefinicionProgramacion", () => {
     expect(wrapper.find('[data-testid="definicion-error"]').text()).toContain(
       "No se pudo leer el Excel",
     );
+    expect(
+      wrapper.find('[data-testid="definicion-error"]').attributes("data-slot"),
+    ).toBe("alert");
     expect(alerta).not.toHaveBeenCalled();
 
     // El aviso se puede cerrar: el error se va de la vista.

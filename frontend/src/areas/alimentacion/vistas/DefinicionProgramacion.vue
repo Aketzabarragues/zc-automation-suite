@@ -8,7 +8,20 @@
  * termina, asi que la vista se recarga sola.
  */
 import { computed, onMounted, ref, watch } from "vue";
-import { ChartColumnIcon } from "@lucide/vue";
+import {
+  ChartColumnIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  FileSpreadsheetIcon,
+  LayersIcon,
+  RefreshCwIcon,
+  SettingsIcon,
+  TriangleAlertIcon,
+  WorkflowIcon,
+  XIcon,
+  ZapIcon,
+} from "@lucide/vue";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -34,7 +47,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -44,17 +56,17 @@ const excel = useExcelStore();
 
 /** Las pestanas grandes de la vista. */
 const PESTANAS = [
-  { clave: "configuracion", etiqueta: "Configuración", icono: "⚙️" },
-  { clave: "dispositivos", etiqueta: "Dispositivos", icono: "📟" },
-  { clave: "procesos", etiqueta: "Procesos", icono: "📋" },
-  { clave: "entidades", etiqueta: "Entidades", icono: "🗂️" },
+  { clave: "configuracion", etiqueta: "Configuración", icono: SettingsIcon },
+  { clave: "dispositivos", etiqueta: "Dispositivos", icono: ZapIcon },
+  { clave: "procesos", etiqueta: "Procesos", icono: WorkflowIcon },
+  { clave: "entidades", etiqueta: "Entidades", icono: LayersIcon },
 ];
 
 /** Los subdominios de los procesos, en su orden. */
 const SUBDOMINIOS_PROCESOS = [
   { clave: "Procesos", etiqueta: "Procesos" },
   { clave: "ParametrosEnteros", etiqueta: "Parámetros Enteros" },
-  { clave: "ParametrosReales", etiqueta: "Parametros Reales" },
+  { clave: "ParametrosReales", etiqueta: "Parámetros Reales" },
   { clave: "Alarmas", etiqueta: "Alarmas" },
 ];
 
@@ -226,16 +238,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="definicion-programacion">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="definicion-programacion">
     <!-- ── CARGA EXCEL ────────────────────────────────────────────────── -->
     <Card data-testid="definicion-carga">
       <CardHeader>
-        <CardTitle>Carga excel</CardTitle>
+        <CardTitle class="flex items-center gap-2">
+          <FileSpreadsheetIcon class="size-4" aria-hidden="true" />
+          Carga excel
+        </CardTitle>
         <CardDescription>
           El parseo lo hace el backend en un trabajo: los datos llegan cuando termina.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent class="flex flex-col gap-2">
         <!-- El primitivo Input sirve para fichero: `type` y `accept` caen al
              input nativo por fall-through. `inputFichero.value` es la
              instancia; el nodo nativo esta en `.$el` (`.files`, `.value`,
@@ -258,13 +273,14 @@ onMounted(() => {
             :disabled="excel.subiendo"
             @click="abrirSelector"
           >
-            🔄 Volver a seleccionar
+            <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+            Volver a seleccionar
           </Button>
         </div>
 
         <p
           v-if="excel.subiendo"
-          class="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
+          class="flex items-center gap-2 text-xs text-muted-foreground"
           data-testid="definicion-subiendo"
         >
           <Spinner />
@@ -272,167 +288,174 @@ onMounted(() => {
         </p>
 
         <div v-if="excel.cargado" class="mt-2 text-xs">
-          <p class="text-success font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
-          <p class="text-muted-foreground mt-1" data-testid="definicion-archivo">
-            📎 Último archivo: <span class="font-mono text-foreground">{{ excel.archivo }}</span>
+          <p
+            class="text-success font-semibold flex items-center gap-1.5"
+            data-testid="definicion-cargado"
+          >
+            <CircleCheckIcon class="size-4" aria-hidden="true" />
+            Excel cargado
+          </p>
+          <p
+            class="text-muted-foreground mt-1 flex items-center gap-1.5"
+            data-testid="definicion-archivo"
+          >
+            <FileSpreadsheetIcon class="size-4" aria-hidden="true" />
+            Último archivo: <span class="font-mono text-foreground">{{ excel.archivo }}</span>
           </p>
         </div>
       </CardContent>
     </Card>
 
     <!-- ── ERROR ──────────────────────────────────────────────────────── -->
-    <div
-      v-if="excel.error"
-      class="flex items-start gap-3 bg-card border border-destructive rounded p-3 text-xs text-destructive"
-      data-testid="definicion-error"
-    >
-      <span class="flex-1">✗ {{ excel.error }}</span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        class="shrink-0 text-destructive"
-        title="Cerrar el aviso"
-        data-testid="definicion-error-cerrar"
-        @click="excel.limpiarError()"
-      >
-        ✕
-      </Button>
-    </div>
+    <Alert v-if="excel.error" variant="destructive" data-testid="definicion-error">
+      <CircleXIcon aria-hidden="true" />
+      <AlertTitle>No se pudo leer el Excel</AlertTitle>
+      <AlertDescription>{{ excel.error }}</AlertDescription>
+      <AlertAction>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title="Cerrar el aviso"
+          aria-label="Cerrar"
+          data-testid="definicion-error-cerrar"
+          @click="excel.limpiarError()"
+        >
+          <XIcon class="size-4" aria-hidden="true" />
+        </Button>
+      </AlertAction>
+    </Alert>
 
     <!-- ── AVISOS ─────────────────────────────────────────────────────── -->
-    <div
+    <Alert
       v-if="excel.avisos.length"
-      class="bg-card border border-warning rounded p-3 text-xs text-warning"
+      class="bg-warning/10 border-warning text-warning"
       data-testid="definicion-avisos"
     >
-      <p
-        v-for="(aviso, indice) in excel.avisos"
-        :key="indice"
-        class="flex items-start gap-2"
-        :class="indice > 0 ? 'mt-1' : ''"
-      >
-        <span class="text-warning">⚠️</span>
-        <span>{{ aviso }}</span>
-      </p>
-    </div>
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertTitle>Avisos del Excel</AlertTitle>
+      <AlertDescription class="text-warning/85">
+        <template v-for="(aviso, indice) in excel.avisos" :key="indice">
+          <br v-if="indice > 0" />{{ aviso }}
+        </template>
+      </AlertDescription>
+    </Alert>
 
     <!-- ── CONTENIDO ───────────────────────────────────────────────────── -->
-    <Card class="flex-1 min-h-0 flex flex-col" data-testid="definicion-contenido">
+    <Card v-if="excel.cargado || excel.subiendo" data-testid="definicion-contenido">
       <CardHeader>
         <CardTitle>Excel maestro</CardTitle>
         <CardDescription>
           Lo que el backend tiene en cache del ultimo Excel subido.
         </CardDescription>
       </CardHeader>
-      <CardContent class="flex min-h-0 flex-1 flex-col">
-      <template v-if="excel.cargado">
-        <Tabs v-model="pestana">
-          <div class="overflow-x-auto" data-testid="definicion-pestanas">
-            <TabsList>
-              <TabsTrigger
-                v-for="item in pestanas"
-                :key="item.clave"
-                :value="item.clave"
-                :data-testid="'definicion-pestana-' + item.clave"
-              >
-                <span class="mr-1">{{ item.icono }}</span>
-                {{ item.etiqueta }}
-                <span class="ml-2 text-xs opacity-70">({{ item.contador }})</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-          <!-- TabsList no dibuja linea propia: la tira de pestanas la
-               subraya el Separador. -->
-          <Separator />
-        </Tabs>
-
-        <Tabs v-if="pestana === 'dispositivos'" v-model="tipoDispositivo" class="mt-3">
-          <div class="overflow-x-auto" data-testid="definicion-subpestanas-dispositivos">
-            <TabsList>
-              <TabsTrigger
-                v-for="tipo in tiposDispositivo"
-                :key="tipo.canonico"
-                :value="tipo.canonico"
-                :data-testid="'definicion-subpestana-' + tipo.canonico"
-              >
-                {{ tipo.etiqueta }}
-                <span class="ml-1 text-xs opacity-70">({{ tipo.contador }})</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-          <Separator />
-        </Tabs>
-
-        <Tabs v-if="pestana === 'procesos'" v-model="subdominioProceso" class="mt-3">
-          <div class="overflow-x-auto" data-testid="definicion-subpestanas-procesos">
-            <TabsList>
-              <TabsTrigger
-                v-for="sub in subdominiosProceso"
-                :key="sub.clave"
-                :value="sub.clave"
-                :data-testid="'definicion-subpestana-' + sub.clave"
-              >
-                {{ sub.etiqueta }}
-                <span class="ml-1 text-xs opacity-70">({{ sub.contador }})</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-          <Separator />
-        </Tabs>
-
-        <div
-          class="mt-3 flex-1 min-h-0 overflow-auto bg-card border border-border rounded"
-          data-testid="definicion-tabla"
-        >
-          <Table data-testid="definicion-tabla-datos">
-            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
-              <TableRow>
-                <TableHead
-                  v-for="columna in tablaActiva.columnas"
-                  :key="columna"
-                  class="text-muted-foreground"
+      <CardContent class="flex flex-col gap-3">
+        <template v-if="excel.cargado">
+          <Tabs v-model="pestana">
+            <div class="overflow-x-auto" data-testid="definicion-pestanas">
+              <TabsList class="w-max min-w-full">
+                <TabsTrigger
+                  v-for="item in pestanas"
+                  :key="item.clave"
+                  :value="item.clave"
+                  :data-testid="'definicion-pestana-' + item.clave"
                 >
-                  {{ etiquetaDe(columna) }}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-for="(fila, indice) in tablaActiva.filas" :key="indice">
-                <TableCell
-                  v-for="columna in tablaActiva.columnas"
-                  :key="columna"
-                  class="align-top text-foreground"
-                  :class="esIdentificador(fila[columna]) ? 'font-mono' : ''"
+                  <component :is="item.icono" class="size-4 mr-1" aria-hidden="true" />
+                  {{ item.etiqueta }}
+                  <span class="ml-2 text-xs opacity-70">({{ item.contador }})</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          </Tabs>
+
+          <Tabs v-if="pestana === 'dispositivos'" v-model="tipoDispositivo">
+            <div class="overflow-x-auto" data-testid="definicion-subpestanas-dispositivos">
+              <TabsList class="w-max min-w-full">
+                <TabsTrigger
+                  v-for="tipo in tiposDispositivo"
+                  :key="tipo.canonico"
+                  :value="tipo.canonico"
+                  :data-testid="'definicion-subpestana-' + tipo.canonico"
                 >
-                  {{ textoCelda(fila[columna]) }}
-                </TableCell>
-              </TableRow>
-              <TableEmpty v-if="tablaActiva.filas.length === 0" :colspan="Math.max(tablaActiva.columnas.length, 1)">
-                Sin filas.
-              </TableEmpty>
-            </TableBody>
-          </Table>
+                  {{ tipo.etiqueta }}
+                  <span class="ml-1 text-xs opacity-70">({{ tipo.contador }})</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          </Tabs>
+
+          <Tabs v-if="pestana === 'procesos'" v-model="subdominioProceso">
+            <div class="overflow-x-auto" data-testid="definicion-subpestanas-procesos">
+              <TabsList class="w-max min-w-full">
+                <TabsTrigger
+                  v-for="sub in subdominiosProceso"
+                  :key="sub.clave"
+                  :value="sub.clave"
+                  :data-testid="'definicion-subpestana-' + sub.clave"
+                >
+                  {{ sub.etiqueta }}
+                  <span class="ml-1 text-xs opacity-70">({{ sub.contador }})</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+          </Tabs>
+
+          <div
+            class="min-h-56 overflow-auto rounded-lg border border-border"
+            data-testid="definicion-tabla"
+          >
+            <Table data-testid="definicion-tabla-datos">
+              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+                <TableRow>
+                  <TableHead
+                    v-for="columna in tablaActiva.columnas"
+                    :key="columna"
+                    class="text-muted-foreground"
+                  >
+                    {{ etiquetaDe(columna) }}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-for="(fila, indice) in tablaActiva.filas" :key="indice">
+                  <TableCell
+                    v-for="columna in tablaActiva.columnas"
+                    :key="columna"
+                    class="align-top text-foreground"
+                    :class="esIdentificador(fila[columna]) ? 'font-mono' : ''"
+                  >
+                    {{ textoCelda(fila[columna]) }}
+                  </TableCell>
+                </TableRow>
+                <TableEmpty v-if="tablaActiva.filas.length === 0" :colspan="Math.max(tablaActiva.columnas.length, 1)">
+                  Sin filas.
+                </TableEmpty>
+              </TableBody>
+            </Table>
+          </div>
+        </template>
+
+        <div v-else-if="excel.subiendo" class="flex flex-col gap-3" data-testid="definicion-cargando">
+          <Skeleton class="h-8 w-64" />
+          <Skeleton class="h-40 w-full" />
         </div>
-      </template>
-
-      <div v-else-if="excel.subiendo" class="flex flex-col gap-3" data-testid="definicion-cargando">
-        <Skeleton class="h-8 w-64" />
-        <Skeleton class="h-40 w-full" />
-      </div>
-
-      <Empty v-else class="border" data-testid="definicion-vacio">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ChartColumnIcon />
-          </EmptyMedia>
-          <EmptyTitle>La cache del excel está vacía.</EmptyTitle>
-          <EmptyDescription>
-            Sube un Excel con el selector de ficheros de <span class="font-semibold text-primary-texto">"Carga excel"</span>.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
       </CardContent>
     </Card>
-  </section>
+
+    <Card v-else>
+      <CardContent>
+        <Empty data-testid="definicion-vacio">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ChartColumnIcon />
+            </EmptyMedia>
+            <EmptyTitle>La cache del excel está vacía.</EmptyTitle>
+            <EmptyDescription>
+              Sube un Excel con el selector de ficheros de <strong class="text-primary-texto">"Carga excel"</strong>.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </CardContent>
+    </Card>
+  </div>
 </template>
