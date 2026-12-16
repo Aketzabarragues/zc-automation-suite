@@ -30,15 +30,14 @@ const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/procesos/sincronizar";
 /**
  * Los estados de un slot y como se pintan.
  *
- * Mismos labels que main (`disp_status.js`); los colores salen de los tokens
- * semanticos del tema (primary-texto, warning, destructive, muted), no de
- * clases de color cocidas.
+ * Los colores salen de los tokens semanticos del tema (primary-texto,
+ * warning, destructive, muted), no de clases de color cocidas.
  */
 export const PROC_STATUS = Object.freeze({
-  agregar: { label: "➕ AGREGAR", clase: "text-primary-texto font-semibold" },
-  renombrar: { label: "✏️ RENOMBRAR", clase: "text-warning font-semibold" },
-  eliminar: { label: "🗑️ ELIMINAR", clase: "text-destructive font-semibold" },
-  sin_cambios: { label: "✓ OK", clase: "text-muted-foreground italic" },
+  agregar: { label: "AGREGAR", clase: "text-primary-texto font-semibold" },
+  renombrar: { label: "RENOMBRAR", clase: "text-warning font-semibold" },
+  eliminar: { label: "ELIMINAR", clase: "text-destructive font-semibold" },
+  sin_cambios: { label: "OK", clase: "text-muted-foreground" },
 });
 
 /** Los arrays del proceso, en el orden de las pestanas. */

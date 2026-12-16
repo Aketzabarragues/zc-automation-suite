@@ -11,6 +11,8 @@
  * Modulo interno del area: solo lo usan sus stores. Funciones sin estado
  * propio: reciben el store y los datos.
  */
+import { toast } from "vue-sonner";
+
 import { pedir } from "../../../nucleo/api.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useSesionStore } from "../../../nucleo/stores/sesion.js";
@@ -90,6 +92,7 @@ export async function generarPrevision(store, { ruta, plc, porProceso = false, p
     store.error = job.error || "No se pudo generar la prevision.";
     return false;
   } catch (error) {
+    toast.error(error.message);
     store.error = error.message;
     return false;
   } finally {
@@ -141,6 +144,7 @@ export async function aplicarPrevision(store, { ruta, plc, porProceso = false, p
     store.error = job.error || "No se pudo sincronizar.";
     return false;
   } catch (error) {
+    toast.error(error.message);
     store.error = error.message;
     return false;
   } finally {
