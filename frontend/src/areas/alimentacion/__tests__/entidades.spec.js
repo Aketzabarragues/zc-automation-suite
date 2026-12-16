@@ -354,8 +354,7 @@ describe("Entidades", () => {
 
     const dialogo = nodoDialogo("dialogo");
     expect(dialogo).toBeTruthy();
-    expect(dialogo.getAttribute("role")).toBe("dialog");
-    expect(dialogo.getAttribute("aria-modal")).toBe("true");
+    expect(dialogo.getAttribute("role")).toBe("alertdialog");
     expect(dialogo.textContent).toContain("¿Aplicar 5 cambios en TIA Portal?");
     expect(dialogo.textContent).toContain("Entidades:");
     expect(dialogo.textContent).toContain("Agregar: 1");

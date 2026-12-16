@@ -403,10 +403,10 @@ fallan.
   del area (`frontend/src/areas/alimentacion/index.js`) y lo comprueba
   `frontend/src/areas/alimentacion/__tests__/inicio.spec.js:29`.
 - **Los testids que genera un componente, no la vista.**
-  `frontend/src/nucleo/componentes/DialogoConfirmacion.vue:78-108` genera
-  `${prefijo}-confirmar-fondo`, `-confirmar-dialogo`, `-confirmar-texto`,
-  `-confirmar-no` y `-confirmar-si` a partir del `prefijo` que le pasa cada
-  vista (`dispositivos`, `entidades`, `procesos`, `crear-proceso`).
+  `frontend/src/nucleo/componentes/DialogoConfirmacion.vue` genera
+  `${prefijo}-confirmar-dialogo`, `-confirmar-texto`, `-confirmar-no` y
+  `-confirmar-si` a partir del `prefijo` que le pasa cada vista
+  (`dispositivos`, `entidades`, `procesos`, `crear-proceso`).
 
 ### 3.2 Cuando el spec aserta markup pre-shadcn
 

@@ -57,9 +57,6 @@ describe("DialogoConfirmacion", () => {
     const wrapper = await montar({ abierto: false });
     try {
       expect(
-        document.querySelector('[data-testid="prueba-confirmar-fondo"]'),
-      ).toBeNull();
-      expect(
         document.querySelector('[data-testid="prueba-confirmar-dialogo"]'),
       ).toBeNull();
     } finally {
@@ -67,12 +64,11 @@ describe("DialogoConfirmacion", () => {
     }
   });
 
-  it("tiene el rol de dialogo y el aria-modal", async () => {
+  it("tiene el rol de alerta del primitivo", async () => {
     const wrapper = await montar();
     try {
       const dialogo = document.querySelector('[data-testid="prueba-confirmar-dialogo"]');
-      expect(dialogo.getAttribute("role")).toBe("dialog");
-      expect(dialogo.getAttribute("aria-modal")).toBe("true");
+      expect(dialogo.getAttribute("role")).toBe("alertdialog");
     } finally {
       wrapper.unmount();
     }
@@ -101,12 +97,17 @@ describe("DialogoConfirmacion", () => {
     }
   });
 
-  it("el click en el fondo emite cancelar", async () => {
+  it("el click en el overlay no cierra el dialogo", async () => {
     const wrapper = await montar();
     try {
-      await attachTo.querySelector('[data-testid="prueba-confirmar-fondo"]').click();
+      const overlay = document.querySelector('[data-slot="alert-dialog-overlay"]');
+      expect(overlay).toBeTruthy();
+      await overlay.click();
       await flushPromises();
-      expect(wrapper.emitted("cancelar")).toHaveLength(1);
+      expect(wrapper.emitted("cancelar")).toBeUndefined();
+      expect(
+        document.querySelector('[data-testid="prueba-confirmar-dialogo"]'),
+      ).toBeTruthy();
     } finally {
       wrapper.unmount();
     }

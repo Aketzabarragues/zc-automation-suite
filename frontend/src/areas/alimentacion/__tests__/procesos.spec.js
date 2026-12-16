@@ -565,8 +565,7 @@ describe("Procesos", () => {
 
     const dialogo = nodoDialogo("dialogo");
     expect(dialogo).toBeTruthy();
-    expect(dialogo.getAttribute("role")).toBe("dialog");
-    expect(dialogo.getAttribute("aria-modal")).toBe("true");
+    expect(dialogo.getAttribute("role")).toBe("alertdialog");
     expect(dialogo.textContent).toContain("¿Aplicar 6 cambios en TIA Portal?");
     expect(dialogo.textContent).toContain("Comentarios de DB:");
     expect(dialogo.textContent).toContain("Agregar: 1");
