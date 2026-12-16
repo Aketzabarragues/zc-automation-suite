@@ -5,7 +5,7 @@ import DialogoConfirmacion from "../componentes/DialogoConfirmacion.vue";
 /**
  * El contenido del dialogo vive teletransportado en el `body` (lo pone el
  * primitivo `AlertDialog`), asi que los nodos se leen del `document`, no del
- * `wrapper`: en el wrapper solo queda el `div` del fondo.
+ * `wrapper`: en el wrapper no queda nada del dialogo.
  *
  * Los botones del primitivo emiten su evento y ademas cierran el dialogo
  * (el `update:open(false)`), asi que confirmar dispara tambien `cancelar`:
