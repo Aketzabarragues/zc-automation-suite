@@ -879,14 +879,6 @@ function etiquetaTipo(tipo) {
           >
             Editar Title, Comment, Author y Version necesita TIA Portal V21 o superior.
           </CardDescription>
-          <p
-            v-if="aplicando"
-            class="text-sm text-primary-texto"
-            data-testid="editor-aplicando"
-          >
-            <Spinner data-icon="inline-start" />
-            Aplicando cambios en TIA Portal (puede tardar minutos)…
-          </p>
           <CardAction>
             <Badge>{{ totalSeleccionados }} seleccionados · {{ visibles.length }} visibles</Badge>
           </CardAction>
