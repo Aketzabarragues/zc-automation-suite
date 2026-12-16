@@ -11,6 +11,13 @@ import { computed, onMounted, ref, watch } from "vue";
 import { ChartColumnIcon } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -221,56 +228,62 @@ onMounted(() => {
 <template>
   <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="definicion-programacion">
     <!-- ── CARGA EXCEL ────────────────────────────────────────────────── -->
-    <section class="bg-card border border-border rounded p-4" data-testid="definicion-carga">
-      <h2 class="text-xs font-semibold text-muted-foreground uppercase mb-3">Carga excel</h2>
-
-      <div class="flex items-center gap-3">
+    <Card data-testid="definicion-carga">
+      <CardHeader>
+        <CardTitle>Carga excel</CardTitle>
+        <CardDescription>
+          El parseo lo hace el backend en un trabajo: los datos llegan cuando termina.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
         <!-- El primitivo Input sirve para fichero: `type` y `accept` caen al
              input nativo por fall-through. `inputFichero.value` es la
              instancia; el nodo nativo esta en `.$el` (`.files`, `.value`,
              `.click()`). -->
-        <Input
-          ref="inputFichero"
-          type="file"
-          accept=".xlsx"
-          data-testid="definicion-fichero"
-          class="flex-1 text-xs text-foreground file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-muted file:text-foreground"
-          :disabled="excel.subiendo"
-          @change="elegirFichero"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-testid="definicion-reseleccionar"
-          :disabled="excel.subiendo"
-          @click="abrirSelector"
+        <div class="flex items-center gap-3">
+          <Input
+            ref="inputFichero"
+            type="file"
+            accept=".xlsx"
+            data-testid="definicion-fichero"
+            class="flex-1 text-xs text-foreground file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-muted file:text-foreground"
+            :disabled="excel.subiendo"
+            @change="elegirFichero"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="definicion-reseleccionar"
+            :disabled="excel.subiendo"
+            @click="abrirSelector"
+          >
+            🔄 Volver a seleccionar
+          </Button>
+        </div>
+
+        <p
+          v-if="excel.subiendo"
+          class="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
+          data-testid="definicion-subiendo"
         >
-          🔄 Volver a seleccionar
-        </Button>
-      </div>
-
-      <p
-        v-if="excel.subiendo"
-        class="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
-        data-testid="definicion-subiendo"
-      >
-        <Spinner />
-        Subiendo el Excel…
-      </p>
-
-      <div v-if="excel.cargado" class="mt-2 text-xs">
-        <p class="text-green-600 font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
-        <p class="text-muted-foreground mt-1" data-testid="definicion-archivo">
-          📎 Último archivo: <span class="font-mono text-foreground">{{ excel.archivo }}</span>
+          <Spinner />
+          Subiendo el Excel…
         </p>
-      </div>
-    </section>
+
+        <div v-if="excel.cargado" class="mt-2 text-xs">
+          <p class="text-success font-semibold" data-testid="definicion-cargado">✅ Excel cargado</p>
+          <p class="text-muted-foreground mt-1" data-testid="definicion-archivo">
+            📎 Último archivo: <span class="font-mono text-foreground">{{ excel.archivo }}</span>
+          </p>
+        </div>
+      </CardContent>
+    </Card>
 
     <!-- ── ERROR ──────────────────────────────────────────────────────── -->
     <div
       v-if="excel.error"
-      class="flex items-start gap-3 bg-card border border-red-600 rounded p-3 text-xs text-red-600"
+      class="flex items-start gap-3 bg-card border border-destructive rounded p-3 text-xs text-destructive"
       data-testid="definicion-error"
     >
       <span class="flex-1">✗ {{ excel.error }}</span>
@@ -278,7 +291,7 @@ onMounted(() => {
         type="button"
         variant="ghost"
         size="icon"
-        class="shrink-0 text-red-600"
+        class="shrink-0 text-destructive"
         title="Cerrar el aviso"
         data-testid="definicion-error-cerrar"
         @click="excel.limpiarError()"
@@ -290,7 +303,7 @@ onMounted(() => {
     <!-- ── AVISOS ─────────────────────────────────────────────────────── -->
     <div
       v-if="excel.avisos.length"
-      class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
+      class="bg-card border border-warning rounded p-3 text-xs text-warning"
       data-testid="definicion-avisos"
     >
       <p
@@ -299,16 +312,20 @@ onMounted(() => {
         class="flex items-start gap-2"
         :class="indice > 0 ? 'mt-1' : ''"
       >
-        <span class="text-amber-600">⚠️</span>
+        <span class="text-warning">⚠️</span>
         <span>{{ aviso }}</span>
       </p>
     </div>
 
     <!-- ── CONTENIDO ───────────────────────────────────────────────────── -->
-    <section
-      class="flex-1 min-h-0 flex flex-col bg-card border border-border rounded p-4"
-      data-testid="definicion-contenido"
-    >
+    <Card class="flex-1 min-h-0 flex flex-col" data-testid="definicion-contenido">
+      <CardHeader>
+        <CardTitle>Excel maestro</CardTitle>
+        <CardDescription>
+          Lo que el backend tiene en cache del ultimo Excel subido.
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="flex min-h-0 flex-1 flex-col">
       <template v-if="excel.cargado">
         <Tabs v-model="pestana">
           <div class="overflow-x-auto" data-testid="definicion-pestanas">
@@ -411,10 +428,11 @@ onMounted(() => {
           </EmptyMedia>
           <EmptyTitle>La cache del excel está vacía.</EmptyTitle>
           <EmptyDescription>
-            Sube un Excel con el selector de ficheros de <span class="font-semibold text-primary">"Carga excel"</span>.
+            Sube un Excel con el selector de ficheros de <span class="font-semibold text-primary-texto">"Carga excel"</span>.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
-    </section>
+      </CardContent>
+    </Card>
   </section>
 </template>

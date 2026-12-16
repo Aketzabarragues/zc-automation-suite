@@ -16,9 +16,20 @@
   --font-sans: 'Geist Variable', sans-serif;
   --font-heading: var(--font-sans);
   /* Exito y aviso como TEXTO de la consola: varian por modo para pasar el
-     contraste AA (4.5:1) sobre --card en claro y en oscuro. */
+     contraste AA (4.5:1) sobre --card en claro y en oscuro. Estos tokens
+     generan todas las variantes de color (text-, bg-, border- con /alpha),
+     asi que border-warning, border-success y bg-warning/10 salen de aqui;
+     el borde warning se apoya sobre --card con 5.61:1 (claro) y 8.35:1
+     (oscuro), visible en los dos modos, y no necesita token propio. */
   --color-success: var(--success);
   --color-warning: var(--warning);
+  /* Primario COMO TEXTO sobre card: en oscuro el --primary de fabrica
+     (oklch(0.424 0.199 265.638)) da 2.03:1 y no pasa AA, porque esta hecho
+     para relleno (bg-primary + --primary-foreground), no para texto. Este
+     token es solo de texto: no toca --primary. En claro repite el --primary
+     de fabrica (mismo color que text-primary tenia) y en oscuro aclara el
+     tono hasta 6.20:1 sobre el card oscuro (AA). */
+  --color-primary-texto: var(--primary-texto);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -36,6 +47,10 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  /* Destructivo COMO TEXTO sobre el fondo tintado bg-destructive/10: genera
+     text-destructive-texto. --color-destructive sigue existiendo para el
+     relleno y el borde del primitivo Button. */
+  --color-destructive-texto: var(--destructive-texto);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -71,6 +86,10 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.488 0.243 264.376);
   --primary-foreground: oklch(0.97 0.014 254.604);
+  /* Primario de texto: en claro es el mismo --primary de fabrica (pasa AA
+     como texto sobre el card blanco, 6.82:1), asi la clase no cambia de
+     aspecto entre modos salvo por la luminosidad del card. */
+  --primary-texto: oklch(0.488 0.243 264.376);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -78,6 +97,12 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Destructivo de texto: mismo tono que --destructive pero oscurecido,
+     porque sobre el fondo tintado bg-destructive/10 el tono de fabrica da
+     3.99:1 y este da 4.70:1 (AA). Mismo criterio que --primary-texto: el
+     token de fabrica sigue intacto para el relleno bg-destructive del
+     primitivo Button. */
+  --destructive-texto: oklch(0.52 0.245 27.325);
   /* Oscuros para el texto de estado sobre el card blanco (AA: 5.7:1 y 5.6:1). */
   --success: oklch(0.5 0.12 149.579);
   --warning: oklch(0.52 0.09 70.08);
@@ -109,6 +134,9 @@
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.424 0.199 265.638);
   --primary-foreground: oklch(0.97 0.014 254.604);
+  /* Primario de texto en oscuro: el --primary de fabrica (0.424) da solo
+     2.03:1 sobre el card oscuro; este tono aclara hasta 6.20:1 (AA). */
+  --primary-texto: oklch(0.7 0.199 265.638);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -116,6 +144,9 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  /* En oscuro el tono de fabrica ya pasa AA como texto sobre el fondo
+     tintado (5.46:1): el token de texto repite el valor de fabrica. */
+  --destructive-texto: oklch(0.704 0.191 22.216);
   /* Claros para el texto de estado sobre el card oscuro (AA: 8.1:1 y 8.4:1). */
   --success: oklch(0.723 0.219 149.579);
   --warning: oklch(0.769 0.188 70.08);

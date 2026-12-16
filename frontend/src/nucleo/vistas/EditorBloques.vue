@@ -881,7 +881,7 @@ function etiquetaTipo(tipo) {
           </CardDescription>
           <p
             v-if="aplicando"
-            class="text-sm text-primary"
+            class="text-sm text-primary-texto"
             data-testid="editor-aplicando"
           >
             <Spinner data-icon="inline-start" />

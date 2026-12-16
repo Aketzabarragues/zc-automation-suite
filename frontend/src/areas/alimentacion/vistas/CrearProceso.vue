@@ -9,6 +9,7 @@
  * TIA ni el backend mas que a traves del store de crear_proceso.
  */
 import { computed, nextTick, onMounted, ref } from "vue";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -142,7 +143,7 @@ const textoConfirmacion = computed(() => {
 
 /** El color del estado de un bloque previsto: OK en verde, lo demas en rojo. */
 function estadoDeBloque(estado) {
-  return estado === "OK" ? "text-green-700" : "text-red-700";
+  return estado === "OK" ? "text-success" : "text-destructive";
 }
 
 /** Genera la prevision de crear el proceso. */
@@ -223,7 +224,7 @@ onMounted(() => {
         <h2 class="text-lg font-bold text-foreground">Crear proceso completo desde plantilla</h2>
         <p class="text-xs text-muted-foreground mt-0.5">
           Proceso seleccionado:
-          <span class="font-mono font-bold text-primary">{{ procesoLabel }}</span>
+          <span class="font-mono font-bold text-primary-texto">{{ procesoLabel }}</span>
         </p>
       </div>
       <Button
@@ -255,7 +256,7 @@ onMounted(() => {
       <span v-if="crear.plantillasPath" class="text-xs text-muted-foreground" data-testid="crear-ruta-actual">
         ({{ crear.plantillasPath }})
       </span>
-      <span v-else class="text-xs text-amber-700" data-testid="crear-ruta-sin-configurar">
+      <span v-else class="text-xs text-warning" data-testid="crear-ruta-sin-configurar">
         (ruta no configurada)
       </span>
     </div>
@@ -314,19 +315,19 @@ onMounted(() => {
           {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
         </Button>
       </div>
-      <p v-if="crear.errorRuta" class="mt-2 text-xs text-red-700" data-testid="crear-ruta-error">
+      <p v-if="crear.errorRuta" class="mt-2 text-xs text-destructive" data-testid="crear-ruta-error">
         {{ crear.errorRuta }}
       </p>
     </div>
 
     <!-- el aviso del listado (carpeta inexistente o caida) -->
-    <div
+    <Alert
       v-if="crear.aviso && crear.plantillasPath"
-      class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
+      class="bg-warning/10 border-warning text-warning"
       data-testid="crear-aviso"
     >
       ⚠️ {{ crear.aviso }}
-    </div>
+    </Alert>
 
     <!-- ── el selector de plantilla ────────────────────────────────── -->
     <div data-testid="crear-plantilla">
@@ -387,13 +388,13 @@ onMounted(() => {
           <TableRow
             v-for="fila in filasNMax"
             :key="fila.dato"
-            :class="fila.clave && problemaDe(fila.clave) ? 'bg-red-50' : ''"
+            :class="fila.clave && problemaDe(fila.clave) ? 'bg-destructive/10' : ''"
           >
             <TableCell class="align-top font-semibold">{{ fila.dato }}</TableCell>
             <TableCell class="align-top font-mono">{{ fila.plantilla }}</TableCell>
             <TableCell
               class="align-top font-mono"
-              :class="fila.clave && problemaDe(fila.clave) ? 'text-red-700 font-bold' : ''"
+              :class="fila.clave && problemaDe(fila.clave) ? 'text-destructive-texto font-bold' : ''"
             >
               {{ fila.nuevo }}
             </TableCell>
@@ -403,13 +404,13 @@ onMounted(() => {
     </div>
 
     <!-- el aviso de minimos incumplidos -->
-    <div
+    <Alert
       v-if="!minimosCumplidos"
-      class="bg-card border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-destructive/10 border-destructive text-destructive-texto"
       data-testid="crear-minimos-aviso"
     >
       ⚠️ Los N_MAX del operario no cubren los minimos de la plantilla
-    </div>
+    </Alert>
 
     <!-- ── el boton de generar la prevision ────────────────────────── -->
     <Button
@@ -425,23 +426,23 @@ onMounted(() => {
     </Button>
 
     <!-- ── el error del store ──────────────────────────────────────── -->
-    <div
+    <Alert
       v-if="crear.error"
-      class="bg-card border border-red-600 rounded p-3 text-xs text-red-600"
+      class="bg-destructive/10 border-destructive text-destructive-texto"
       data-testid="crear-error"
     >
       ✗ {{ crear.error }}
-    </div>
+    </Alert>
 
     <!-- ── la prevision, solo si vale para el PLC/proceso/plantilla ──── -->
     <div v-if="previsionActual" class="flex flex-col gap-3" data-testid="crear-preview">
       <!-- el aviso de bloques ausentes y warnings -->
-      <div
+      <Alert
         v-if="
           (crear.prevision && crear.prevision.missing_blocks && crear.prevision.missing_blocks.length) ||
           (crear.prevision && crear.prevision.warnings && crear.prevision.warnings.length)
         "
-        class="bg-card border border-amber-300 rounded p-3 text-xs text-amber-800"
+        class="bg-warning/10 border-warning text-warning"
         data-testid="crear-preview-aviso"
       >
         <p v-for="linea in [
@@ -450,12 +451,12 @@ onMounted(() => {
         ]" :key="linea">
           ⚠️ {{ linea }}
         </p>
-      </div>
+      </Alert>
 
       <!-- el banner de colisiones -->
-      <div
+      <Alert
         v-if="crear.colisiones.length"
-        class="bg-card border border-red-600 rounded p-3 text-xs text-red-700"
+        class="bg-destructive/10 border-destructive text-destructive-texto"
         data-testid="crear-colisiones"
       >
         <p class="font-semibold mb-1">
@@ -469,10 +470,10 @@ onMounted(() => {
             </span>
           </li>
         </ul>
-        <p class="text-red-600">
+        <p class="text-destructive-texto">
           Cambia el proceso o plantilla para evitar pisar bloques existentes.
         </p>
-      </div>
+      </Alert>
 
       <!-- la tabla de bloques previstos -->
       <div data-testid="crear-bloques">
@@ -542,7 +543,7 @@ onMounted(() => {
                 <TableCell class="align-top font-mono whitespace-nowrap">{{ dep.dep }}</TableCell>
                 <TableCell
                   class="align-top font-mono font-bold whitespace-nowrap"
-                  :class="dep.falta ? 'text-red-700' : 'text-green-700'"
+                  :class="dep.falta ? 'text-destructive' : 'text-success'"
                 >
                   {{ dep.falta ? "FALTA" : "OK" }}
                 </TableCell>
@@ -583,7 +584,7 @@ onMounted(() => {
     <!-- ── el resultado del aplicar ────────────────────────────────── -->
     <div
       v-if="crear.resultadoAplicar"
-      class="bg-card border border-green-600 rounded p-3 text-xs text-green-700"
+      class="bg-card border border-success rounded p-3 text-xs text-success"
       data-testid="crear-resultado"
     >
       <p class="text-sm font-semibold flex items-center gap-2">
@@ -619,7 +620,7 @@ onMounted(() => {
       <!-- el resultado de la compilacion, solo si fallo -->
       <p
         v-if="crear.resultadoAplicar.compilacion && !crear.resultadoAplicar.compilacion.ok"
-        class="mt-2 text-amber-700"
+        class="mt-2 text-warning"
         data-testid="crear-compilacion"
       >
         ⚠️ Compilación: {{ crear.resultadoAplicar.compilacion.error || "con errores" }}
@@ -628,7 +629,7 @@ onMounted(() => {
       <!-- el escaneo no se pudo refrescar -->
       <p
         v-if="crear.resultadoAplicar.escaneo_actualizado === false"
-        class="mt-2 text-amber-700"
+        class="mt-2 text-warning"
         data-testid="crear-escaneo-aviso"
       >
         ⚠️ No se pudo refrescar el escaneo: vuelve a escanear el PLC.

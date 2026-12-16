@@ -12,8 +12,10 @@
  * dialogo de confirmacion y el estado de las transacciones tambien.
  */
 import { computed, ref } from "vue";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -304,7 +306,7 @@ async function confirmar() {
           (<span class="font-mono">{{ codigoProceso }}</span>,
           uid <span class="font-mono">{{ procUid }}</span>)
         </p>
-        <p v-else class="text-xs text-amber-700 mt-0.5">
+        <p v-else class="text-xs text-warning mt-0.5">
           Selecciona un proceso en la vista "Procesos" primero.
         </p>
 
@@ -315,11 +317,11 @@ async function confirmar() {
           data-testid="procesos-resumen"
         >
           <span class="text-muted-foreground">{{ totalOps }} slots analizados —</span>
-          <span class="text-amber-700">{{ resumen.renombrados }} a renombrar</span>
+          <span class="text-warning">{{ resumen.renombrados }} a renombrar</span>
           ·
-          <span class="text-primary">{{ resumen.agregados }} a agregar</span>
+          <span class="text-primary-texto">{{ resumen.agregados }} a agregar</span>
           ·
-          <span class="text-red-700">{{ resumen.eliminados }} a eliminar</span>
+          <span class="text-destructive">{{ resumen.eliminados }} a eliminar</span>
           ·
           <span class="text-muted-foreground">{{ resumen.sin_cambios }} sin cambios</span>
         </p>
@@ -351,43 +353,45 @@ async function confirmar() {
     </header>
 
     <!-- ── el error del flujo ─────────────────────────────────────── -->
-    <div
+    <Alert
       v-if="procesos.error"
-      class="mb-3 px-3 py-2 bg-card border border-destructive rounded text-xs text-destructive"
+      class="mb-3 bg-destructive/10 border-destructive text-destructive-texto"
       data-testid="procesos-error"
     >
       ⚠️ {{ procesos.error }}
-    </div>
+    </Alert>
 
     <!-- ── el banner de precondiciones ────────────────────────────── -->
-    <div
+    <Alert
       v-if="precondError"
-      class="mb-3 px-3 py-2 bg-amber-100 border border-amber-300 rounded text-xs text-amber-800"
+      class="mb-3 bg-warning/10 border-warning text-warning"
       data-testid="procesos-precond"
     >
       ⚠️ Precondiciones no cumplidas: {{ precondError }}
-    </div>
+    </Alert>
 
     <!-- ── los bloques TIA objetivo ───────────────────────────────── -->
-    <div
+    <Card
       v-if="previsionProceso && previsionProceso.db_param_name"
-      class="mb-3 bg-card border border-border rounded p-3 text-xs"
+      class="mb-3"
       data-testid="procesos-bloques-tia"
     >
-      <div class="text-muted-foreground mb-1 font-semibold">Bloques TIA objetivo</div>
-      <div
-        v-for="row in nombresTiaConEstado"
-        :key="row.label"
-        class="font-mono"
-        :class="row.existe === false ? 'text-red-700' : 'text-foreground'"
-      >
-        {{ row.label }}:
-        <span class="font-semibold">{{ row.nombre }}</span>
-        <span v-if="row.existe === false" class="ml-1 text-xs text-red-600">
-          (no existe en PLC)
-        </span>
-      </div>
-    </div>
+      <CardContent class="text-xs">
+        <div class="text-muted-foreground mb-1 font-semibold">Bloques TIA objetivo</div>
+        <div
+          v-for="row in nombresTiaConEstado"
+          :key="row.label"
+          class="font-mono"
+          :class="row.existe === false ? 'text-destructive' : 'text-foreground'"
+        >
+          {{ row.label }}:
+          <span class="font-semibold">{{ row.nombre }}</span>
+          <span v-if="row.existe === false" class="ml-1 text-xs text-destructive">
+            (no existe en PLC)
+          </span>
+        </div>
+      </CardContent>
+    </Card>
 
     <!-- ── las tarjetas de N_MAX ──────────────────────────────────── -->
     <div
@@ -409,17 +413,17 @@ async function confirmar() {
             <span class="inline-flex items-baseline gap-1.5">
               <span
                 v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
-                class="text-primary"
+                class="text-primary-texto"
               >
                 {{ tarjeta.actual }}
               </span>
               <span v-else class="text-muted-foreground">?</span>
               <span class="text-muted-foreground">→</span>
-              <span class="text-amber-700">{{ tarjeta.nuevo }}</span>
+              <span class="text-warning">{{ tarjeta.nuevo }}</span>
             </span>
           </template>
           <template v-else>
-            <span class="text-primary">{{ tarjeta.nuevo }}</span>
+            <span class="text-primary-texto">{{ tarjeta.nuevo }}</span>
           </template>
         </div>
       </div>
@@ -485,7 +489,7 @@ async function confirmar() {
         </EmptyMedia>
         <EmptyTitle>Sin prevision generada.</EmptyTitle>
         <EmptyDescription>
-          Pulsa <strong class="text-primary">"🔍 Generar Previsión"</strong> para ver el diff completo.
+          Pulsa <strong class="text-primary-texto">"🔍 Generar Previsión"</strong> para ver el diff completo.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -497,7 +501,7 @@ async function confirmar() {
         class="flex justify-end items-center gap-3 mb-2"
         data-testid="procesos-aplicado"
       >
-        <span class="text-xs text-green-600">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
+        <span class="text-xs text-success">✓ Aplicado: {{ procesos.aplicadoEn }}</span>
       </div>
       <Button
         type="button"

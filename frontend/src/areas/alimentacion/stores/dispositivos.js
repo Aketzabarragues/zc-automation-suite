@@ -29,11 +29,12 @@ const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/dispositivos/sincronizar";
 /** Ruta del catalogo de la app. */
 const RUTA_CATALOGO = "/api/v1/catalogo";
 
-/** Los estados del diff y como se pintan. */
+/** Los estados del diff y como se pintan: los colores salen de los tokens
+ *  semanticos del tema (primary-texto, warning, destructive, muted). */
 export const DISP_STATUS = Object.freeze({
-  agregar: { label: "➕ AGREGAR", clase: "text-primary font-semibold" },
-  renombrar: { label: "✏️ RENOMBRAR", clase: "text-amber-700 font-semibold" },
-  eliminar: { label: "🗑️ ELIMINAR", clase: "text-red-700 font-semibold" },
+  agregar: { label: "➕ AGREGAR", clase: "text-primary-texto font-semibold" },
+  renombrar: { label: "✏️ RENOMBRAR", clase: "text-warning font-semibold" },
+  eliminar: { label: "🗑️ ELIMINAR", clase: "text-destructive font-semibold" },
   sin_cambios: { label: "✓ OK", clase: "text-muted-foreground" },
 });
 
