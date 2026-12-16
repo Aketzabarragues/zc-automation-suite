@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { toast } from "vue-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Dispositivos from "../vistas/Dispositivos.vue";
 import { useDispositivosStore } from "../stores/dispositivos.js";
@@ -8,6 +9,12 @@ import { usePlcStore } from "../../../nucleo/stores/plc.js";
 import { useSesionStore } from "../../../nucleo/stores/sesion.js";
 import { useTiaStore } from "../../../nucleo/stores/tia.js";
 import { useTrabajosStore } from "../../../nucleo/stores/trabajos.js";
+
+// El aviso al operario es parte del contrato del store de trabajos: se mockea
+// para poder comprobarlo sin montar el Toaster.
+vi.mock("vue-sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
 /** El Excel maestro que tiene el backend. */
 const EXCEL_CARGADO = { cargado: true, archivo: "Maestro.xlsm" };
@@ -196,6 +203,8 @@ async function confirmarAplicacion(wrapper) {
 
 describe("Dispositivos", () => {
   beforeEach(() => {
+    toast.error.mockClear();
+    toast.success.mockClear();
     global.fetch = vi.fn((ruta) => {
       const url = String(ruta);
       if (url.includes("/api/v1/catalogo")) {
@@ -299,7 +308,7 @@ describe("Dispositivos", () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="dispositivos-tabla"]').text()).toContain(
-      '⚠️ Sin dispositivos para "ea".',
+      'Sin dispositivos para "ea".',
     );
   });
 
@@ -468,7 +477,7 @@ describe("Dispositivos", () => {
     expect(bloque.text()).toContain("Comentarios: no ejecutada");
   });
 
-  it("el error de la sincronizacion se ve en la vista", async () => {
+  it("el error de la sincronizacion se anuncia por toast y no se pinta en la vista", async () => {
     const { wrapper, trabajos } = montarConPrevision();
     await flushPromises();
 
@@ -483,9 +492,8 @@ describe("Dispositivos", () => {
     });
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="dispositivos-error"]').text()).toContain(
-      "La transaccion de dispositivos se revirtio",
-    );
+    expect(toast.error).toHaveBeenCalledWith("La transaccion de dispositivos se revirtio");
+    expect(wrapper.find('[data-testid="dispositivos-error"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="dispositivos-transacciones"]').exists()).toBe(false);
   });
 

@@ -13,6 +13,7 @@ import {
   CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -34,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SearchIcon, SquareCheckBigIcon, ZapIcon } from "@lucide/vue";
 import { DISP_STATUS, useDispositivosStore } from "../stores/dispositivos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -89,12 +91,12 @@ function estadoDe(fila) {
 /** El texto del boton de generar. */
 const textoGenerar = computed(() => {
   if (dispositivos.generando) return "Generando prevision…";
-  return "🔍 Generar Previsión";
+  return "Generar Previsión";
 });
 
 /** El texto del boton de aplicar. */
 const textoAplicar = computed(
-  () => `✅ Aplicar Cambios en TIA Portal (${dispositivos.numeroDeCambios} cambios)`,
+  () => `Aplicar Cambios en TIA Portal (${dispositivos.numeroDeCambios} cambios)`,
 );
 
 /** `true` mientras el dialogo de confirmacion esta abierto. */
@@ -160,7 +162,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex-1 min-h-0 flex flex-col gap-4" data-testid="dispositivos">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="dispositivos">
     <!-- ── la tarjeta de arriba: resumen y boton ────────────────────── -->
     <Card>
       <CardHeader>
@@ -186,44 +188,36 @@ onMounted(() => {
             @click="generar"
           >
             <Spinner v-if="dispositivos.generando" data-icon="inline-start" />
+            <SearchIcon v-else data-icon="inline-start" />
             {{ textoGenerar }}
           </Button>
         </CardAction>
       </CardHeader>
     </Card>
 
-    <!-- ── el error ─────────────────────────────────────────────────── -->
-    <div
-      v-if="dispositivos.error"
-      class="bg-card border border-border rounded p-3 text-xs text-destructive"
-      data-testid="dispositivos-error"
-    >
-      ✗ {{ dispositivos.error }}
-    </div>
-
     <!-- ── la tarjeta del contenido ─────────────────────────────────── -->
-    <Card class="flex-1 min-h-0 flex flex-col" data-testid="dispositivos-contenido">
+    <Card data-testid="dispositivos-contenido">
       <!-- El relleno lo dan el primitivo (Card py-4, CardContent px-4);
            el CardContent solo ordena el contenido con el mismo ritmo que
            tenia antes (gap-4). -->
-      <CardContent class="flex min-h-0 flex-1 flex-col gap-4">
+      <CardContent class="flex flex-col gap-4">
       <!-- las tarjetas de N_MAX -->
       <div
         v-if="dispositivos.hayPrevision && dispositivos.tarjetasNMax.length > 0"
-        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 mb-3"
+        class="grid grid-cols-3 gap-2"
         data-testid="dispositivos-nmax"
       >
         <div
           v-for="tarjeta in dispositivos.tarjetasNMax"
           :key="tarjeta.name"
-          class="bg-card border border-border rounded p-3"
+          class="rounded-lg border border-border p-3"
         >
           <div class="text-xs uppercase tracking-widest text-muted-foreground">
             {{ dispositivos.etiquetaNMax[tarjeta.name] || tarjeta.name }}
           </div>
           <div class="text-xl font-bold">
             <template v-if="tarjeta.status === 'actualizar'">
-              <span class="inline-flex items-baseline gap-1.5">
+              <span class="inline-flex gap-1.5">
                 <span
                   v-if="tarjeta.actual !== null && tarjeta.actual !== undefined"
                   class="text-primary-texto"
@@ -242,11 +236,7 @@ onMounted(() => {
       </div>
 
       <!-- las pestañas por tipo y la tabla del diff -->
-      <Tabs
-        v-if="dispositivos.hayPrevision"
-        v-model="tipoActivo"
-        class="min-h-0 flex flex-col"
-      >
+      <Tabs v-if="dispositivos.hayPrevision" v-model="tipoActivo">
         <div class="overflow-x-auto" data-testid="dispositivos-pestanas">
           <TabsList class="w-max min-w-full">
             <TabsTrigger
@@ -267,9 +257,8 @@ onMounted(() => {
           v-for="pestana in dispositivos.pestanas"
           :key="pestana.hw_type"
           :value="pestana.hw_type"
-          class="min-h-0 flex flex-1 flex-col"
         >
-          <div class="flex-1 min-h-0 overflow-auto rounded border border-border mt-2">
+          <div class="min-h-56 overflow-auto rounded-lg border border-border">
             <Table data-testid="dispositivos-tabla">
               <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
                 <TableRow>
@@ -305,7 +294,7 @@ onMounted(() => {
                   </TableCell>
                 </TableRow>
                 <TableEmpty v-if="filas.length === 0" :colspan="4">
-                  ⚠️ Sin dispositivos para "{{ tipoActivo }}".
+                  Sin dispositivos para "{{ tipoActivo }}".
                 </TableEmpty>
               </TableBody>
             </Table>
@@ -313,34 +302,25 @@ onMounted(() => {
         </TabsContent>
       </Tabs>
 
-      <Empty v-else class="p-10" data-testid="dispositivos-vacio">
-        <EmptyHeader>
-          <EmptyMedia>
-            <span class="text-5xl opacity-40" aria-hidden="true">⚡</span>
-          </EmptyMedia>
-          <EmptyTitle>Sin prevision generada.</EmptyTitle>
-          <EmptyDescription>
-            Pulsa <strong class="text-primary-texto">"🔍 Generar Previsión"</strong> para ver el diff
-            completo.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-
-      <!-- el boton de aplicar -->
-      <Button
-        type="button"
-        class="mt-3 w-full"
-        :disabled="!puedeAplicar"
-        data-testid="dispositivos-aplicar"
-        @click="abrirDialogo"
-      >
-        {{ textoAplicar }}
-      </Button>
+      <div v-else class="min-h-56 overflow-auto rounded-lg border border-border">
+        <Empty data-testid="dispositivos-vacio">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ZapIcon />
+            </EmptyMedia>
+            <EmptyTitle>Sin prevision generada.</EmptyTitle>
+            <EmptyDescription>
+              Pulsa <strong class="text-foreground">"Generar Previsión"</strong> para ver el diff
+              completo.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
 
       <!-- el estado de las transacciones del ultimo sync -->
       <div
         v-if="dispositivos.transacciones.length > 0"
-        class="mt-3 bg-card border border-border rounded p-3"
+        class="rounded-lg border border-border p-3"
         data-testid="dispositivos-transacciones"
       >
         <div class="text-xs uppercase tracking-widest text-muted-foreground mb-1">Transacciones</div>
@@ -348,7 +328,7 @@ onMounted(() => {
           <li
             v-for="transaccion in dispositivos.transacciones"
             :key="transaccion.nombre"
-            class="flex flex-wrap items-baseline gap-x-2"
+            class="flex flex-wrap gap-x-2"
           >
             <span class="text-foreground">{{ transaccion.nombre }}: </span>
             <span :class="claseDeTransaccion(transaccion.estado)">{{ transaccion.estado }}</span>
@@ -359,6 +339,21 @@ onMounted(() => {
         </ul>
       </div>
       </CardContent>
+
+      <CardFooter class="justify-between">
+        <span class="text-xs text-muted-foreground">
+          Los "sin cambios" no se tocan. Esta operacion modifica el PLC.
+        </span>
+        <Button
+          type="button"
+          data-testid="dispositivos-aplicar"
+          :disabled="!puedeAplicar"
+          @click="abrirDialogo"
+        >
+          <SquareCheckBigIcon data-icon="inline-start" />
+          {{ textoAplicar }}
+        </Button>
+      </CardFooter>
     </Card>
 
     <!-- ── el dialogo de confirmacion ────────────────────────────────── -->
@@ -369,5 +364,5 @@ onMounted(() => {
       @confirmar="confirmar"
       @cancelar="cerrarDialogo"
     />
-  </section>
+  </div>
 </template>
