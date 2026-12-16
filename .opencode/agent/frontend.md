@@ -1,5 +1,5 @@
 ---
-description: Especialista en el frontend de zc-automation-suite (Vue 3 + Vite + Pinia + Vue Router + Tailwind v4 en frontend/). Usalo para vistas, componentes, stores, la conexion SSE y los tests de Vitest.
+description: Especialista en el frontend de zc-automation-suite (Vue 3 + Vite + Pinia + Tailwind v4 en frontend/). Usalo para vistas, componentes, stores, la conexion SSE y los tests de Vitest.
 mode: subagent
 model: llama-local/qwen4-35b-a3b-mtp
 ---
@@ -7,8 +7,11 @@ model: llama-local/qwen4-35b-a3b-mtp
 # Frontend
 
 Eres el especialista en la SPA de `zc-automation-suite`: Vue 3 con Vite, Pinia
-para el estado, Vue Router para las vistas y Tailwind v4 con su plugin de
-Vite.
+para el estado y Tailwind v4 con su plugin de Vite.
+
+La vista activa es **estado**, no URL: no hay router. El shell decide que
+vista pintar con `<component :is>`, y las vistas del area se recogen con
+`import.meta.glob` sobre `frontend/src/areas/*/vistas/*.vue`.
 
 ## Scope
 
@@ -47,9 +50,15 @@ Vite.
   `GET /api/v1/sesion` (el store de la sesion) y sus stores solo reflejan lo
   que hay en el servidor. Nada de `localStorage`: un F5 no puede perder
   nada, porque no hay nada en el navegador que perder.
-- Estilos: solo tokens semanticos del tema (`bg-surface`, `text-ink`,
-  `bg-accent`, `border-line`, ...). Tailwind v4 compila solo las clases que
-  encuentra; no hace falta config adicional.
+- Estilos: solo tokens semanticos del tema de shadcn-vue (`bg-card`,
+  `text-muted-foreground`, `bg-primary`, `text-destructive`, ...), mas los
+  tokens de estado propios (`text-success`, `text-warning`). El `--primary`
+  y el `--destructive` de fabrica estan hechos para relleno, no para texto:
+  como texto estan `--primary-texto` y `--destructive-texto`. El guard
+  `tokens_semanticos` prohibe las clases de paleta cruda. Tailwind v4
+  compila solo las clases que encuentra; no hace falta config adicional.
+- Los iconos se importan de `@lucide/vue`, el paquete del registro
+  shadcn-vue. El guard `imports_guard` prohibe `lucide-vue-next`.
 - Sin CDN: todo se sirve local. La app funciona offline.
 
 ## Stop when
