@@ -2,114 +2,69 @@
 
 ## Objetivo actual
 
-Rama `feature/ui-shadcn-puro` al dia tras la pasada de limpieza de
-dependencias y tokens semanticos: una sola libreria de iconos y sin
-router muerto, los estados de la SPA salen de tokens semanticos, las
-tarjetas del area siguen el patron puro de las vistas del nucleo y los
-docs reflejan el estado real de la rama. Pendiente: el push de la rama,
-el smoke en vivo y la comprobacion visual en navegador.
+Migracion a la Variante A del demo (`frontend/demo/vistas/*.html`) de las
+siete vistas del area de alimentacion: **cerrada**. Rama
+`feature/ui-shadcn-puro`, commits `bdd9094d` (Inicio) a `32a30dc8`
+(errores de trabajo por toast). Pendiente: push de la rama, smoke en vivo
+y los puntos listados abajo.
 
 ## Cambios realizados
 
-- **Dependencias e iconos** (commit `e92c690b`): fuera `vue-router` de
-  `frontend/package.json` y del lockfile (no tenia ningun consumidor: el
-  shell cambia de vista por estado, no por URL). Los iconos se importaban
-  por dos paquetes, `lucide-vue-next` en las vistas y `@lucide/vue` en los
-  primitivos: las siete vistas que usaban `lucide-vue-next`
-  (`DefinicionProgramacion.vue`, `ShellTopbar.vue`, `TablaDatos.vue`,
-  `ShellSidebar.vue`, `Logs.vue`, `Plc.vue` y `EditorBloques.vue`) pasan a
-  `@lucide/vue`, el paquete del registro shadcn-vue `reka-nova` que usan
-  los primitivos; los nombres de los iconos no cambian. El guard
-  `imports_guard` juga ademas la prohibicion de importar
-  `lucide-vue-next` (helper `problemasLucideVueNext`).
-- **Tokens semanticos y tarjetas puras** (commit `0dc5c595`):
-  - `frontend/src/style.css` anade dos tokens de texto: `--primary-texto`
-    (en claro repite el `--primary` de fabrica, 6.82:1 sobre el card
-    blanco; en oscuro aclara el tono hasta 6.20:1, porque el de fabrica da
-    solo 2.03:1 como texto) y `--destructive-texto` (el tono de fabrica da
-    3.99:1 sobre el fondo tintado `bg-destructive/10` y este 4.70:1, AA;
-    en oscuro repite el de fabrica). Los `--primary` y `--destructive` de
-    fabrica no se tocan: los usa el relleno de los primitivos `Button` y
-    `Badge`.
-  - Los mapas de estado del diff (`DISP_STATUS`, `ENT_STATUS`,
-    `PROC_STATUS`) y `claseDeTransaccion` pintan con tokens semanticos;
-    fuera la paleta cocida de los stores y de las vistas del area.
-  - Las tarjetas del area siguen el patron puro de `nucleo/vistas/Plc.vue`
-    y `Logs.vue`: `Card` + `CardHeader` (`CardTitle` + `CardDescription` +
-    `CardAction`) + `CardContent`, con el padding del primitivo. Los avisos
-    y errores pasan al primitivo `Alert` o a `Card` + `CardContent`.
-  - Guard nuevo `tokens_semanticos`
-    (`frontend/src/__tests__/tokens_semanticos.spec.js`): prohíbe las
-    clases de color de dominio con numero fuera de `src/components/ui/` y
-    los tests, con dos excepciones por marcador estable (`green-500`, el
-    token del proyecto, y el chip `COLORES_TIPO` del editor de bloques), y
-    comprueba el contrato de los tokens de texto.
-  - Verificado con `npm test` (27 ficheros / 342 tests en verde) y
-    `npm run build` correctos.
-- **Docs al dia** (este cambio): `docs/CAMBIOS_VISUALES.md` (los colores
-  de dominio dejan de ser deuda abierta y quedan como quedaron),
-  `docs/COMPARATIVA_REWRITE.md` (la deuda de dependencias, iconos,
-  colores y etiquetas provisionales marcada como resuelta; cifras al dia),
-  `docs/componentes-ui.md` (cuatro guards y la regla del token de texto),
-  `CHANGELOG.md` y este fichero.
+- Las siete vistas migradas: `Inicio`, `Entidades`, `Dispositivos`,
+  `Procesos` (markup `cb97fe75`), `DefinicionProgramacion` (`b3be0122`),
+  `ComentariosProceso` (`892cb344`) y `CrearProceso` (markup `a9e01b3f`).
+  Raiz estandar `mx-auto flex w-full max-w-6xl flex-col gap-5`, patron
+  puro `Card` > `CardHeader`/`CardTitle`/`CardDescription`/`CardAction` >
+  `CardContent` > `CardFooter`, `Alert` puro, `Empty` con `EmptyMedia
+  variant="icon"`, `Item as="button"` en las tarjetas pulsables, iconos
+  solo de `@lucide/vue`.
+- `DialogoConfirmacion.vue` es ahora el `AlertDialog` de shadcn-vue puro
+  (`bb63064f` + `33b3866e`): jerarquia del primitivo sin overrides;
+  solo propios los testids con prefijo de vista.
+- Canal de errores: los errores de trabajo los anuncia `toast.error`
+  `nucleo/stores/trabajos.js`; los errores de red de `_prevision.js`
+  (`f1cd5354`) y de `crear_proceso.js` (`32a30dc8`) tambien van a
+  `toast.error`. En las vistas solo quedan persistentes los bloqueos y
+  precondiciones, en `<Alert>` puro.
+- Limpieza de emojis en `PROC_STATUS` (`stores/procesos.js`): etiquetas
+  de texto plano (`AGREGAR`, `RENOMBRAR`, `ELIMINAR`, `OK`).
+- Docs al dia en el commit de cierre: `docs/CAMBIOS_VISUALES.md` (seccion
+  nueva "La migracion a la Variante A del demo", DialogoConfirmacion,
+  canal de errores) y este fichero.
 
 ## Decisiones técnicas
 
-- El puente `logging` → SSE es la pieza acertada: thread-safe, sin recursión,
-  con backpressure acotado. La regla que faltaba y ahora está fijada: **un
-  aviso no fatal se emite una sola vez por `logger.warning`**; el puente ya
-  lo lleva a la consola y al fichero. `job.log` queda para lo que el bridge no
-  cubre.
-- El traceback de lo inesperado va a `zc.log` con `exc_info=True` y, para
-  que el bridge no vuelque la traza cruda a la consola del operario, el
-  evento lleva un `extra={"detalle": ...}` corto (en `eventos.py:_detalle`
-  el `extra` tiene prioridad sobre el traceback).
-- El visor de logs es una vista del núcleo, no un componente de página
-  completa por sí mismo: vive en el `main` del área para heredar su scroll.
-  El acceso es un botón del topbar, no una entrada del sidebar (el sidebar
-  queda dedicado a PLC, editor de bloques y áreas).
-- El `ToggleGroup` del filtro es controlado (`:model-value` + evento), y
-  `cambiarFiltro` ignora el valor vacío que emite el toggle single al
-  deseleccionar, para que el filtro no se quede sin nivel.
-- Tokens de estado con contraste medido: `--success` y `--warning` dan
-  5.68:1 y 5.61:1 en claro, 8.06:1 y 8.35:1 en oscuro (los `green-500` y
-  `amber-500` anteriores se quedaban en 2.3:1 y 2.1:1 en modo claro).
+- Raiz estandar de las vistas con `max-w-6xl`; el scroll vertical lo lleva
+  el `main` del shell, las vistas ya no scrollean por dentro. El
+  `overflow-auto` que queda en los contenedores de tabla es solo
+  horizontal.
+- `ComentariosProceso.vue` va embebida en la Card del padre
+  (`Procesos.vue`), asi que sus bandas son planas: sin card dentro de
+  card.
+- Los errores de trabajo NO se duplican en toast desde las vistas porque
+  `trabajos.js` ya los emite para todos los trabajos; los stores de
+  prevision y creacion solo anuncian por toast sus errores de red (los
+  comentarios lo dicen en el codigo).
+- `definicion-error` es persistente con cierre manual (es el error de
+  carga del fichero, no un error de job).
+- `procesos-error` sale de la vista: sus casos pasan al toast o a
+  precondiciones persistentes.
 
 ## Pendientes / Siguiente paso inmediato
 
-- **`git push` de la rama**: la rama `feature/ui-shadcn-puro` esta 3 commits
-  por delante de `origin` (la comparativa, la limpieza de dependencias y
-  los tokens semanticos); los docs de esta pasada salen en un commit
-  propio antes del push.
-- **Smoke en vivo contra TIA Portal**: solo lo puede correr el operario,
-  sobre una copia PRUEBA, nunca contra produccion.
-- **Comprobacion visual en navegador de las tarjetas reestructuradas**: no
-  se ha hecho. Los cambios son verificables con los tests y el CSS
-  compilado, pero el aspecto final (el padding de las tarjetas del area,
-  los `Alert` de los avisos y el color de los estados) no se ha medido en
-  el navegador.
-
-## Editor de bloques (commits `e97e771` y `2826d23`)
-
-- La vista del editor queda alineada con la vista PLC, que es el diseño
-  guía: cabecera de vista, raíz con `max-w-6xl`, estados vacíos dentro de
-  una `Card`, filas del árbol con `Item` y marca de selección por
-  `data-state`, carpetas plegadas con el primitivo `collapsible` y tabla
-  de edición compacta con marco único. La tarjeta de contexto con el PLC
-  se probó y se quitó: repetía la topbar y el badge de la edición.
-- El alto de las dos listas **se reparte solo**: el root de la vista va
-  `flex-1 min-h-0`, la Card `flex-1 overflow-visible`, su `CardContent`
-  `flex-1 min-h-0` y el bloque `flex-1`. El `main` del shell es un
-  contenedor scrollean, así que sin esa cadena el bloque crece con su
-  contenido en vez de tomar el espacio disponible. El mínimo sigue fijo
-  (288px el árbol, 224px la tabla) y el `calc` sobre `100vh` queda como
-  tope de seguridad. Nunca en `%`: el porcentaje se resuelve contra la
-  `Card`, que crece con el contenido.
-- Al medir, dos trampas de medición falsearon un diagnóstico: hay dos
-  `<main>` anidados y el que scrollea es el interno
-  (`querySelectorAll('main')[1]`), y leer el DOM en el mismo `eval` tras
-  cambiar el estado ve el DOM viejo (falta el `nextTick` de Vue). Un
-  servidor de Vite con HMR rancio sobre un componente nuevo también
-  falsea: hay que recargar con la caché limpia antes de medir.
-- Pendiente de este bloque: smoke en vivo contra un proyecto de PRUEBA de
-  TIA (solo el operario), y el push de los dos commits.
+- **Rejilla `N_MAX` en `Entidades.vue`**: esta en `grid-cols-3`; decision
+  visual pendiente, tal como indico el operario.
+- **`docs/GUIA_DISENO_VISTAS.md` seccion 3.2 desactualizada**: dice que
+  la asercion del `flex-none` de la raiz "se mantiene", pero las seis
+  vistas migradas usan `mx-auto ... max-w-6xl` sin `flex-none`. Corregir
+  la tabla de la seccion 3.2.
+- **Bug de arranque en modo demo** (`frontend/src/main.js`):
+  `app.mount("#app")` se ejecuta ANTES de `arrancarEventos({ demo })`,
+  asi que el `onMounted` de App llama a `sesion.hidratar()` con
+  `tia.demo` aun `false` y pide `GET /api/v1/sesion` de mas (toast de
+  error espurio al arrancar en demo). Puesto aqui a proposito; NO
+  arreglado en este turno.
+- **Medicion DOM de `CrearProceso.vue`**: no se pudo hacer; la vista
+  necesita prevision del backend y en esta maquina no hay TIA.
+- **Push de la rama** y **smoke en vivo** contra TIA (solo el operario,
+  sobre copia PRUEBA).

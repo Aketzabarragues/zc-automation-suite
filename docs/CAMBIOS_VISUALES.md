@@ -6,6 +6,12 @@ de dominio con los tokens semanticos, las anomalias conocidas y lo que
 queda pendiente de decidir. Se cierra cuando el operario decida el estado
 final de cada punto.
 
+Las siete vistas del area de alimentacion (`Inicio`, `Entidades`,
+`Dispositivos`, `Procesos`, `DefinicionProgramacion`, `ComentariosProceso`
+y `CrearProceso`) estan migradas a la Variante A del demo
+(`frontend/demo/vistas/*.html`). El detalle de la composicion adoptada
+esta en "La migracion a la Variante A del demo".
+
 La guia canonica de como se compone una vista (la que hay que seguir al
 migrar una vista nueva) esta en
 [`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
@@ -26,23 +32,31 @@ migrar una vista nueva) esta en
   tokens semanticos del tema, y el tema trae dos tokens de texto nuevos
   (`--primary-texto` y `--destructive-texto`). Detalle en "Colores de
   dominio: como quedo".
-- Las tarjetas de las vistas del area siguen el patron puro de
+- Las tarjetas de las siete vistas del area siguen el patron puro de
   `nucleo/vistas/Plc.vue` y `nucleo/vistas/Logs.vue`: `Card` +
   `CardHeader` (`CardTitle` + `CardDescription` + `CardAction`) +
-  `CardContent`, con el padding del primitivo (sin `p-4` en la `Card`
-  raiz ni `p-0` en el `CardHeader`/`CardContent`). Afecta a
-  `Dispositivos.vue`, `Entidades.vue`, `Procesos.vue`,
+  `CardContent` + `CardFooter`, con el padding del primitivo (sin `p-4` en
+  la `Card` raiz ni `p-0` en el `CardHeader`/`CardContent`). Afecta a
+  `Inicio.vue`, `Entidades.vue`, `Dispositivos.vue`, `Procesos.vue`,
   `DefinicionProgramacion.vue`, `ComentariosProceso.vue` y
-  `CrearProceso.vue`.
+  `CrearProceso.vue`. Los avisos son `Alert` puro con `AlertTitle`,
+  `AlertDescription` y `AlertAction`; los estados vacios son `Empty` con
+  `EmptyMedia variant="icon"` (icono lucide, no emoji); las tarjetas
+  pulsables son `Item as="button"`; los iconos se importan solo de
+  `@lucide/vue`.
 - Los avisos y errores de las vistas del area dejan de ser `div` con
-  clases cocidas. Hay dos clases de mensaje: el **error de job** no se
-  pinta en la vista (lo anuncia el `toast` de `vue-sonner`, desde el store
-  que sabe que fallo, igual que ya hacia `Plc.vue`), y los **avisos
-  persistentes** (bloqueos de formulario, colisiones con detalle,
-  precondiciones y el error de carga del fichero, que tiene cierre
-  manual) se pintan con el primitivo `Alert`, con `AlertTitle`,
-  `AlertDescription` y `AlertAction` si llevan boton de cerrar. La guia
-  esta en [`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
+  clases cocidas. Hay dos clases de mensaje: los **errores de trabajo** no
+  se pintan en la vista (los anuncia `toast.error` desde
+  `nucleo/stores/trabajos.js`, que ya los emite para todos los trabajos,
+  asi que las vistas no los duplican), y los **errores de red** de la
+  prevision (`areas/alimentacion/stores/_prevision.js`) y de la creacion
+  de proceso (`areas/alimentacion/stores/crear_proceso.js`) tambien van a
+  `toast.error`. En la vista solo quedan **persistentes** los bloqueos de
+  formulario, las colisiones con detalle y las precondiciones, en
+  `<Alert>` puro (`AlertTitle`, `AlertDescription` y `AlertAction` si
+  llevan boton), como el error de carga del fichero de
+  `DefinicionProgramacion.vue`, que tiene cierre manual. La guia esta en
+  [`GUIA_DISENO_VISTAS.md`](GUIA_DISENO_VISTAS.md).
 - Botones, inputs y tablas usan los tamanos y radios de los primitivos:
   nada de alturas forzadas ni de `font-*` sobre controles.
 - El sidebar navy pasa al `Sidebar` de shadcn: claro, colapsable a icono.
@@ -95,6 +109,29 @@ migrar una vista nueva) esta en
     la genera el CLI sobre ese token, de modo que todo el radio de la app
     sale de una sola linea.
 
+## La migracion a la Variante A del demo
+
+Las siete vistas del area (`frontend/src/areas/alimentacion/vistas/`)
+siguen la Variante A de `frontend/demo/vistas/*.html`. Reglas que quedan
+fijadas en el codigo:
+
+- La raiz de las seis vistas con contenedor propio es
+  `mx-auto flex w-full max-w-6xl flex-col gap-5`. La septima,
+  `ComentariosProceso.vue`, va embebida en la Card del padre
+  (`Procesos.vue`), asi que sus bandas son planas: sin card
+  dentro de card.
+- El scroll vertical lo lleva el `main` del shell (`App.vue`): las vistas
+  ya no scrollean por dentro (la raiz del layout antiguo con scroll
+  interno ha salido). El `overflow-auto` que queda en los contenedores de
+  tabla es solo el scroll horizontal.
+- Las tablas llevan `min-h-56` para no aplastarse.
+- Cero emojis: las etiquetas de estado de `PROC_STATUS`
+  (`stores/procesos.js`) son texto plano (`AGREGAR`, `RENOMBRAR`,
+  `ELIMINAR`, `OK`) y los iconos de los estados vacios y del faceplate
+  salen solo de `@lucide/vue`.
+- Cero `Separator` estructurales: las bandas se separan con `gap` de la
+  raiz, como en `Plc.vue`.
+
 ## Comportamiento respecto a `main`
 
 - `Plc.vue` ya no es una superficie con tres bandas separadas por
@@ -109,10 +146,16 @@ migrar una vista nueva) esta en
   (`data-testid="plc-error"`) se elimino porque duplicaba el toast de
   `vue-sonner` que anuncia todo trabajo en error (`stores/trabajos.js`). El
   resto de `data-testid` de la vista no cambia.
-- `DialogoConfirmacion` mantiene sus props, emits y los 5 testids, pero el
-  panel se teletransporta al `body` (el primitivo lo hace) y el clic en el
-  fondo sigue cancelando a traves de un `div` oculto dentro del
-  `DialogContent` que solo aporta el testid y el `@click="emit('cancelar')"`.
+- `DialogoConfirmacion` es ahora el `AlertDialog` de shadcn-vue puro
+  (commit `33b3866e`): la jerarquia del primitivo
+  (`AlertDialog` > `Content` > `Header`/`Title`/`Description` >
+  `Footer` > `Cancel`/`Action`) sin overrides ni envoltorios propios.
+  Mantiene sus props, emits y los 5 testids; lo unico propio son los
+  testids con el prefijo que pasa cada vista. La apertura va controlada
+  por la prop `abierto` (no lleva `AlertDialogTrigger`); Escape cierra por
+  `update:open(false)` del primitivo, y el cierre del primitivo emite
+  `cancelar`, que el padre trata como idempotente (confirmar dispara
+  tambien `cancelar`).
 - `Select` ya no es un `<select>` nativo: es el primitivo de shadcn.
 - `Tabs` sustituye a las pestanas caseras.
 - `Checkbox` sustituye a los `input[type=checkbox]`: fuera de un `<form>`

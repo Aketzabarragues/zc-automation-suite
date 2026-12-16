@@ -425,7 +425,7 @@ Ejemplos reales (specs del area de alimentacion):
 | Asercion antigua | Que se comprueba | Al migrar |
 |---|---|---|
 | `wrapper.find('h2').text()` | el texto de la cabecera | pasa a `CardTitle` (o se mantiene el `h2` si el texto es parte del contrato) |
-| `raiz.classes()` contiene `flex-none` y NO `min-h-0` | que la raiz crece con su contenido | se mantiene: el modelo de altura no cambia |
+| `raiz.classes()` contiene `flex-none` y NO `min-h-0` | que la raiz crece con su contenido | deja de valer: la raiz migrada es `mx-auto flex w-full max-w-6xl flex-col gap-5`, sin `flex-none`; el selector pasa a comprobar la raiz estandar de la seccion 1.1 |
 | `min-h-56` + `overflow-auto` en el contenedor de tabla | que la tabla no se aplasta | se mantiene: es la regla de la seccion 2.1 |
 | `text()` con "Sin prevision generada." | el texto del estado vacio | se mantiene: el texto no es markup |
 
