@@ -19,6 +19,13 @@ function montar() {
 }
 
 describe("Inicio del area", () => {
+  it("la cabecera ensena el nombre del area y la pregunta", () => {
+    const { wrapper } = montar();
+
+    expect(wrapper.find("h1").text()).toBe("Área de alimentación");
+    expect(wrapper.find("p").text()).toBe("¿Qué quieres hacer?");
+  });
+
   it("enseña una tarjeta por accion, en el orden del menu del area", () => {
     const { wrapper } = montar();
 
