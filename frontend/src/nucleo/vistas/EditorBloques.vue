@@ -607,7 +607,15 @@ function etiquetaTipo(tipo) {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5" data-testid="editor-bloques">
+  <!-- El alto lo reparte el navegador: el root se engancha al `main`
+       (flex column, scroll container) con `flex-1 min-h-0` y la Card del
+       bloque activo se expande con `flex-1` para ocupar el espacio
+       disponible. Sin numeros medidos a mano: el minimo vive en la lista /
+       la tabla y el `max-h` es solo una red de seguridad (tope). -->
+  <div
+    class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 min-h-0"
+    data-testid="editor-bloques"
+  >
     <!-- Cabecera de la vista -->
     <div>
       <h1 class="text-lg font-semibold tracking-tight">Editor de bloques</h1>
@@ -671,7 +679,12 @@ function etiquetaTipo(tipo) {
 
       <!-- Vista 1: el arbol del proyecto (modo idle). La edicion solo se
            entra desde aqui: el boton Editar prepara los bloques contra TIA. -->
-      <Card v-if="modo === 'idle'" class="gap-3" data-testid="editor-arbol">
+      <!-- `flex-1` para llenar el espacio disponible; `overflow-visible`
+           anula el minimo automatico de la Card (el primitivo trae
+           overflow-hidden): cuando el minimo de la lista no cabe, la Card
+           crece hasta su min-content y scrollea el `main` en vez de
+           recortar el pie. -->
+      <Card v-if="modo === 'idle'" class="gap-3 flex-1 overflow-visible" data-testid="editor-arbol">
         <CardHeader>
           <CardTitle>Bloques del proyecto</CardTitle>
           <CardDescription>
@@ -691,7 +704,7 @@ function etiquetaTipo(tipo) {
           </CardAction>
         </CardHeader>
 
-        <CardContent class="flex flex-col gap-3">
+        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
           <div class="flex flex-wrap items-center gap-3 text-sm">
             <Label class="flex items-center gap-2">
               <Checkbox
@@ -715,16 +728,18 @@ function etiquetaTipo(tipo) {
             </Button>
           </div>
 
-          <!-- Minimo fijo (min-h-72, 288px) y maximo de pantalla: el
-               viewport menos el chrome fijo que hay por encima del bloque
-               (topbar, cabecera de la vista, cabecera de la Card, toolbar y
-               sus huecos, 253px medidos en el navegador). No es un porcentaje
-               del viewport: 70vh mediria la ventana entera y el bloque se
-               pasaria de lo que cabe. Crece con las filas hasta el tope y
-               scrollea dentro a partir de ahi; cuando llega al tope scrollea
-               la vista. Excepcion declarada en medidas_guard. -->
+          <!-- Alto automatico: `flex-1` en la cadena root -> Card ->
+               CardContent -> lista reparte el espacio disponible y la
+               lista crece con las filas. El minimo es fijo (min-h-72,
+               288px): el bloque nunca baja de el; si el minimo no cabe,
+               scrollea la vista (el `main` es scroll container). El
+               `max-h` (viewport menos el chrome fijo por encima del
+               bloque, 253px medidos) es solo una red de seguridad: el
+               tope de pantalla para que el bloque no se vaya mas alla
+               de lo que el operario quiere. Excepcion declarada en
+               medidas_guard. -->
           <div
-            class="min-h-72 max-h-[calc(100vh_-_253px)] overflow-y-auto rounded-lg border text-sm"
+            class="flex-1 min-h-72 max-h-[calc(100vh_-_253px)] overflow-y-auto rounded-lg border text-sm"
             data-testid="editor-arbol-lista"
           >
             <ItemGroup class="gap-0!">
@@ -846,7 +861,7 @@ function etiquetaTipo(tipo) {
 
       <!-- Vista 2: la edicion de propiedades (modo editando). La seccion se
            gestiona en la vista del arbol: aqui solo se editan y se aplican. -->
-      <Card v-else class="gap-3" data-testid="editor-propiedades">
+      <Card v-else class="gap-3 flex-1 overflow-visible" data-testid="editor-propiedades">
         <CardHeader>
           <CardTitle>Edición de propiedades</CardTitle>
           <CardDescription>
@@ -877,7 +892,7 @@ function etiquetaTipo(tipo) {
           </CardAction>
         </CardHeader>
 
-        <CardContent class="flex flex-col gap-3">
+        <CardContent class="flex min-h-0 flex-1 flex-col gap-3">
           <div class="flex flex-wrap items-center gap-3">
             <Input
               v-model="filtro"
@@ -909,15 +924,14 @@ function etiquetaTipo(tipo) {
 
           <!-- El marco lo pone el contenedor una sola vez (rounded-md
                border, como TablaDatos): el primitivo Table no lleva
-               overflow-x-auto. El scroll vertical vive en este bloque; el
-               minimo es min-h-56, no min-h-0: los hermanos de flex le quitan
-               la altura y la tabla se queda en una franja. El maximo es el de
-               pantalla, con el mismo criterio que la lista del arbol pero con
-               el chrome propio de su Card (281px medidos en el navegador): el
-               bloque crece con las filas hasta el tope y scrollea dentro a
-               partir de ahi. Excepcion declarada en medidas_guard. -->
+               overflow-x-auto. El scroll vertical vive en este bloque.
+               Mismo mecanismo que la lista del arbol: `flex-1` reparte
+               el espacio disponible, minimo fijo min-h-56 (224px) y el
+               `max-h` (chrome propio de su Card, 281px medidos) como
+               red de seguridad / tope de pantalla. Excepcion declarada
+               en medidas_guard. -->
           <div
-            class="min-h-56 max-h-[calc(100vh_-_281px)] overflow-auto rounded-md border"
+            class="flex-1 min-h-56 max-h-[calc(100vh_-_281px)] overflow-auto rounded-md border"
             data-testid="editor-tabla"
             @keydown="moverFoco"
           >
