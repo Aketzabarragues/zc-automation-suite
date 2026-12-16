@@ -106,10 +106,13 @@ logs: la consola fija del pie pasa a ser una vista a página completa.
   `data-state`, carpetas plegadas con el primitivo `collapsible` y tabla
   de edición compacta con marco único. La tarjeta de contexto con el PLC
   se probó y se quitó: repetía la topbar y el badge de la edición.
-- El tope de altura va en la escala de Tailwind (`max-h-72`), nunca en
-  porcentaje: el `%` se resuelve contra la `Card`, que crece con el
-  contenido. Con el árbol desplegado la vista iba a 1904px; con el tope
-  fijo se queda en 695px.
+- El alto de las dos listas va del mínimo fijo (288px el árbol, 224px la
+  tabla) al máximo que queda en la pantalla, medido por bloque: el chrome
+  por encima no es el mismo (253px en el árbol, 281px en la tabla), así
+  que cada una lleva su `calc` propio sobre `100vh`. El borde inferior
+  del bloque cae exactamente en el borde de la pantalla. Nunca en `%`:
+  el porcentaje se resuelve contra la `Card`, que crece con el
+  contenido.
 - Al medir, dos trampas de medición falsearon un diagnóstico: hay dos
   `<main>` anidados y el que scrollea es el interno
   (`querySelectorAll('main')[1]`), y leer el DOM en el mismo `eval` tras
