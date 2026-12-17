@@ -227,13 +227,21 @@ Quedan pendientes solo:
 
 El Lote 14 (fusionar las parejas previsualizar/aplicar) queda superado: la
 norma del Lote 11 ya exige que prevision y aplicacion sean FBs distintos y el
-codigo tiene las parejas separadas (ver `docs/AUDITORIA_CAPAS.md`).
+codigo tiene las parejas separadas.
 
 Abierto antes de las tandas, sin mover:
 
 - Decidir el caso "." de proc_db.
 - Rendimiento del escaneo: quitadas dos llamadas al SDK por bloque, falta
   medir el tiempo real en el proyecto.
+
+De la auditoria del backend (bloques P1-P4 cerrados), por decision del
+operario:
+
+- **L7-5**: `abrir_proyecto` sin llamador en produccion; el fallo de TIA ya
+  sale tipado.
+- **L2-7**: dos instancias compartiendo el `zc.log`, que pide un mutex o un
+  log por PID.
 
 ## Fase 7: resto (limites de tamano y errores)
 
