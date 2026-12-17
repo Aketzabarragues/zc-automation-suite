@@ -28,20 +28,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENT_STATUS, useEntidadesStore } from "../stores/entidades.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
+import TablaDatos from "../../../nucleo/componentes/TablaDatos.vue";
 import { useExcelStore } from "../stores/excel.js";
 import { claseDeTransaccion } from "../transacciones.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
@@ -86,28 +76,86 @@ const ESTADOS_FILTRO = [
   { valor: "sin_cambios", label: "Sin cambios" },
 ];
 
-/** Texto del filtro por tag o comentario. */
-const filtro = ref("");
+/** Campos de la fila que busca el filtro de texto: los de las columnas visibles. */
+const CAMPOS_FILTRO = [
+  "plc_tag",
+  "status",
+  "numero_tia",
+  "numero_excel",
+  "comment_tia",
+  "comment_excel",
+];
 
-/** Estado elegido en el filtro ("" = todos). */
-const estadoFiltro = ref("");
+/**
+ * Las columnas de la tabla del diff, como las pide TablaDatos.
+ *
+ * Dos columnas leen el mismo campo `plc_tag`: las claves son distintas
+ * ("tag_actual" y "tag_deseado") y cada una lleva su `valor`.
+ */
+const COLUMNAS = [
+  {
+    clave: "numero",
+    titulo: "#",
+    mono: true,
+    valor: (fila) => fila.numero_excel ?? fila.numero_tia,
+    clase: () => "text-muted-foreground",
+  },
+  {
+    clave: "tag_actual",
+    titulo: "Tag Actual (TIA)",
+    mono: true,
+    valor: (fila) => (fila.status === "agregar" ? null : fila.plc_tag),
+    clase: (fila) =>
+      fila.status === "eliminar"
+        ? "text-destructive-texto line-through"
+        : "text-foreground",
+  },
+  {
+    clave: "comment_tia",
+    titulo: "Comentario Actual (TIA)",
+    valor: (fila) => fila.comment_tia,
+    clase: (fila) =>
+      fila.status === "eliminar"
+        ? "text-destructive-texto line-through"
+        : "text-foreground",
+  },
+  {
+    clave: "tag_deseado",
+    titulo: "Tag Deseado (Excel)",
+    mono: true,
+    valor: (fila) => (fila.status === "eliminar" ? null : fila.plc_tag),
+    clase: (fila) =>
+      fila.status === "agregar"
+        ? "text-primary-texto"
+        : fila.status === "renombrar"
+          ? "text-warning"
+          : "text-muted-foreground",
+  },
+  {
+    clave: "comment_deseado",
+    titulo: "Comentario Deseado (Excel)",
+    valor: (fila) => fila.comment_excel,
+    clase: (fila) =>
+      fila.status === "agregar"
+        ? "text-primary-texto"
+        : fila.status === "renombrar"
+          ? "text-warning"
+          : "text-muted-foreground",
+  },
+  {
+    clave: "status",
+    titulo: "Estado",
+    valor: (fila) => estadoDe(fila).label,
+    clase: (fila) => "whitespace-nowrap " + estadoDe(fila).clase,
+  },
+];
 
-/** Cambia el estado del filtro: reka emite undefined al pulsar la opcion activa. */
-function cambiarEstado(valor) {
-  estadoFiltro.value = valor ?? "";
+/** El mensaje del vacio: depende de si hay un filtro de texto o de estado. */
+function mensajeVacio(estado) {
+  return estado.filtro || estado.estadoFiltro
+    ? "Sin resultados con el filtro actual."
+    : "Sin operaciones.";
 }
-
-/** Las filas visibles tras el filtro de texto y de estado. */
-const filasFiltradas = computed(() => {
-  const texto = filtro.value.trim().toLowerCase();
-  return entidades.filas.filter((fila) => {
-    if (estadoFiltro.value && fila.status !== estadoFiltro.value) return false;
-    if (!texto) return true;
-    return Object.values(fila).some((valor) =>
-      String(valor ?? "").toLowerCase().includes(texto),
-    );
-  });
-});
 
 /** El texto del boton de generar. */
 const textoGenerar = computed(() => {
@@ -241,92 +289,22 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- el filtro de la tabla -->
-        <div v-if="entidades.hayPrevision" class="flex flex-wrap items-center gap-3 py-4">
-          <Input
-            v-model="filtro"
-            type="text"
-            placeholder="Filtrar por tag o comentario…"
-            class="w-64"
-            data-testid="entidades-filtro"
-          />
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="default"
-            :model-value="estadoFiltro"
-            data-testid="entidades-estados"
-            @update:model-value="cambiarEstado"
-          >
-            <ToggleGroupItem v-for="opcion in ESTADOS_FILTRO" :key="opcion.valor" :value="opcion.valor">
-              {{ opcion.label }}
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-
         <!-- la tabla del diff -->
-        <div class="min-h-56 overflow-auto rounded-lg border border-border">
-          <Table v-if="entidades.hayPrevision" data-testid="entidades-tabla">
-            <TableHeader class="sticky top-0 bg-muted">
-              <TableRow>
-                <TableHead class="w-14 text-muted-foreground">#</TableHead>
-                <TableHead class="text-muted-foreground">Tag Actual (TIA)</TableHead>
-                <TableHead class="text-muted-foreground">Comentario Actual (TIA)</TableHead>
-                <TableHead class="text-muted-foreground">Tag Deseado (Excel)</TableHead>
-                <TableHead class="text-muted-foreground">Comentario Deseado (Excel)</TableHead>
-                <TableHead class="text-muted-foreground">Estado</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-for="fila in filasFiltradas" :key="fila.plc_tag + '-' + fila.status">
-                <TableCell class="font-mono text-muted-foreground">
-                  {{ fila.numero_excel ?? fila.numero_tia ?? "—" }}
-                </TableCell>
-                <TableCell
-                  class="font-mono"
-                  :class="fila.status === 'eliminar' ? 'text-destructive-texto line-through' : 'text-foreground'"
-                >
-                  {{ fila.status === "agregar" ? "—" : fila.plc_tag }}
-                </TableCell>
-                <TableCell
-                  :class="fila.status === 'eliminar' ? 'text-destructive-texto line-through' : 'text-foreground'"
-                >
-                  {{ fila.comment_tia ?? "—" }}
-                </TableCell>
-                <TableCell
-                  class="font-mono"
-                  :class="
-                    fila.status === 'agregar'
-                      ? 'text-primary-texto'
-                      : fila.status === 'renombrar'
-                        ? 'text-warning'
-                        : 'text-muted-foreground'
-                  "
-                >
-                  {{ fila.status === "eliminar" ? "—" : fila.plc_tag }}
-                </TableCell>
-                <TableCell
-                  :class="
-                    fila.status === 'agregar'
-                      ? 'text-primary-texto'
-                      : fila.status === 'renombrar'
-                        ? 'text-warning'
-                        : 'text-muted-foreground'
-                  "
-                >
-                  {{ fila.comment_excel ?? "—" }}
-                </TableCell>
-                <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
-                  {{ estadoDe(fila).label }}
-                </TableCell>
-              </TableRow>
-              <TableEmpty v-if="filasFiltradas.length === 0" :colspan="6">
-                {{ filtro || estadoFiltro ? "Sin resultados con el filtro actual." : "Sin operaciones." }}
-              </TableEmpty>
-            </TableBody>
-          </Table>
+        <TablaDatos
+          v-if="entidades.hayPrevision"
+          :columnas="COLUMNAS"
+          :filas="entidades.filas"
+          placeholder-filtro="Filtrar por tag o comentario…"
+          testid-prefijo="entidades"
+          testid-tabla="entidades-tabla"
+          :estados="{ clave: 'status', opciones: ESTADOS_FILTRO }"
+          :campos-filtro="CAMPOS_FILTRO"
+          :clave-fila="(fila) => fila.plc_tag + '-' + fila.status"
+          :mensaje-vacio="mensajeVacio"
+        />
 
-          <Empty v-else data-testid="entidades-vacio">
+        <div v-else class="min-h-56 overflow-auto rounded-lg border border-border">
+          <Empty data-testid="entidades-vacio">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <LayersIcon />
@@ -338,13 +316,6 @@ onMounted(() => {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        </div>
-        <div
-          v-if="entidades.hayPrevision"
-          class="flex items-center py-2 text-sm text-muted-foreground"
-        >
-          {{ filasFiltradas.length }} de {{ entidades.filas.length }}
-          fila{{ filasFiltradas.length === 1 ? "" : "s" }}
         </div>
 
         <!-- el estado de las transacciones del ultimo sync -->
