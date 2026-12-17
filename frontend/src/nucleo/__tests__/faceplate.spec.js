@@ -164,7 +164,9 @@ describe("FaceplateProgreso", () => {
 
     const ol = wrapper.find('[data-testid="faceplate-pasos"]');
     expect(ol.classes()).toContain("grid");
-    expect(ol.classes()).toContain("grid-cols-[auto_1fr_auto]");
+    // La columna de la etiqueta lleva tope fijo (11rem) y la del detalle es
+    // `1fr`: con `auto` en la del detalle ganaba y la etiqueta se queda en 0.
+    expect(ol.classes()).toContain("grid-cols-[auto_11rem_1fr]");
 
     const fila = ol.find("li");
     expect(fila.classes()).toContain("col-span-full");
@@ -172,13 +174,18 @@ describe("FaceplateProgreso", () => {
     expect(fila.classes()).toContain("grid-cols-subgrid");
     expect(fila.classes()).not.toContain("flex");
 
+    // Estructura que hace posible el reparto: `min-w-0` en las dos celdas
+    // para que su `truncate` pueda actuar dentro de la subgrid.
     const etiqueta = fila.find(".col-start-2");
     expect(etiqueta.exists()).toBe(true);
+    expect(etiqueta.classes()).toContain("min-w-0");
     expect(etiqueta.classes()).toContain("truncate");
 
     const detalle = fila.find(".col-start-3");
     expect(detalle.exists()).toBe(true);
+    expect(detalle.classes()).toContain("min-w-0");
     expect(detalle.classes()).toContain("truncate");
+    expect(detalle.classes()).toContain("text-right");
     // El detalle se trunca en pantalla pero el `title` lleva el texto completo.
     expect(detalle.attributes("title")).toBe(detalleLargo);
     expect(etiqueta.attributes("title")).toBeUndefined();

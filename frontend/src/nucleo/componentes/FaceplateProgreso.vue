@@ -140,9 +140,12 @@ function cerrar() {
       <!-- shortcut: la lista crece sin tope de alto; un FB llega a ~12 pasos
            como maximo. Si el numero de pasos crece, acotar la altura y
            volver a dar scroll a la lista. -->
-      <!-- subgrid: las 3 columnas (icono+numero / etiqueta / detalle) las define el
-           ol, para que el detalle quede alineado en todas las filas. -->
-      <ol class="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 text-xs" data-testid="faceplate-pasos">
+      <!-- subgrid: el ol define las 3 columnas (icono+numero / etiqueta / detalle)
+           para que el detalle quede alineado en todas las filas. La etiqueta tiene
+           tope fijo (11rem) porque es lo que el operario escanea y no debe
+           truncarse nunca; el detalle toma el resto, se trunca y lleva el texto
+           completo en el title. -->
+      <ol class="grid grid-cols-[auto_11rem_1fr] gap-x-2 gap-y-0.5 text-xs" data-testid="faceplate-pasos">
         <li
           v-for="(paso, indice) in progreso.stages"
           :key="paso.id"
