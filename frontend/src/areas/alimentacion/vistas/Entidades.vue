@@ -28,6 +28,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -38,6 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENT_STATUS, useEntidadesStore } from "../stores/entidades.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -74,6 +76,38 @@ const puedeAplicar = computed(
 function estadoDe(fila) {
   return ENT_STATUS[fila.status] || { label: fila.status, clase: "text-muted-foreground" };
 }
+
+/** Opciones del filtro de estado; "" es Todos. */
+const ESTADOS_FILTRO = [
+  { valor: "", label: "Todos" },
+  { valor: "agregar", label: "Agregar" },
+  { valor: "renombrar", label: "Renombrar" },
+  { valor: "eliminar", label: "Eliminar" },
+  { valor: "sin_cambios", label: "Sin cambios" },
+];
+
+/** Texto del filtro por tag o comentario. */
+const filtro = ref("");
+
+/** Estado elegido en el filtro ("" = todos). */
+const estadoFiltro = ref("");
+
+/** Cambia el estado del filtro: reka emite undefined al pulsar la opcion activa. */
+function cambiarEstado(valor) {
+  estadoFiltro.value = valor ?? "";
+}
+
+/** Las filas visibles tras el filtro de texto y de estado. */
+const filasFiltradas = computed(() => {
+  const texto = filtro.value.trim().toLowerCase();
+  return entidades.filas.filter((fila) => {
+    if (estadoFiltro.value && fila.status !== estadoFiltro.value) return false;
+    if (!texto) return true;
+    return Object.values(fila).some((valor) =>
+      String(valor ?? "").toLowerCase().includes(texto),
+    );
+  });
+});
 
 /** El texto del boton de generar. */
 const textoGenerar = computed(() => {
@@ -207,6 +241,29 @@ onMounted(() => {
           </div>
         </div>
 
+        <!-- el filtro de la tabla -->
+        <div v-if="entidades.hayPrevision" class="flex flex-wrap items-center gap-3">
+          <Input
+            v-model="filtro"
+            type="text"
+            placeholder="Filtrar por tag o comentario…"
+            class="w-64"
+            data-testid="entidades-filtro"
+          />
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            :model-value="estadoFiltro"
+            data-testid="entidades-estados"
+            @update:model-value="cambiarEstado"
+          >
+            <ToggleGroupItem v-for="opcion in ESTADOS_FILTRO" :key="opcion.valor" :value="opcion.valor">
+              {{ opcion.label }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+
         <!-- la tabla del diff -->
         <div class="min-h-56 overflow-auto rounded-lg border border-border">
           <Table v-if="entidades.hayPrevision" data-testid="entidades-tabla">
@@ -221,7 +278,7 @@ onMounted(() => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="fila in entidades.filas" :key="fila.plc_tag + '-' + fila.status">
+              <TableRow v-for="fila in filasFiltradas" :key="fila.plc_tag + '-' + fila.status">
                 <TableCell class="font-mono text-muted-foreground">
                   {{ fila.numero_excel ?? fila.numero_tia ?? "—" }}
                 </TableCell>
@@ -263,8 +320,8 @@ onMounted(() => {
                   {{ estadoDe(fila).label }}
                 </TableCell>
               </TableRow>
-              <TableEmpty v-if="entidades.filas.length === 0" :colspan="6">
-                Sin operaciones.
+              <TableEmpty v-if="filasFiltradas.length === 0" :colspan="6">
+                {{ filtro || estadoFiltro ? "Sin resultados con el filtro actual." : "Sin operaciones." }}
               </TableEmpty>
             </TableBody>
           </Table>

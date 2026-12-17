@@ -529,4 +529,33 @@ describe("Entidades", () => {
     expect(vacio.find("svg").exists()).toBe(true);
     expect(vacio.text()).not.toContain("🗂️");
   });
+
+  it("el filtro de texto y de estado deja solo las filas que coinciden", async () => {
+    const { wrapper } = montarConPrevision();
+    await flushPromises();
+
+    const tabla = () => wrapper.find('[data-testid="entidades-tabla"]');
+
+    // Sin coincidencias, la tabla avisa y no enseña ninguna fila.
+    await wrapper.find('[data-testid="entidades-filtro"]').setValue("zzz");
+    await flushPromises();
+    expect(tabla().text()).toContain("Sin resultados con el filtro actual.");
+    expect(tabla().text()).not.toContain("ENT_");
+
+    // Al limpiar el campo vuelven las filas.
+    await wrapper.find('[data-testid="entidades-filtro"]').setValue("");
+    await flushPromises();
+    expect(tabla().text()).toContain("ENT_004");
+
+    // El toggle de estado deja solo las filas de ese estado.
+    const opcion = (texto) =>
+      wrapper
+        .find('[data-testid="entidades-estados"]')
+        .findAll("button")
+        .find((boton) => boton.text() === texto);
+    await opcion("Eliminar").trigger("click");
+    await flushPromises();
+    expect(tabla().text()).toContain("ENT_050");
+    expect(tabla().text()).not.toContain("ENT_004");
+  });
 });
