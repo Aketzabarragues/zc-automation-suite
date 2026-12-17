@@ -37,19 +37,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import TablaDatos from "../../../nucleo/componentes/TablaDatos.vue";
 import { useExcelStore } from "../stores/excel.js";
 
 const excel = useExcelStore();
@@ -107,17 +99,6 @@ function tablaDe(tabla) {
  */
 function filasDe(tabla) {
   return tabla && Array.isArray(tabla.filas) ? tabla.filas.length : 0;
-}
-
-/**
- * El texto de una celda: los valores vacios salen como raya.
- *
- * @param {*} valor el valor de la celda.
- * @returns {string} el texto a mostrar.
- */
-function textoCelda(valor) {
-  if (valor === null || valor === undefined || valor === "") return "—";
-  return valor;
 }
 
 /**
@@ -202,19 +183,25 @@ const tablaActiva = computed(() => {
   return tablaDe(excel.configuracion);
 });
 
-/** Texto del filtro generico sobre las celdas. */
-const filtro = ref("");
+/**
+ * Las columnas de TablaDatos, convertidas de las que manda el backend:
+ * el titulo sale de `etiquetaDe` y el monoespaciado, del valor de la
+ * celda (`esIdentificador`).
+ */
+const columnasTabla = computed(() =>
+  tablaActiva.value.columnas.map((campo) => ({
+    clave: campo,
+    titulo: etiquetaDe(campo),
+    clase: (fila) =>
+      (esIdentificador(fila[campo]) ? "font-mono " : "") +
+      "align-top text-foreground",
+  })),
+);
 
-/** Las filas visibles tras el filtro de texto. */
-const filasFiltradas = computed(() => {
-  const texto = filtro.value.trim().toLowerCase();
-  if (!texto) return tablaActiva.value.filas;
-  return tablaActiva.value.filas.filter((fila) =>
-    tablaActiva.value.columnas.some((columna) =>
-      String(textoCelda(fila[columna])).toLowerCase().includes(texto),
-    ),
-  );
-});
+/** El mensaje del vacio: depende de si hay un filtro de texto. */
+function mensajeVacio(estado) {
+  return estado.filtro ? "Sin resultados con el filtro actual." : "Sin filas.";
+}
 
 // Si el tipo de dispositivo activo no existe (o no hay ninguno), se enseña
 // el primero: la sub-pestaña nunca se queda en blanco.
@@ -414,54 +401,16 @@ onMounted(() => {
             </div>
           </Tabs>
 
-          <!-- el filtro de la tabla -->
-          <div class="flex flex-wrap items-center gap-3 py-4">
-            <Input
-              v-model="filtro"
-              type="text"
-              placeholder="Filtrar por cualquier celda…"
-              class="w-64"
-              data-testid="definicion-filtro"
-            />
-          </div>
-
-          <div
-            class="min-h-56 overflow-auto rounded-lg border border-border"
-            data-testid="definicion-tabla"
-          >
-            <Table data-testid="definicion-tabla-datos">
-              <TableHeader class="sticky top-0 bg-muted">
-                <TableRow>
-                  <TableHead
-                    v-for="columna in tablaActiva.columnas"
-                    :key="columna"
-                    class="text-muted-foreground"
-                  >
-                    {{ etiquetaDe(columna) }}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="(fila, indice) in filasFiltradas" :key="indice">
-                  <TableCell
-                    v-for="columna in tablaActiva.columnas"
-                    :key="columna"
-                    class="align-top text-foreground"
-                    :class="esIdentificador(fila[columna]) ? 'font-mono' : ''"
-                  >
-                    {{ textoCelda(fila[columna]) }}
-                  </TableCell>
-                </TableRow>
-                <TableEmpty v-if="filasFiltradas.length === 0" :colspan="Math.max(tablaActiva.columnas.length, 1)">
-                  {{ filtro ? "Sin resultados con el filtro actual." : "Sin filas." }}
-                </TableEmpty>
-              </TableBody>
-            </Table>
-          </div>
-          <div class="flex items-center py-2 text-sm text-muted-foreground">
-            {{ filasFiltradas.length }} de {{ tablaActiva.filas.length }}
-            fila{{ filasFiltradas.length === 1 ? "" : "s" }}
-          </div>
+          <TablaDatos
+            :columnas="columnasTabla"
+            :filas="tablaActiva.filas"
+            placeholder-filtro="Filtrar por cualquier celda…"
+            testid-prefijo="definicion"
+            testid-tabla="definicion-tabla-datos"
+            :campos-filtro="tablaActiva.columnas"
+            :clave-fila="(_fila, indice) => String(indice)"
+            :mensaje-vacio="mensajeVacio"
+          />
         </template>
 
         <div v-else-if="excel.subiendo" class="flex flex-col gap-3" data-testid="definicion-cargando">
