@@ -24,6 +24,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -35,6 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchIcon, SquareCheckBigIcon, ZapIcon } from "@lucide/vue";
 import { DISP_STATUS, useDispositivosStore } from "../stores/dispositivos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
@@ -81,6 +83,38 @@ const filas = computed(() => {
       const bn = typeof b.numero === "number" ? b.numero : 0;
       return an - bn;
     });
+});
+
+/** Opciones del filtro de estado; "" es Todos. */
+const ESTADOS_FILTRO = [
+  { valor: "", label: "Todos" },
+  { valor: "agregar", label: "Agregar" },
+  { valor: "renombrar", label: "Renombrar" },
+  { valor: "eliminar", label: "Eliminar" },
+  { valor: "sin_cambios", label: "Sin cambios" },
+];
+
+/** Texto del filtro por numero o nombre. */
+const filtro = ref("");
+
+/** Estado elegido en el filtro ("" = todos). */
+const estadoFiltro = ref("");
+
+/** Cambia el estado del filtro: reka emite undefined al pulsar la opcion activa. */
+function cambiarEstado(valor) {
+  estadoFiltro.value = valor ?? "";
+}
+
+/** Las filas visibles tras el filtro de texto y de estado. */
+const filasFiltradas = computed(() => {
+  const texto = filtro.value.trim().toLowerCase();
+  return filas.value.filter((fila) => {
+    if (estadoFiltro.value && fila.status !== estadoFiltro.value) return false;
+    if (!texto) return true;
+    return Object.values(fila).some((valor) =>
+      String(valor ?? "").toLowerCase().includes(texto),
+    );
+  });
 });
 
 /** El estado de una fila, con su texto y su color. */
@@ -258,6 +292,29 @@ onMounted(() => {
           :key="pestana.hw_type"
           :value="pestana.hw_type"
         >
+          <!-- el filtro de la tabla: los refs son compartidos entre pestanas -->
+          <div class="flex flex-wrap items-center gap-3">
+            <Input
+              v-model="filtro"
+              type="text"
+              placeholder="Filtrar por número o nombre…"
+              class="w-64"
+              data-testid="dispositivos-filtro"
+            />
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              :model-value="estadoFiltro"
+              data-testid="dispositivos-estados"
+              @update:model-value="cambiarEstado"
+            >
+              <ToggleGroupItem v-for="opcion in ESTADOS_FILTRO" :key="opcion.valor" :value="opcion.valor">
+                {{ opcion.label }}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+
           <div class="min-h-56 overflow-auto rounded-lg border border-border">
             <Table data-testid="dispositivos-tabla">
               <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
@@ -269,7 +326,7 @@ onMounted(() => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow v-for="fila in filas" :key="fila.type + '-' + fila.uid">
+                <TableRow v-for="fila in filasFiltradas" :key="fila.type + '-' + fila.uid">
                   <TableCell class="font-mono text-muted-foreground">{{ fila.numero }}</TableCell>
                   <TableCell
                     class="font-mono"
@@ -293,8 +350,10 @@ onMounted(() => {
                     {{ estadoDe(fila).label }}
                   </TableCell>
                 </TableRow>
-                <TableEmpty v-if="filas.length === 0" :colspan="4">
-                  Sin dispositivos para "{{ tipoActivo }}".
+                <TableEmpty v-if="filasFiltradas.length === 0" :colspan="4">
+                  {{ filtro || estadoFiltro
+                    ? "Sin resultados con el filtro actual."
+                    : `Sin dispositivos para "${tipoActivo}".` }}
                 </TableEmpty>
               </TableBody>
             </Table>

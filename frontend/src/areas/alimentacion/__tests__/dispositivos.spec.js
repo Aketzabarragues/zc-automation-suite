@@ -549,4 +549,33 @@ describe("Dispositivos", () => {
 
     expect(wrapper.find('[data-testid="dispositivos-tabla"]').exists()).toBe(false);
   });
+
+  it("el filtro de texto y de estado deja solo las filas que coinciden", async () => {
+    const { wrapper } = montarConPrevision();
+    await flushPromises();
+
+    const tabla = () => wrapper.find('[data-testid="dispositivos-tabla"]');
+
+    // Sin coincidencias, la tabla avisa y no enseña ninguna fila.
+    await wrapper.find('[data-testid="dispositivos-filtro"]').setValue("zzz");
+    await flushPromises();
+    expect(tabla().text()).toContain("Sin resultados con el filtro actual.");
+    expect(tabla().text()).not.toContain("ED_");
+
+    // Al limpiar el campo vuelven las filas.
+    await wrapper.find('[data-testid="dispositivos-filtro"]').setValue("");
+    await flushPromises();
+    expect(numeros(wrapper)).toEqual(["1", "2", "3", "9"]);
+
+    // El toggle de estado deja solo las filas de ese estado.
+    const opcion = (texto) =>
+      wrapper
+        .find('[data-testid="dispositivos-estados"]')
+        .findAll("button")
+        .find((boton) => boton.text() === texto);
+    await opcion("Eliminar").trigger("click");
+    await flushPromises();
+    expect(numeros(wrapper)).toEqual(["3"]);
+    expect(tabla().text()).toContain("ELIMINAR");
+  });
 });
