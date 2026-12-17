@@ -140,16 +140,18 @@ function cerrar() {
       <!-- shortcut: la lista crece sin tope de alto; un FB llega a ~12 pasos
            como maximo. Si el numero de pasos crece, acotar la altura y
            volver a dar scroll a la lista. -->
-      <ol class="flex flex-col gap-0.5 text-xs" data-testid="faceplate-pasos">
+      <!-- subgrid: las 3 columnas (icono+numero / etiqueta / detalle) las define el
+           ol, para que el detalle quede alineado en todas las filas. -->
+      <ol class="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 text-xs" data-testid="faceplate-pasos">
         <li
           v-for="(paso, indice) in progreso.stages"
           :key="paso.id"
-          class="flex items-center justify-between gap-2 rounded px-1"
+          class="col-span-full grid grid-cols-subgrid items-center rounded px-1"
           :class="cn({ 'bg-muted/50': paso.status === 'running' })"
         >
-          <span class="flex min-w-0 flex-1 items-start gap-1">
+          <span class="col-start-1 flex min-w-0 items-center gap-1">
             <span
-              class="mt-0.5 flex w-3 shrink-0 items-center justify-center"
+              class="flex w-3 shrink-0 items-center justify-center"
               :class="iconoDe(paso.status).clase"
               :data-testid="'faceplate-paso-icono-' + paso.id"
             >
@@ -157,11 +159,15 @@ function cerrar() {
               <component v-else :is="iconoDe(paso.status).icono" class="size-3" />
             </span>
             <span class="w-4 text-right tabular-nums text-muted-foreground">{{ indice + 1 }}.</span>
-            <span class="min-w-0 flex-1" :class="cn({ 'text-muted-foreground': paso.status === 'pending' })">
-              {{ paso.label }}
-            </span>
-            <span v-if="paso.detail" class="min-w-0 text-muted-foreground italic">— {{ paso.detail }}</span>
           </span>
+          <span class="col-start-2 min-w-0 truncate" :class="cn({ 'text-muted-foreground': paso.status === 'pending' })">
+            {{ paso.label }}
+          </span>
+          <span
+            v-if="paso.detail"
+            class="col-start-3 min-w-0 truncate text-right text-muted-foreground italic"
+            :title="paso.detail"
+          >— {{ paso.detail }}</span>
         </li>
       </ol>
     </CardContent>

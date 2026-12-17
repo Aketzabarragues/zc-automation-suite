@@ -140,6 +140,49 @@ describe("FaceplateProgreso", () => {
     expect(pasos.classes()).not.toContain("max-h-40");
     expect(pasos.classes()).not.toContain("overflow-y-auto");
   });
+
+  it("la fila reparte las 3 columnas con subgrid y trunca etiqueta y detalle", () => {
+    const detalleLargo = "1 N_MAX, 20 operaciones de constantes, 21 comentarios de operacion";
+    const { type, ...avance } = PROGRESO;
+    const wrapper = mount(FaceplateProgreso, {
+      props: {
+        progreso: {
+          ...avance,
+          stages: [
+            {
+              id: "consolidar",
+              label: "Esperar consolidacion TIA del proyecto",
+              status: "running",
+              detail: detalleLargo,
+            },
+            { id: "exportar", label: "Exportar bloques", status: "done", detail: "12 bloques" },
+          ],
+        },
+      },
+      global: { plugins: [pinia] },
+    });
+
+    const ol = wrapper.find('[data-testid="faceplate-pasos"]');
+    expect(ol.classes()).toContain("grid");
+    expect(ol.classes()).toContain("grid-cols-[auto_1fr_auto]");
+
+    const fila = ol.find("li");
+    expect(fila.classes()).toContain("col-span-full");
+    expect(fila.classes()).toContain("grid");
+    expect(fila.classes()).toContain("grid-cols-subgrid");
+    expect(fila.classes()).not.toContain("flex");
+
+    const etiqueta = fila.find(".col-start-2");
+    expect(etiqueta.exists()).toBe(true);
+    expect(etiqueta.classes()).toContain("truncate");
+
+    const detalle = fila.find(".col-start-3");
+    expect(detalle.exists()).toBe(true);
+    expect(detalle.classes()).toContain("truncate");
+    // El detalle se trunca en pantalla pero el `title` lleva el texto completo.
+    expect(detalle.attributes("title")).toBe(detalleLargo);
+    expect(etiqueta.attributes("title")).toBeUndefined();
+  });
 });
 
 describe("FaceplateProgreso como toast global", () => {
