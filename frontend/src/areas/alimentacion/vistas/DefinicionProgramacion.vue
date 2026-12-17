@@ -202,6 +202,20 @@ const tablaActiva = computed(() => {
   return tablaDe(excel.configuracion);
 });
 
+/** Texto del filtro generico sobre las celdas. */
+const filtro = ref("");
+
+/** Las filas visibles tras el filtro de texto. */
+const filasFiltradas = computed(() => {
+  const texto = filtro.value.trim().toLowerCase();
+  if (!texto) return tablaActiva.value.filas;
+  return tablaActiva.value.filas.filter((fila) =>
+    tablaActiva.value.columnas.some((columna) =>
+      String(textoCelda(fila[columna])).toLowerCase().includes(texto),
+    ),
+  );
+});
+
 // Si el tipo de dispositivo activo no existe (o no hay ninguno), se enseña
 // el primero: la sub-pestaña nunca se queda en blanco.
 watch(
@@ -400,6 +414,17 @@ onMounted(() => {
             </div>
           </Tabs>
 
+          <!-- el filtro de la tabla -->
+          <div class="flex flex-wrap items-center gap-3">
+            <Input
+              v-model="filtro"
+              type="text"
+              placeholder="Filtrar por cualquier celda…"
+              class="w-64"
+              data-testid="definicion-filtro"
+            />
+          </div>
+
           <div
             class="min-h-56 overflow-auto rounded-lg border border-border"
             data-testid="definicion-tabla"
@@ -417,7 +442,7 @@ onMounted(() => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow v-for="(fila, indice) in tablaActiva.filas" :key="indice">
+                <TableRow v-for="(fila, indice) in filasFiltradas" :key="indice">
                   <TableCell
                     v-for="columna in tablaActiva.columnas"
                     :key="columna"
@@ -427,8 +452,8 @@ onMounted(() => {
                     {{ textoCelda(fila[columna]) }}
                   </TableCell>
                 </TableRow>
-                <TableEmpty v-if="tablaActiva.filas.length === 0" :colspan="Math.max(tablaActiva.columnas.length, 1)">
-                  Sin filas.
+                <TableEmpty v-if="filasFiltradas.length === 0" :colspan="Math.max(tablaActiva.columnas.length, 1)">
+                  {{ filtro ? "Sin resultados con el filtro actual." : "Sin filas." }}
                 </TableEmpty>
               </TableBody>
             </Table>

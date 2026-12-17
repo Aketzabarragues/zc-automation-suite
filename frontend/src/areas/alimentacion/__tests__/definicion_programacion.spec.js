@@ -250,4 +250,35 @@ describe("DefinicionProgramacion", () => {
     expect(wrapper.find('[data-testid="definicion-cargado"]').text()).toContain("Excel cargado");
     expect(wrapper.find('[data-testid="definicion-archivo"]').text()).toContain("maestro.xlsx");
   });
+
+  it("el filtro de texto deja solo las filas con una celda que coincide", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => EXCEL });
+    const { wrapper } = montar();
+    await flushPromises();
+
+    const tabla = () => wrapper.find('[data-testid="definicion-tabla-datos"]');
+
+    // La pestana activa por defecto es configuracion, con una fila.
+    expect(tabla().findAll("tbody tr")).toHaveLength(1);
+
+    // Sin coincidencias, la tabla avisa y no enseña ninguna fila.
+    await wrapper.find('[data-testid="definicion-filtro"]').setValue("zzz");
+    await flushPromises();
+    expect(tabla().text()).toContain("Sin resultados con el filtro actual.");
+    expect(tabla().text()).not.toContain("PLC1");
+
+    // Al limpiar el campo vuelve la fila.
+    await wrapper.find('[data-testid="definicion-filtro"]').setValue("");
+    await flushPromises();
+    expect(tabla().text()).toContain("PLC1");
+
+    // El filtro cubre cualquier celda: en dispositivos queda solo la fila
+    // cuyo TAG contiene el texto.
+    await wrapper.find('[data-testid="definicion-pestana-dispositivos"]').trigger("mousedown");
+    await flushPromises();
+    await wrapper.find('[data-testid="definicion-filtro"]').setValue("V_ED");
+    await flushPromises();
+    expect(tabla().findAll("tbody tr")).toHaveLength(1);
+    expect(tabla().text()).toContain("V_ED_001");
+  });
 });
