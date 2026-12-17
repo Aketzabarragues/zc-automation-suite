@@ -362,7 +362,7 @@ async function confirmar() {
           ·
           <span class="text-primary-texto">{{ resumen.agregados }} a agregar</span>
           ·
-          <span class="text-destructive">{{ resumen.eliminados }} a eliminar</span>
+          <span class="text-destructive-texto">{{ resumen.eliminados }} a eliminar</span>
           ·
           <span class="text-muted-foreground">{{ resumen.sin_cambios }} sin cambios</span>
         </p>
@@ -417,11 +417,11 @@ async function confirmar() {
         v-for="row in nombresTiaConEstado"
         :key="row.label"
         class="font-mono"
-        :class="row.existe === false ? 'text-destructive' : 'text-foreground'"
+        :class="row.existe === false ? 'text-destructive-texto' : 'text-foreground'"
       >
         {{ row.label }}:
         <span class="font-semibold">{{ row.nombre }}</span>
-        <span v-if="row.existe === false" class="ml-1 text-xs text-destructive">
+        <span v-if="row.existe === false" class="ml-1 text-xs text-destructive-texto">
           (no existe en PLC)
         </span>
       </div>

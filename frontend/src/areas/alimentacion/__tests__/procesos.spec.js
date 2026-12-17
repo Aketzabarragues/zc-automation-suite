@@ -400,8 +400,8 @@ describe("Procesos", () => {
     const bloque = wrapper.find('[data-testid="procesos-bloques-tia"]');
     expect(bloque.text()).toContain("(no existe en PLC)");
     const filas = bloque.findAll("div.font-mono");
-    expect(filas[0].classes()).toContain("text-destructive");
-    expect(filas[2].classes()).toContain("text-destructive");
+    expect(filas[0].classes()).toContain("text-destructive-texto");
+    expect(filas[2].classes()).toContain("text-destructive-texto");
   });
 
   it("las pestanas muestran los tres arrays con su badge de cambios", async () => {

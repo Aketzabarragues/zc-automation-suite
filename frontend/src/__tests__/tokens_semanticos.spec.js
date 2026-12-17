@@ -6,7 +6,7 @@
  * `bg-`, `text-`, `border-` o `ring-` con red|green|amber|blue|yellow|
  * orange|emerald|slate|gray|zinc y tono (50..900). Todos los estados de la
  * app salen de los tokens semanticos del tema (`style.css`): success,
- * warning, destructive, primary-texto y muted-foreground.
+ * warning, destructive-texto, primary-texto y muted-foreground.
  *
  * Excepciones documentadas:
  * - `green-500`: el token propio del proyecto (`--color-green-500` en
@@ -51,8 +51,12 @@ const RAIZ_SRC = fileURLToPath(import.meta.url).replace(
 const COLOR_COCIDO =
   /(?:bg|text|border|ring)-(red|green|amber|blue|yellow|orange|emerald|slate|gray|zinc)-(50|100|200|300|400|500|600|700|800|900)(?!\d)/g;
 
-/** Tokens semanticos de texto admitidos para pintar un estado. */
-const TOKEN_TEXT = /text-(success|warning|destructive|primary-texto|muted-foreground)\b/;
+/** Tokens semanticos de texto admitidos para pintar un estado.
+ *  `destructive-texto` va antes que `destructive` para que el token de
+ *  texto se consuma entero. El limite `(?![-\w])` corta en el guion: sin
+ *  el, `text-destructive-foo` pasaria por `text-destructive`. */
+const TOKEN_TEXT =
+  /text-(success|warning|primary-texto|muted-foreground|destructive-texto|destructive)(?![-\w])/;
 
 /** Excepciones de color cocido: marcador estable + motivo. */
 const EXCEPCIONES = [
@@ -158,9 +162,9 @@ describe("los estados del diff pintan con tokens semanticos", () => {
 });
 
 describe("claseDeTransaccion", () => {
-  it("confirma en success, revierte en destructive y el resto en muted", () => {
+  it("confirma en success, revierte en destructive-texto y el resto en muted", () => {
     expect(claseDeTransaccion("confirmada")).toBe("text-success");
-    expect(claseDeTransaccion("revertida")).toBe("text-destructive");
+    expect(claseDeTransaccion("revertida")).toBe("text-destructive-texto");
     expect(claseDeTransaccion("pendiente")).toBe("text-muted-foreground");
     expect(claseDeTransaccion("")).toBe("text-muted-foreground");
   });

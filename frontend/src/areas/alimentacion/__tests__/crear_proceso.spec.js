@@ -614,7 +614,7 @@ describe("CrearProceso", () => {
       const celdas = filas.map((fila) => fila.findAll("td").map((td) => td.text()));
       expect(celdas).toContainEqual(["FB1000", "FB10100", "DUPLICADO - DB10100"]);
       const estado = filas[0].findAll("td")[2];
-      expect(estado.classes()).toContain("text-destructive");
+      expect(estado.classes()).toContain("text-destructive-texto");
 
       expect(wrapper.find('[data-testid="crear-aplicar"]').attributes("disabled")).toBeDefined();
     });

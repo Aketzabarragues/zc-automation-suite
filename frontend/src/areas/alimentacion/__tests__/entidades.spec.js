@@ -267,7 +267,7 @@ describe("Entidades", () => {
     const actual = fila.findAll("td")[1];
     expect(actual.text()).toBe("ENT_050");
     expect(actual.classes()).toContain("line-through");
-    expect(actual.classes()).toContain("text-destructive");
+    expect(actual.classes()).toContain("text-destructive-texto");
   });
 
   it("la tarjeta de N_MAX sale con la etiqueta del catalogo", async () => {

@@ -181,7 +181,7 @@ onMounted(() => {
           {{ entidades.resumen.total }} entidades analizadas —
           <span class="text-primary-texto">{{ entidades.resumen.agregados }} a agregar</span> ·
           <span class="text-warning">{{ entidades.resumen.renombrados }} a renombrar</span> ·
-          <span class="text-destructive">{{ entidades.resumen.eliminados }} a eliminar</span> ·
+          <span class="text-destructive-texto">{{ entidades.resumen.eliminados }} a eliminar</span> ·
           <span class="text-muted-foreground">{{ entidades.resumen.sin_cambios }} sin cambios</span>
         </CardDescription>
         <CardAction>
@@ -284,12 +284,12 @@ onMounted(() => {
                 </TableCell>
                 <TableCell
                   class="font-mono"
-                  :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
+                  :class="fila.status === 'eliminar' ? 'text-destructive-texto line-through' : 'text-foreground'"
                 >
                   {{ fila.status === "agregar" ? "—" : fila.plc_tag }}
                 </TableCell>
                 <TableCell
-                  :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
+                  :class="fila.status === 'eliminar' ? 'text-destructive-texto line-through' : 'text-foreground'"
                 >
                   {{ fila.comment_tia ?? "—" }}
                 </TableCell>

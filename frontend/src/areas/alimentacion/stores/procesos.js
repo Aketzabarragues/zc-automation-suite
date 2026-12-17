@@ -31,12 +31,12 @@ const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/procesos/sincronizar";
  * Los estados de un slot y como se pintan.
  *
  * Los colores salen de los tokens semanticos del tema (primary-texto,
- * warning, destructive, muted), no de clases de color cocidas.
+ * warning, destructive-texto, muted), no de clases de color cocidas.
  */
 export const PROC_STATUS = Object.freeze({
   agregar: { label: "AGREGAR", clase: "text-primary-texto font-semibold" },
   renombrar: { label: "RENOMBRAR", clase: "text-warning font-semibold" },
-  eliminar: { label: "ELIMINAR", clase: "text-destructive font-semibold" },
+  eliminar: { label: "ELIMINAR", clase: "text-destructive-texto font-semibold" },
   sin_cambios: { label: "OK", clase: "text-muted-foreground" },
 });
 

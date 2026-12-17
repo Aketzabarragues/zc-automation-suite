@@ -297,7 +297,7 @@ describe("Dispositivos", () => {
     const actual = fila.findAll("td")[1];
     expect(actual.text()).toBe("ED_003");
     expect(actual.classes()).toContain("line-through");
-    expect(actual.classes()).toContain("text-destructive");
+    expect(actual.classes()).toContain("text-destructive-texto");
   });
 
   it("una pestaña sin dispositivos avisa", async () => {

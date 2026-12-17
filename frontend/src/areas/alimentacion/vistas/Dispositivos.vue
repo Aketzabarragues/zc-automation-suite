@@ -209,7 +209,7 @@ onMounted(() => {
           {{ dispositivos.resumen.total }} dispositivos analizados —
           <span class="text-primary-texto">{{ dispositivos.resumen.agregados }} a agregar</span> ·
           <span class="text-warning">{{ dispositivos.resumen.renombrados }} a renombrar</span> ·
-          <span class="text-destructive">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
+          <span class="text-destructive-texto">{{ dispositivos.resumen.eliminados }} a eliminar</span> ·
           <span class="text-muted-foreground">{{ dispositivos.resumen.sin_cambios }} sin cambios</span>
         </CardDescription>
         <CardAction>
@@ -330,7 +330,7 @@ onMounted(() => {
                   <TableCell class="font-mono text-muted-foreground">{{ fila.numero }}</TableCell>
                   <TableCell
                     class="font-mono"
-                    :class="fila.status === 'eliminar' ? 'text-destructive line-through' : 'text-foreground'"
+                    :class="fila.status === 'eliminar' ? 'text-destructive-texto line-through' : 'text-foreground'"
                   >
                     {{ fila.actual || "—" }}
                   </TableCell>

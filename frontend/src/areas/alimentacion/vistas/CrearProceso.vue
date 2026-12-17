@@ -176,7 +176,7 @@ const textoConfirmacion = computed(() => {
 
 /** El color del estado de un bloque previsto: OK en verde, lo demas en rojo. */
 function estadoDeBloque(estado) {
-  return estado === "OK" ? "text-success" : "text-destructive";
+  return estado === "OK" ? "text-success" : "text-destructive-texto";
 }
 
 /** Genera la prevision de crear el proceso. */
@@ -366,7 +366,7 @@ onMounted(() => {
               {{ crear.cargandoPlantillas ? "Recargando…" : "Recargar plantillas" }}
             </Button>
           </div>
-          <p v-if="crear.errorRuta" class="mt-2 text-xs text-destructive flex items-center gap-1.5" data-testid="crear-ruta-error">
+          <p v-if="crear.errorRuta" class="mt-2 text-xs text-destructive-texto flex items-center gap-1.5" data-testid="crear-ruta-error">
             <CircleXIcon class="size-3.5" aria-hidden="true" />
             {{ crear.errorRuta }}
           </p>
@@ -633,7 +633,7 @@ onMounted(() => {
                   <TableCell class="align-top font-mono whitespace-nowrap">{{ dep.dep }}</TableCell>
                   <TableCell
                     class="align-top font-mono font-bold whitespace-nowrap"
-                    :class="dep.falta ? 'text-destructive' : 'text-success'"
+                    :class="dep.falta ? 'text-destructive-texto' : 'text-success'"
                   >
                     {{ dep.falta ? "FALTA" : "OK" }}
                   </TableCell>

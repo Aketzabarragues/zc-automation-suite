@@ -30,11 +30,11 @@ const RUTA_SINCRONIZAR = "/api/v1/areas/alimentacion/entidades/sincronizar";
 const RUTA_CATALOGO = "/api/v1/catalogo";
 
 /** Los estados del diff y como se pintan: los colores salen de los tokens
- *  semanticos del tema (primary-texto, warning, destructive, muted). */
+ *  semanticos del tema (primary-texto, warning, destructive-texto, muted). */
 export const ENT_STATUS = Object.freeze({
   agregar: { label: "AGREGAR", clase: "text-primary-texto font-semibold" },
   renombrar: { label: "RENOMBRAR", clase: "text-warning font-semibold" },
-  eliminar: { label: "ELIMINAR", clase: "text-destructive font-semibold" },
+  eliminar: { label: "ELIMINAR", clase: "text-destructive-texto font-semibold" },
   sin_cambios: { label: "OK", clase: "text-muted-foreground" },
 });
 
