@@ -21,8 +21,8 @@ read_if: "Antes de renombrar un identificador, tocar una clave de JSON o de conf
 | `SimaticML` | Formato XML de las tablas de tags | `backend/zc_suite/simatic/ml/` | Contrato |
 | `sd` | Sufijo de carpeta: SimaticSD | `backend/zc_suite/simatic/sd/` | Interno |
 | `ml` | Sufijo de carpeta: SimaticML | `backend/zc_suite/simatic/ml/` | Interno |
-| `dcl` | Sufijo `.s7dcl`, la declaracion del bloque | `simatic/sd/cabecera.py:26` | Contrato |
-| `res` | Sufijo `.s7res`, los textos multilingues | `simatic/sd/cabecera.py:29` | Contrato |
+| `dcl` | Sufijo `.s7dcl`, la declaracion del bloque | `backend/zc_suite/simatic/sd/cabecera.py:29` (`SUFIJO_SD`) | Contrato |
+| `res` | Sufijo `.s7res`, los textos multilingues | `backend/zc_suite/simatic/sd/cabecera.py:32` (`SUFIJO_RES`) | Contrato |
 | `s7dcl` | Fichero SimaticSD de declaracion | En disco, exportado por TIA | Contrato |
 | `s7res` | Fichero SimaticSD de textos (encoding `utf-8-sig`) | En disco, exportado por TIA | Contrato |
 | `uid` | Identificador numerico unico de una fila del Excel maestro | Columna `uid` del Excel, campo del modelo | Contrato |
@@ -36,6 +36,8 @@ read_if: "Antes de renombrar un identificador, tocar una clave de JSON o de conf
 ## Siglas sin definicion confirmada
 
 - `xcpt`: no aparece en el repo (busqueda exhaustiva vacia).
-- `fbd`: no aparece en el repo (busqueda exhaustiva vacia).
+- `fbd`: en minuscula no aparece en el repo; el `FBD` mayuscula es un codigo
+  de lenguaje de bloque de TIA, en `backend/zc_suite/tia_ops/bloques.py:65`
+  (`_LENGUAJES_CODIGO`).
 - `ts`: solo aparece en un ejemplo del SDK en `docs/TIA_OPENNESS.md:32`
   (`ts.set_logging`); no es un identificador del repo.

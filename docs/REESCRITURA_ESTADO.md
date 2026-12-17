@@ -1,5 +1,5 @@
 ---
-description: "Estado de la reescritura en rewrite/arquitectura-simple: reglas de seguridad, flujo de entrega y revision, estado de las fases 4.1-4.6, decisiones tomadas con el operario y lista pendiente."
+description: "Estado de la reescritura (hecha en rewrite/arquitectura-simple, fusionada en main): reglas de seguridad, flujo de entrega y revision, estado de las fases 4.1-4.6, decisiones tomadas con el operario y lista pendiente."
 read_if: "Empezar una fase nueva de la reescritura, revisar una entrega contra main, o dudar si una desviacion de main esta ya aprobada."
 ---
 
@@ -12,9 +12,10 @@ revisiones y la forma de trabajar.
 
 ## Objetivo
 
-- Reescritura desde cero en `rewrite/arquitectura-simple`. Un solo `.exe`
-  portable (PyInstaller onefile), sin base de datos, sin compatibilidad con
-  main.
+- Reescritura desde cero partiendo de `main`: se hizo en la rama
+  `rewrite/arquitectura-simple`, que se fusiono en `main` y se borro, y el
+  trabajo sigue sobre `main`. Un solo `.exe` portable (PyInstaller onefile),
+  sin base de datos, sin compatibilidad con la app anterior.
 
 ## Reglas de la reescritura (contrato de seguridad)
 
@@ -218,7 +219,8 @@ Las dos tandas de limpieza por lotes estan hechas:
 
 Cifra del repo al cierre de la tanda 2: **1056** tests de backend
 (`pytest tests/ --collect-only -q`) y **254** tests de frontend
-(`npx vitest run`, en 19 ficheros).
+(`npx vitest run`, en 19 ficheros). Valor actual: **1389** tests de backend
+y **27** ficheros spec de frontend.
 
 Quedan pendientes solo:
 

@@ -179,6 +179,18 @@ config/config.json  plantilla de configuracion
 - [docs/PROBLEMAS.md](docs/PROBLEMAS.md) — problemas frecuentes.
 - [docs/FLUJOS_ALIMENTACION.md](docs/FLUJOS_ALIMENTACION.md) — los ocho flujos de
   la app original, paso a paso, y como hay que rehacerlos.
+- [docs/GLOSARIO.md](docs/GLOSARIO.md) — que significa cada sigla del repo y
+  cuales son contrato.
+- [docs/TIA_OPENNESS.md](docs/TIA_OPENNESS.md) — el contrato del SDK de TIA
+  Openness y sus trampas: encoding, CRLF y fixtures.
+- [docs/REESCRITURA_ESTADO.md](docs/REESCRITURA_ESTADO.md) — el estado de la
+  reescritura, las decisiones tomadas con el operario y lo que queda.
+- [docs/GUIA_DISENO_VISTAS.md](docs/GUIA_DISENO_VISTAS.md) — la guia canonica
+  de diseno y composicion de las vistas del frontend.
+- [docs/componentes-ui.md](docs/componentes-ui.md) — como usar los primitivos
+  de shadcn-vue del repo y que prohiben.
+- [docs/CAMBIOS_VISUALES.md](docs/CAMBIOS_VISUALES.md) — que cambia en el
+  aspecto y en el comportamiento respecto a la app original.
 - [docs/referencia_ui/REFERENCIA_UI.md](docs/referencia_ui/REFERENCIA_UI.md) — las
   capturas y la especificacion de la app original: la reescritura replica esas
   pantallas.

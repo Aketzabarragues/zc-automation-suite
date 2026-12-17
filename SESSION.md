@@ -54,10 +54,6 @@ y los puntos listados abajo.
 
 - **Rejilla `N_MAX` en `Entidades.vue`**: esta en `grid-cols-3`; decision
   visual pendiente, tal como indico el operario.
-- **`docs/GUIA_DISENO_VISTAS.md` seccion 3.2 desactualizada**: dice que
-  la asercion del `flex-none` de la raiz "se mantiene", pero las seis
-  vistas migradas usan `mx-auto ... max-w-6xl` sin `flex-none`. Corregir
-  la tabla de la seccion 3.2.
 - **Bug de arranque en modo demo** (`frontend/src/main.js`):
   `app.mount("#app")` se ejecuta ANTES de `arrancarEventos({ demo })`,
   asi que el `onMounted` de App llama a `sesion.hidratar()` con
