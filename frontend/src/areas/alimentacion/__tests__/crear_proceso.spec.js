@@ -716,8 +716,8 @@ describe("CrearProceso", () => {
           "Plantilla: PLANTILLA_A\n" +
           "Bloques a importar: 2\n" +
           "Dependencias validadas: 2\n" +
-          "Se importan las tablas y los bloques en una sola transaccion y se compila.\n" +
-          "Esta operacion modifica el PLC.",
+          "Se importan las tablas y los bloques en una sola transacción y se compila.\n" +
+          "Esta operación modifica el PLC.",
       );
 
       // El dialogo queda abierto al terminar: se desmonta para que su

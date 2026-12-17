@@ -518,7 +518,7 @@ describe("Entidades", () => {
 
     const contenido = wrapper.find('[data-testid="entidades-contenido"]');
     expect(contenido.text()).toContain('Los "sin cambios" no se tocan');
-    expect(contenido.text()).toContain("Esta operacion modifica el PLC");
+    expect(contenido.text()).toContain("Esta operación modifica el PLC");
   });
 
   it("el estado vacio lleva un icono y ningun emoji", async () => {

@@ -266,13 +266,13 @@ const textoConfirmacion = computed(() => {
   return (
     `¿Aplicar ${procesos.numeroDeCambios} cambios en TIA Portal?\n\n` +
     `Comentarios de DB:\n` +
-    `  Agregar: ${resumen.agregados}\n` +
-    `  Renombrar: ${resumen.renombrados}\n` +
-    `  Eliminar: ${resumen.eliminados}\n\n` +
+    `\tAgregar: ${resumen.agregados}\n` +
+    `\tRenombrar: ${resumen.renombrados}\n` +
+    `\tEliminar: ${resumen.eliminados}\n\n` +
     `N_MAX (dimensiones):\n` +
-    `  Actualizar: ${nmax.actualizar}\n\n` +
+    `\tActualizar: ${nmax.actualizar}\n\n` +
     `Los "sin cambios" no se tocan.\n` +
-    `Esta operacion modifica el PLC.`
+    `Esta operación modifica el PLC.`
   );
 });
 
@@ -494,7 +494,7 @@ async function confirmar() {
       </EmptyHeader>
     </Empty>
 
-    <!-- ── el boton de aplicar ────────────────────────────────────── -->
+    <!-- ── el pie: nota y boton de aplicar ───────────────────────────── -->
     <div v-if="hayPrevisionProceso">
       <div
         v-if="procesos.aplicadoEn"
@@ -504,18 +504,22 @@ async function confirmar() {
         <CircleCheckIcon class="size-3.5" aria-hidden="true" />
         Aplicado: {{ procesos.aplicadoEn }}
       </div>
-      <Button
-        type="button"
-        data-testid="procesos-aplicar"
-        :title="motivoAplicar"
-        class="w-full"
-        :disabled="!puedeAplicar"
-        @click="abrirDialogo"
-      >
-        <Spinner v-if="procesos.aplicando" data-icon="inline-start" />
-        <SquareCheckBigIcon v-else data-icon="inline-start" />
-        {{ textoAplicar }}
-      </Button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-muted-foreground">
+          Los "sin cambios" no se tocan. Esta operación modifica el PLC.
+        </span>
+        <Button
+          type="button"
+          data-testid="procesos-aplicar"
+          :title="motivoAplicar"
+          :disabled="!puedeAplicar"
+          @click="abrirDialogo"
+        >
+          <Spinner v-if="procesos.aplicando" data-icon="inline-start" />
+          <SquareCheckBigIcon v-else data-icon="inline-start" />
+          {{ textoAplicar }}
+        </Button>
+      </div>
     </div>
 
     <!-- ── el estado de las transacciones del ultimo sync ─────────── -->

@@ -109,13 +109,13 @@ const textoConfirmacion = computed(
   () =>
     `¿Aplicar ${dispositivos.numeroDeCambios} cambios en TIA Portal?\n\n` +
     `Dispositivos:\n` +
-    `  Agregar: ${dispositivos.resumen.agregados}\n` +
-    `  Renombrar: ${dispositivos.resumen.renombrados}\n` +
-    `  Eliminar: ${dispositivos.resumen.eliminados}\n\n` +
+    `\tAgregar: ${dispositivos.resumen.agregados}\n` +
+    `\tRenombrar: ${dispositivos.resumen.renombrados}\n` +
+    `\tEliminar: ${dispositivos.resumen.eliminados}\n\n` +
     `N_MAX (dimensiones):\n` +
-    `  Actualizar: ${dispositivos.resumenNMax.actualizar}\n\n` +
+    `\tActualizar: ${dispositivos.resumenNMax.actualizar}\n\n` +
     `Los "sin cambios" no se tocan.\n` +
-    `Esta operacion modifica el PLC.`,
+    `Esta operación modifica el PLC.`,
 );
 
 /** Genera la prevision. */
@@ -342,7 +342,7 @@ onMounted(() => {
 
       <CardFooter class="justify-between">
         <span class="text-xs text-muted-foreground">
-          Los "sin cambios" no se tocan. Esta operacion modifica el PLC.
+          Los "sin cambios" no se tocan. Esta operación modifica el PLC.
         </span>
         <Button
           type="button"

@@ -163,8 +163,8 @@ const textoConfirmacion = computed(() => {
     `Plantilla: ${planta ? planta.carpeta : ""}\n` +
     `Bloques a importar: ${nBloques}\n` +
     `Dependencias validadas: ${nDeps}\n` +
-    `Se importan las tablas y los bloques en una sola transaccion y se compila.\n` +
-    `Esta operacion modifica el PLC.`
+    `Se importan las tablas y los bloques en una sola transacción y se compila.\n` +
+    `Esta operación modifica el PLC.`
   );
 });
 
