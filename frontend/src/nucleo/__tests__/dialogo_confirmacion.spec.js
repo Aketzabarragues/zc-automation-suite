@@ -53,6 +53,20 @@ describe("DialogoConfirmacion", () => {
     }
   });
 
+  it("los saltos de linea y los tabuladores del texto se pintan sin perderse", async () => {
+    const texto = "Seccion:\n\tAgregar: 1\n\tEliminar: 2";
+    const wrapper = await montar({ texto });
+    try {
+      const nodo = document.querySelector('[data-testid="prueba-confirmar-texto"]');
+      // `pre-wrap` preserva tabuladores y partes lineas largas; con
+      // `normal` o `pre-line` el navegador colapsa la sangria.
+      expect(nodo.classList.contains("whitespace-pre-wrap")).toBe(true);
+      expect(nodo.textContent).toBe(texto);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it("cerrado no pinta nada", async () => {
     const wrapper = await montar({ abierto: false });
     try {

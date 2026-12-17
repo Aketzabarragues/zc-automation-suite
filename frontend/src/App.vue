@@ -101,7 +101,7 @@ onMounted(() => {
            del store) y el faceplate de progreso (toast.custom de
            faceplate.js) flotan sobre todo el contenido, asi que se
            montan una sola vez en la raiz del shell. -->
-      <Toaster />
+      <Toaster :style="{ '--width': '28rem' }" />
     </div>
   </SidebarProvider>
 </template>

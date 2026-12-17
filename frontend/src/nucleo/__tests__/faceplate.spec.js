@@ -119,7 +119,7 @@ describe("FaceplateProgreso", () => {
     );
   });
 
-  it("es una tarjeta flotante: Card con w-96 y sin tokens de sidebar", () => {
+  it("es una tarjeta flotante: Card con w-112 y sin tokens de sidebar", () => {
     const trabajos = useTrabajosStore();
     trabajos.aplicar(PROGRESO);
     const wrapper = mount(FaceplateProgreso, { global: { plugins: [pinia] } });
@@ -127,17 +127,18 @@ describe("FaceplateProgreso", () => {
     const raiz = wrapper.find('[data-testid="faceplate-progreso"]');
     expect(raiz.exists()).toBe(true);
     expect(raiz.attributes("data-slot")).toBe("card");
-    expect(raiz.classes()).toContain("w-96");
+    expect(raiz.classes()).toContain("w-112");
     expect(raiz.classes()).toContain("shadow-lg");
     // Flota sobre el fondo de la app: ni tokens de sidebar ni
     // `group-data-[collapsible=icon]:hidden`, y ya no lleva separador.
     expect(raiz.classes().some((clase) => clase.includes("sidebar"))).toBe(false);
     expect(raiz.find('[data-slot="separator"]').exists()).toBe(false);
 
-    // El contrato de la lista de pasos: altura maxima y scroll propios.
-    expect(wrapper.find('[data-testid="faceplate-pasos"]').classes()).toEqual(
-      expect.arrayContaining(["max-h-40", "overflow-y-auto"]),
-    );
+    // El contrato de la lista de pasos: crece con el contenido, sin
+    // tope de alto ni scroll propio.
+    const pasos = wrapper.find('[data-testid="faceplate-pasos"]');
+    expect(pasos.classes()).not.toContain("max-h-40");
+    expect(pasos.classes()).not.toContain("overflow-y-auto");
   });
 });
 

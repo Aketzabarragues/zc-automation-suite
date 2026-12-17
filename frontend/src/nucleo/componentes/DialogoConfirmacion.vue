@@ -60,7 +60,10 @@ function alCerrar(abierto) {
     <AlertDialogContent :data-testid="`${prefijo}-confirmar-dialogo`">
       <AlertDialogHeader>
         <AlertDialogTitle>Confirmar cambios en TIA Portal</AlertDialogTitle>
-        <AlertDialogDescription :data-testid="`${prefijo}-confirmar-texto`">
+        <AlertDialogDescription
+          :data-testid="`${prefijo}-confirmar-texto`"
+          class="whitespace-pre-wrap"
+        >
           {{ texto }}
         </AlertDialogDescription>
       </AlertDialogHeader>
