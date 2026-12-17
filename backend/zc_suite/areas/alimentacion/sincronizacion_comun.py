@@ -56,6 +56,13 @@ EXTENSION_XML = ".xml"
 #: El comentario del placeholder del slot 0 de los arrays: no se usa.
 COMENTARIO_SLOT_CERO = "NO USAR"
 
+#: El ``<Value>`` del slot 0 de una tabla de dispositivos: el placeholder
+#: fijo de TIA. El Excel no lo admite (sus dispositivos empiezan en 1), asi
+#: que el diff nunca lo tiene en ``deseado``; sin esta constante se colaba en
+#: ``eliminados`` y el sync borraba la constante protegida. Clave del diff,
+#: por eso es cadena.
+SLOT_CERO = "0"
+
 
 # ── el estado de las transacciones ──────────────────────────────────────────
 

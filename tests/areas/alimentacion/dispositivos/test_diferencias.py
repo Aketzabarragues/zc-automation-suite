@@ -117,6 +117,34 @@ def test_una_baja_es_un_numero_que_solo_esta_en_tia(tmp_path: Path) -> None:
     assert diff.vacio is False
 
 
+def test_el_slot_cero_de_tia_no_se_elimina(tmp_path: Path) -> None:
+    """El slot 0 de TIA (el placeholder ``ED_000``, ``<Value>0</Value>``) es fijo.
+
+    El diff solo admite dispositivos desde el numero 1, asi que el slot 0 de
+    TIA nunca esta en ``deseado`` y caia en ``eliminados``: el sync borraba la
+    constante protegida. El diff de ``main`` admitia ``numero >= 0``, por eso
+    ahi el 0 si entraba en ``deseado`` y no se eliminaba. La baja real
+    (``ED_002``) se mantiene; el slot 0 se queda como "sin cambios".
+    """
+    xml = tmp_path / "2000_Disp_ED.xml"
+    # ED_000 es el placeholder del slot 0; ED_002 sobra en TIA (baja real).
+    xml.write_text(
+        _xml([("ED_000", "0"), ("ED_001", "1"), ("ED_002", "2")]),
+        encoding="utf-8",
+    )
+
+    diff = disp_calcular_diff_tabla(
+        "2000_Disp_ED",
+        [_dispositivo(1, "ED_001")],
+        xml,
+    )
+
+    assert "0" not in diff.eliminados
+    assert diff.eliminados == ["2"]
+    assert "0" in diff.base
+    assert "0" not in diff.deseado
+
+
 def test_un_renombrado_es_el_mismo_numero_con_otro_tag(tmp_path: Path) -> None:
     """El numero 1 tiene otro tag en el Excel: es un renombrado."""
     xml = tmp_path / "2000_Disp_ED.xml"

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from zc_suite.areas.alimentacion.diferencias import DiffTabla
+from zc_suite.areas.alimentacion.sincronizacion_comun import SLOT_CERO
 from zc_suite.simatic.ml import ModificadorConstantesUsuario
 
 logger = logging.getLogger(__name__)
@@ -67,7 +68,12 @@ def disp_calcular_diff_tabla(
     numeros_deseados = set(deseado)
 
     agregados = sorted(numeros_deseados - numeros_base)
-    eliminados = sorted(numeros_base - numeros_deseados)
+    # El slot 0 de TIA es el placeholder fijo ("NO USAR"): el Excel no lo
+    # admite (numero >= 1), asi que nunca esta en ``deseado`` y caeria en
+    # ``eliminados``. Se excluye: la posicion 0 no se elimina como constante.
+    eliminados = sorted(
+        numero for numero in numeros_base - numeros_deseados if numero != SLOT_CERO
+    )
     renombrados: dict[str, tuple[str, str]] = {
         numero: (base[numero], deseado[numero])
         for numero in numeros_base & numeros_deseados
