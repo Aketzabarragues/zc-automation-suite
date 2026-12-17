@@ -24,22 +24,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchIcon, SquareCheckBigIcon, ZapIcon } from "@lucide/vue";
 import { DISP_STATUS, useDispositivosStore } from "../stores/dispositivos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
+import TablaDatos from "../../../nucleo/componentes/TablaDatos.vue";
 import { useExcelStore } from "../stores/excel.js";
 import { claseDeTransaccion } from "../transacciones.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
@@ -94,32 +84,50 @@ const ESTADOS_FILTRO = [
   { valor: "sin_cambios", label: "Sin cambios" },
 ];
 
-/** Texto del filtro por numero o nombre. */
-const filtro = ref("");
-
-/** Estado elegido en el filtro ("" = todos). */
-const estadoFiltro = ref("");
-
-/** Cambia el estado del filtro: reka emite undefined al pulsar la opcion activa. */
-function cambiarEstado(valor) {
-  estadoFiltro.value = valor ?? "";
-}
-
-/** Las filas visibles tras el filtro de texto y de estado. */
-const filasFiltradas = computed(() => {
-  const texto = filtro.value.trim().toLowerCase();
-  return filas.value.filter((fila) => {
-    if (estadoFiltro.value && fila.status !== estadoFiltro.value) return false;
-    if (!texto) return true;
-    return Object.values(fila).some((valor) =>
-      String(valor ?? "").toLowerCase().includes(texto),
-    );
-  });
-});
+/** Campos de la fila que busca el filtro de texto: los de las columnas visibles. */
+const CAMPOS_FILTRO = ["numero", "actual", "nuevo", "status"];
 
 /** El estado de una fila, con su texto y su color. */
 function estadoDe(fila) {
   return DISP_STATUS[fila.status] || { label: fila.status, clase: "text-muted-foreground" };
+}
+
+/** Las columnas de la tabla del diff, como las pide TablaDatos. */
+const COLUMNAS = [
+  { clave: "numero", titulo: "#", mono: true, clase: () => "text-muted-foreground" },
+  {
+    clave: "actual",
+    titulo: "Actual (TIA)",
+    mono: true,
+    clase: (fila) =>
+      fila.status === "eliminar"
+        ? "text-destructive-texto line-through"
+        : "text-foreground",
+  },
+  {
+    clave: "nuevo",
+    titulo: "Deseado (Excel)",
+    mono: true,
+    clase: (fila) =>
+      fila.status === "agregar"
+        ? "text-primary-texto"
+        : fila.status === "renombrar"
+          ? "text-warning"
+          : "text-muted-foreground",
+  },
+  {
+    clave: "status",
+    titulo: "Estado",
+    valor: (fila) => estadoDe(fila).label,
+    clase: (fila) => "whitespace-nowrap " + estadoDe(fila).clase,
+  },
+];
+
+/** El mensaje del vacio: depende de si hay un filtro de texto o de estado. */
+function mensajeVacio(estado) {
+  return estado.filtro || estado.estadoFiltro
+    ? "Sin resultados con el filtro actual."
+    : `Sin dispositivos para "${tipoActivo.value}".`;
 }
 
 /** El texto del boton de generar. */
@@ -292,76 +300,17 @@ onMounted(() => {
           :key="pestana.hw_type"
           :value="pestana.hw_type"
         >
-          <!-- el filtro de la tabla: los refs son compartidos entre pestanas -->
-          <div class="flex flex-wrap items-center gap-3 py-4">
-            <Input
-              v-model="filtro"
-              type="text"
-              placeholder="Filtrar por número o nombre…"
-              class="w-64"
-              data-testid="dispositivos-filtro"
-            />
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="default"
-              :model-value="estadoFiltro"
-              data-testid="dispositivos-estados"
-              @update:model-value="cambiarEstado"
-            >
-              <ToggleGroupItem v-for="opcion in ESTADOS_FILTRO" :key="opcion.valor" :value="opcion.valor">
-                {{ opcion.label }}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-
-          <div class="min-h-56 overflow-auto rounded-lg border border-border">
-            <Table data-testid="dispositivos-tabla">
-              <TableHeader class="sticky top-0 bg-muted">
-                <TableRow>
-                  <TableHead class="w-14 text-muted-foreground">#</TableHead>
-                  <TableHead class="text-muted-foreground">Actual (TIA)</TableHead>
-                  <TableHead class="text-muted-foreground">Deseado (Excel)</TableHead>
-                  <TableHead class="text-muted-foreground">Estado</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="fila in filasFiltradas" :key="fila.type + '-' + fila.uid">
-                  <TableCell class="font-mono text-muted-foreground">{{ fila.numero }}</TableCell>
-                  <TableCell
-                    class="font-mono"
-                    :class="fila.status === 'eliminar' ? 'text-destructive-texto line-through' : 'text-foreground'"
-                  >
-                    {{ fila.actual || "—" }}
-                  </TableCell>
-                  <TableCell
-                    class="font-mono"
-                    :class="
-                      fila.status === 'agregar'
-                        ? 'text-primary-texto'
-                        : fila.status === 'renombrar'
-                          ? 'text-warning'
-                          : 'text-muted-foreground'
-                    "
-                  >
-                    {{ fila.nuevo || "—" }}
-                  </TableCell>
-                  <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
-                    {{ estadoDe(fila).label }}
-                  </TableCell>
-                </TableRow>
-                <TableEmpty v-if="filasFiltradas.length === 0" :colspan="4">
-                  {{ filtro || estadoFiltro
-                    ? "Sin resultados con el filtro actual."
-                    : `Sin dispositivos para "${tipoActivo}".` }}
-                </TableEmpty>
-              </TableBody>
-            </Table>
-          </div>
-          <div class="flex items-center py-2 text-sm text-muted-foreground">
-            {{ filasFiltradas.length }} de {{ filas.length }}
-            fila{{ filasFiltradas.length === 1 ? "" : "s" }}
-          </div>
+          <TablaDatos
+            :columnas="COLUMNAS"
+            :filas="filas"
+            placeholder-filtro="Filtrar por número o nombre…"
+            testid-prefijo="dispositivos"
+            testid-tabla="dispositivos-tabla"
+            :estados="{ clave: 'status', opciones: ESTADOS_FILTRO }"
+            :campos-filtro="CAMPOS_FILTRO"
+            :clave-fila="(fila) => fila.type + '-' + fila.uid"
+            :mensaje-vacio="mensajeVacio"
+          />
         </TabsContent>
       </Tabs>
 
