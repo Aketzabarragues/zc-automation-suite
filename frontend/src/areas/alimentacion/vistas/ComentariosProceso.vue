@@ -29,21 +29,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ARRAYS, PROC_STATUS, useProcesosStore } from "../stores/procesos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
+import TablaDatos from "../../../nucleo/componentes/TablaDatos.vue";
 import { useExcelStore } from "../stores/excel.js";
 import { claseDeTransaccion } from "../transacciones.js";
 import { usePlcStore } from "../../../nucleo/stores/plc.js";
@@ -163,28 +153,44 @@ const ESTADOS_FILTRO = [
   { valor: "sin_cambios", label: "Sin cambios" },
 ];
 
-/** Texto del filtro por slot o valor. */
-const filtro = ref("");
+/** Campos de la fila que busca el filtro de texto: los de las columnas visibles. */
+const CAMPOS_FILTRO = ["slot", "current", "desired", "action"];
 
-/** Estado elegido en el filtro ("" = todos). */
-const estadoFiltro = ref("");
+/** Las columnas de la tabla del diff, como las pide TablaDatos. */
+const COLUMNAS = [
+  { clave: "slot", titulo: "#", mono: true, clase: () => "whitespace-nowrap" },
+  {
+    clave: "current",
+    titulo: "Actual (TIA)",
+    // La celda solo sale "—" cuando el valor es nulo: el italico va a la celda.
+    clase: (fila) =>
+      fila.current === null || fila.current === undefined ? "italic" : "",
+  },
+  { clave: "desired", titulo: "Deseado (Excel)", mono: true },
+  {
+    clave: "action",
+    titulo: "Estado",
+    valor: (fila) => estadoDe(fila).label,
+    clase: (fila) => "whitespace-nowrap " + estadoDe(fila).clase,
+  },
+];
 
-/** Cambia el estado del filtro: reka emite undefined al pulsar la opcion activa. */
-function cambiarEstado(valor) {
-  estadoFiltro.value = valor ?? "";
+/** El testid de la fila: la pestana del array y el slot. */
+function testidFila(fila) {
+  return "proc-sync-row-" + pestanaActiva.value + "-" + fila.slot;
 }
 
-/** Las filas visibles tras el filtro de texto y de estado. */
-const filasFiltradas = computed(() => {
-  const texto = filtro.value.trim().toLowerCase();
-  return filas.value.filter((fila) => {
-    if (estadoFiltro.value && fila.action !== estadoFiltro.value) return false;
-    if (!texto) return true;
-    return Object.values(fila).some((valor) =>
-      String(valor ?? "").toLowerCase().includes(texto),
-    );
-  });
-});
+/** La clave de la fila: la pestana del array y el slot. */
+function claveFila(fila) {
+  return pestanaActiva.value + "-" + fila.slot;
+}
+
+/** El mensaje del vacio: depende de si hay un filtro de texto o de estado. */
+function mensajeVacio(estado) {
+  return estado.filtro || estado.estadoFiltro
+    ? "Sin resultados con el filtro actual."
+    : "No hay slots en este array.";
+}
 
 /**
  * El numero de cambios de una pestana (renombrar + agregar + eliminar), del
@@ -476,66 +482,19 @@ async function confirmar() {
         </TabsList>
       </div>
 
-      <!-- el filtro de la tabla -->
-      <div class="flex flex-wrap items-center gap-3 py-4">
-        <Input
-          v-model="filtro"
-          type="text"
-          placeholder="Filtrar por slot o valor…"
-          class="w-64"
-          data-testid="procesos-filtro"
-        />
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="default"
-          :model-value="estadoFiltro"
-          data-testid="procesos-estados"
-          @update:model-value="cambiarEstado"
-        >
-          <ToggleGroupItem v-for="opcion in ESTADOS_FILTRO" :key="opcion.valor" :value="opcion.valor">
-            {{ opcion.label }}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-
       <!-- ── la tabla del diff ──────────────────────────────────────── -->
-      <div class="min-h-56 overflow-auto rounded-lg border border-border">
-        <Table data-testid="procesos-tabla">
-          <TableHeader class="sticky top-0 bg-muted">
-            <TableRow>
-              <TableHead class="w-14 text-muted-foreground">#</TableHead>
-              <TableHead class="text-muted-foreground">Actual (TIA)</TableHead>
-              <TableHead class="text-muted-foreground">Deseado (Excel)</TableHead>
-              <TableHead class="w-28 text-muted-foreground">Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow
-              v-for="fila in filasFiltradas"
-              :key="pestanaActiva + '-' + fila.slot"
-              :data-testid="'proc-sync-row-' + pestanaActiva + '-' + fila.slot"
-            >
-              <TableCell class="font-mono whitespace-nowrap">{{ fila.slot }}</TableCell>
-              <TableCell>
-                <span v-if="fila.current === null || fila.current === undefined" class="italic">—</span>
-                <span v-else>{{ fila.current }}</span>
-              </TableCell>
-              <TableCell class="font-mono">{{ fila.desired }}</TableCell>
-              <TableCell class="whitespace-nowrap" :class="estadoDe(fila).clase">
-                {{ estadoDe(fila).label }}
-              </TableCell>
-            </TableRow>
-            <TableEmpty v-if="filasFiltradas.length === 0" :colspan="4">
-              {{ filtro || estadoFiltro ? "Sin resultados con el filtro actual." : "No hay slots en este array." }}
-            </TableEmpty>
-          </TableBody>
-        </Table>
-      </div>
-      <div class="flex items-center py-2 text-sm text-muted-foreground">
-        {{ filasFiltradas.length }} de {{ filas.length }}
-        fila{{ filasFiltradas.length === 1 ? "" : "s" }}
-      </div>
+      <TablaDatos
+        :columnas="COLUMNAS"
+        :filas="filas"
+        placeholder-filtro="Filtrar por slot o valor…"
+        testid-prefijo="procesos"
+        testid-tabla="procesos-tabla"
+        :estados="{ clave: 'action', opciones: ESTADOS_FILTRO }"
+        :campos-filtro="CAMPOS_FILTRO"
+        :testid-fila="testidFila"
+        :clave-fila="claveFila"
+        :mensaje-vacio="mensajeVacio"
+      />
     </Tabs>
 
     <!-- ── el vacio: sin prevision todavia ────────────────────────── -->
