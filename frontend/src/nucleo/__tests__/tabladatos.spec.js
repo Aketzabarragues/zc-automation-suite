@@ -257,3 +257,240 @@ describe("TablaDatos", () => {
     expect(wrapper.text()).toContain("0 de 28 filas");
   });
 });
+
+describe("TablaDatos: props nuevas", () => {
+  it("la columna pinta y ordena por el valor que devuelve su funcion valor", () => {
+    const filas = [
+      { nombre: "aaa", orden: 2 },
+      { nombre: "bbb", orden: 1 },
+    ];
+    const columnas = [
+      { clave: "nombre", titulo: "Nombre", valor: (fila) => fila.orden },
+    ];
+    const wrapper = montar({ columnas, filas, tipos: null });
+
+    // Pinta el valor crudo (1, 2), no fila[clave]; y ordena por el valor:
+    // sin valor, la primera por nombre asc seria la de "aaa" (valor 2).
+    expect(filasCuerpo(wrapper).map(primeraCelda)).toEqual(["1", "2"]);
+  });
+
+  it("la columna concatena a la celda las clases que devuelve su funcion clase", () => {
+    const filas = [
+      { nombre: "uno", estado: "eliminar" },
+      { nombre: "dos", estado: "agregar" },
+    ];
+    const columnas = [
+      { clave: "nombre", titulo: "Nombre" },
+      {
+        clave: "estado",
+        titulo: "Estado",
+        mono: true,
+        clase: (fila) =>
+          fila.estado === "eliminar"
+            ? "text-destructive-texto line-through"
+            : "text-foreground",
+      },
+    ];
+    const wrapper = montar({ columnas, filas, tipos: null });
+
+    // Orden por nombre asc: "dos" primero, "uno" segundo.
+    const [primera, segunda] = filasCuerpo(wrapper);
+    expect(primera.findAll('[data-slot="table-cell"]')[0].text()).toBe("dos");
+    expect(segunda.findAll('[data-slot="table-cell"]')[0].text()).toBe("uno");
+
+    const estadoPrimera = primera.findAll('[data-slot="table-cell"]')[1];
+    const estadoSegunda = segunda.findAll('[data-slot="table-cell"]')[1];
+    expect(estadoPrimera.classes()).toContain("text-foreground");
+    expect(estadoPrimera.classes()).not.toContain("text-destructive-texto");
+    expect(estadoSegunda.classes()).toContain("text-destructive-texto");
+    expect(estadoSegunda.classes()).toContain("line-through");
+    // Las clases de columna se conservan junto a las de la fila.
+    expect(estadoSegunda.classes()).toContain("font-mono");
+  });
+
+  it("pinta el ToggleGroup de estados y filtra las filas por la opcion elegida", async () => {
+    const filas = [
+      { nombre: "uno", estado: "agregar" },
+      { nombre: "dos", estado: "eliminar" },
+      { nombre: "tres", estado: "agregar" },
+    ];
+    const wrapper = montar({
+      columnas: [{ clave: "nombre", titulo: "Nombre" }],
+      filas,
+      tipos: null,
+      estados: {
+        clave: "estado",
+        opciones: [
+          { valor: "", label: "Todos" },
+          { valor: "agregar", label: "Agregar" },
+          { valor: "eliminar", label: "Eliminar" },
+        ],
+      },
+    });
+
+    const grupo = wrapper.find('[data-testid="tabladatos-estados"]');
+    expect(grupo.exists()).toBe(true);
+    expect(filasCuerpo(wrapper)).toHaveLength(3);
+
+    const opcion = (texto) =>
+      grupo.findAll("button").find((boton) => boton.text() === texto);
+    await opcion("Eliminar").trigger("click");
+    await flushPromises();
+
+    const visibles = filasCuerpo(wrapper);
+    expect(visibles).toHaveLength(1);
+    expect(primeraCelda(visibles[0])).toBe("dos");
+    expect(wrapper.text()).toContain("1 de 3 filas");
+  });
+
+  it("el filtro de texto solo busca en los campos que indica camposFiltro", async () => {
+    const filas = [
+      { nombre: "uno", secreto: "oculto-uno" },
+      { nombre: "dos", secreto: "oculto-dos" },
+    ];
+    const wrapper = montar({
+      columnas: [{ clave: "nombre", titulo: "Nombre" }],
+      filas,
+      tipos: null,
+      camposFiltro: ["nombre"],
+    });
+
+    // El termino solo existe en un campo fuera de camposFiltro: el filtro no
+    // lo ve (sin camposFiltro dejaria 1 fila). La tabla queda con el aviso
+    // de vacio, que el primitivo pinta como su propia fila.
+    await wrapper
+      .find('[data-testid="tabladatos-filtro"]')
+      .setValue("oculto-uno");
+    await flushPromises();
+    const filasVacio = filasCuerpo(wrapper);
+    expect(filasVacio).toHaveLength(1);
+    expect(filasVacio[0].text()).toContain("Sin resultados.");
+
+    // Un termino de un campo si empareja: filtra a la fila visible.
+    await wrapper.find('[data-testid="tabladatos-filtro"]').setValue("dos");
+    await flushPromises();
+    expect(filasCuerpo(wrapper)).toHaveLength(1);
+    expect(primeraCelda(filasCuerpo(wrapper)[0])).toBe("dos");
+  });
+
+  it("claveFila distingue filas de mismo contenido sin romper el render", async () => {
+    const filas = [{ nombre: "aaa" }, { nombre: "aaa" }];
+    const wrapper = montar({
+      columnas: [{ clave: "nombre", titulo: "Nombre" }],
+      filas,
+      tipos: null,
+      claveFila: (fila, indice) => `k-${indice}`,
+    });
+    // Sin claveFila las dos claves serian el mismo objeto stringificado.
+    expect(filasCuerpo(wrapper)).toHaveLength(2);
+
+    // Con claves reales, cambiar los contenidos repinta sin perder filas:
+    // el orden sigue al de nombre asc ("aaa" antes que "mmm").
+    await wrapper.setProps({
+      filas: [{ nombre: "mmm" }, { nombre: "aaa" }],
+    });
+    expect(filasCuerpo(wrapper).map(primeraCelda)).toEqual(["aaa", "mmm"]);
+  });
+
+  it("el prefijo parametriza los testids de la barra y el default sigue siendo tabladatos", () => {
+    const personalizados = montar({
+      testidPrefijo: "dispositivos",
+      estados: { clave: "tipo", opciones: [{ valor: "", label: "Todos" }] },
+    });
+    expect(
+      personalizados.find('[data-testid="dispositivos-filtro"]').exists(),
+    ).toBe(true);
+    expect(
+      personalizados.find('[data-testid="dispositivos-tipo-trigger"]').exists(),
+    ).toBe(true);
+    expect(
+      personalizados.find('[data-testid="dispositivos-estados"]').exists(),
+    ).toBe(true);
+    expect(
+      personalizados.find('[data-testid="dispositivos-boton-columnas"]').exists(),
+    ).toBe(true);
+    expect(
+      personalizados.find('[data-testid="tabladatos-filtro"]').exists(),
+    ).toBe(false);
+
+    const porDefecto = montar();
+    expect(
+      porDefecto.find('[data-testid="tabladatos-filtro"]').exists(),
+    ).toBe(true);
+    expect(
+      porDefecto.find('[data-testid="tabladatos-tipo-trigger"]').exists(),
+    ).toBe(true);
+    expect(
+      porDefecto.find('[data-testid="tabladatos-boton-columnas"]').exists(),
+    ).toBe(true);
+  });
+
+  it("testidTabla marca el contenedor de la tabla y por defecto no hay testid", () => {
+    const conTestid = montar({ testidTabla: "mi-tabla" });
+    const tabla = conTestid.find('[data-testid="mi-tabla"]');
+    expect(tabla.exists()).toBe(true);
+    // El testid cae en el contenedor del primitivo; la tabla vive dentro.
+    expect(tabla.find("table").exists()).toBe(true);
+
+    const porDefecto = montar();
+    expect(
+      porDefecto.find('[data-slot="table-container"]').attributes("data-testid"),
+    ).toBeUndefined();
+  });
+
+  it("testidFila pinta un data-testid en cada fila", () => {
+    const wrapper = montar({ testidFila: (fila) => `fila-${fila.numero}` });
+    const filas = filasCuerpo(wrapper);
+    expect(filas).toHaveLength(10);
+
+    // El orden es por nombre asc: la fila se busca por su texto, no por indice.
+    const db1 = filas.find((fila) => primeraCelda(fila) === "DB1_SYS");
+    expect(db1.attributes("data-testid")).toBe("fila-1");
+    for (const fila of filas) {
+      expect(fila.attributes("data-testid")).toMatch(/^fila-\d+$/);
+    }
+
+    const porDefecto = montar();
+    expect(
+      filasCuerpo(porDefecto)[0].attributes("data-testid"),
+    ).toBeUndefined();
+  });
+
+  it("mensajeVacio admite una cadena o una funcion del estado interno", async () => {
+    // Cadena: se pinta tal cual en el TableEmpty.
+    const conCadena = montar({
+      filas: [],
+      mensajeVacio: "No hay nada que ensenar.",
+    });
+    expect(conCadena.text()).toContain("No hay nada que ensenar.");
+
+    // Funcion: recibe el estado interno y condiciona el mensaje al filtro.
+    const conFuncion = montar({
+      filas: [],
+      estados: {
+        clave: "tipo",
+        opciones: [
+          { valor: "", label: "Todos" },
+          { valor: "OB", label: "OB" },
+        ],
+      },
+      mensajeVacio: (e) =>
+        e.filtro || e.estadoFiltro
+          ? "Sin resultados con el filtro actual."
+          : "Sin filas.",
+    });
+    expect(conFuncion.text()).toContain("Sin filas.");
+
+    await conFuncion.find('[data-testid="tabladatos-filtro"]').setValue("zzz");
+    await flushPromises();
+    expect(conFuncion.text()).toContain("Sin resultados con el filtro actual.");
+
+    // El filtro por estado tambien cambia el mensaje.
+    await conFuncion.find('[data-testid="tabladatos-filtro"]').setValue("");
+    await flushPromises();
+    const grupo = conFuncion.find('[data-testid="tabladatos-estados"]');
+    await grupo.findAll("button")[1].trigger("click");
+    await flushPromises();
+    expect(conFuncion.text()).toContain("Sin resultados con el filtro actual.");
+  });
+});

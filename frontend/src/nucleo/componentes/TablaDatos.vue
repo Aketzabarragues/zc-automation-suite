@@ -57,14 +57,37 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui/toggle-group";
 
 const props = defineProps({
-  /** { clave, titulo, alineacion? ("derecha"), mono? } */
+  /** { clave, titulo, alineacion? ("derecha"), mono?, valor?, clase? } */
   columnas: { type: Array, required: true },
   filas: { type: Array, required: true },
   /** Valores posibles del filtro por tipo; sin el, no se pinta el Select. */
   tipos: { type: Array, required: false, default: null },
   placeholderFiltro: { type: String, required: true },
+  /** Prefijo de los testids de la barra de herramientas. */
+  testidPrefijo: { type: String, required: false, default: "tabladatos" },
+  /** Si llega, el contenedor que genera Table lleva ese data-testid. */
+  testidTabla: { type: String, required: false, default: null },
+  /** Filtro por estado { clave, opciones: [{ valor, label }] };
+   * sin el, no se pinta el ToggleGroup. "" en una opcion es Todos. */
+  estados: { type: Object, required: false, default: null },
+  /** Si llega, el filtro de texto solo busca en esos campos de la fila. */
+  camposFiltro: { type: Array, required: false, default: null },
+  /** :key real de cada fila; sin el, se usa la propia fila (objeto). */
+  claveFila: { type: Function, required: false, default: null },
+  /** data-testid de cada fila; sin el, las filas no llevan testid. */
+  testidFila: { type: Function, required: false, default: null },
+  /** Mensaje del vacio: cadena, o funcion del estado interno. */
+  mensajeVacio: {
+    type: [String, Function],
+    required: false,
+    default: "Sin resultados.",
+  },
 });
 
 /** Valor interno de "todos los tipos": el Select de reka no admite "". */
@@ -74,6 +97,7 @@ const TAMANOS = [10, 20, 30, 40, 50];
 const estado = ref({
   filtro: "",
   tipo: "",
+  estadoFiltro: "",
   orden: props.columnas[0]?.clave ?? "",
   direccion: "asc",
   pagina: 0,
@@ -91,14 +115,22 @@ const filasFiltradas = computed(() => {
 
   const texto = estado.value.filtro.trim().toLowerCase();
   if (texto) {
-    filas = filas.filter((fila) =>
-      Object.values(fila).some((valor) =>
+    filas = filas.filter((fila) => {
+      const campos = props.camposFiltro
+        ? props.camposFiltro.map((campo) => fila[campo])
+        : Object.values(fila);
+      return campos.some((valor) =>
         String(valor ?? "").toLowerCase().includes(texto),
-      ),
-    );
+      );
+    });
   }
   if (estado.value.tipo) {
     filas = filas.filter((fila) => fila.tipo === estado.value.tipo);
+  }
+  if (props.estados && estado.value.estadoFiltro) {
+    filas = filas.filter(
+      (fila) => fila[props.estados.clave] === estado.value.estadoFiltro,
+    );
   }
 
   const columna = props.columnas.find((c) => c.clave === estado.value.orden);
@@ -106,11 +138,13 @@ const filasFiltradas = computed(() => {
     const signo = estado.value.direccion === "asc" ? 1 : -1;
     filas = [...filas].sort((a, b) => {
       if (columna.clave === "numero") {
-        return (Number(a[columna.clave]) - Number(b[columna.clave])) * signo;
+        return (
+          (Number(valorDe(a, columna)) - Number(valorDe(b, columna))) * signo
+        );
       }
       return (
-        String(a[columna.clave] ?? "").localeCompare(
-          String(b[columna.clave] ?? ""),
+        String(valorDe(a, columna) ?? "").localeCompare(
+          String(valorDe(b, columna) ?? ""),
           undefined,
           { sensitivity: "base", numeric: true },
         ) * signo
@@ -137,6 +171,23 @@ function celda(valor) {
   return String(valor);
 }
 
+/** Valor crudo de una celda: la funcion `valor` de la columna, o `fila[clave]`. */
+function valorDe(fila, columna) {
+  return columna.valor ? columna.valor(fila) : fila[columna.clave];
+}
+
+/** :key de la fila: la real que da la prop, o la propia fila (comportamiento actual). */
+function claveDe(fila, indice) {
+  return props.claveFila ? props.claveFila(fila, indice) : fila;
+}
+
+/** Texto del TableEmpty: cadena tal cual, o funcion del estado interno. */
+const textoVacio = computed(() =>
+  typeof props.mensajeVacio === "function"
+    ? props.mensajeVacio(estado.value)
+    : props.mensajeVacio,
+);
+
 function cambiarFiltro(valor) {
   estado.value.filtro = valor;
   estado.value.pagina = 0;
@@ -144,6 +195,12 @@ function cambiarFiltro(valor) {
 
 function cambiarTipo(valor) {
   estado.value.tipo = valor === TODOS ? "" : valor;
+  estado.value.pagina = 0;
+}
+
+/** Cambia el filtro por estado: reka emite undefined al pulsar la opcion activa. */
+function cambiarEstado(valor) {
+  estado.value.estadoFiltro = valor ?? "";
   estado.value.pagina = 0;
 }
 
@@ -183,28 +240,52 @@ defineExpose({ estado });
         :model-value="estado.filtro"
         :placeholder="placeholderFiltro"
         class="max-w-sm"
-        data-testid="tabladatos-filtro"
+        :data-testid="`${testidPrefijo}-filtro`"
         @update:model-value="cambiarFiltro"
       />
+      <ToggleGroup
+        v-if="estados"
+        type="single"
+        variant="outline"
+        size="default"
+        :model-value="estado.estadoFiltro"
+        class="ml-2 shrink-0"
+        :data-testid="`${testidPrefijo}-estados`"
+        @update:model-value="cambiarEstado"
+      >
+        <ToggleGroupItem
+          v-for="opcion in estados.opciones"
+          :key="opcion.valor"
+          :value="opcion.valor"
+        >
+          {{ opcion.label }}
+        </ToggleGroupItem>
+      </ToggleGroup>
       <Select
         v-if="tipos"
         :model-value="estado.tipo || TODOS"
         class="ml-2 shrink-0"
         @update:model-value="cambiarTipo"
       >
-        <SelectTrigger class="w-40" data-testid="tabladatos-tipo-trigger">
+        <SelectTrigger
+          class="w-40"
+          :data-testid="`${testidPrefijo}-tipo-trigger`"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            <SelectItem :value="TODOS" data-testid="tabladatos-tipo-todos">
+            <SelectItem
+              :value="TODOS"
+              :data-testid="`${testidPrefijo}-tipo-todos`"
+            >
               Todos los tipos
             </SelectItem>
             <SelectItem
               v-for="tipo in tipos"
               :key="tipo"
               :value="tipo"
-              :data-testid="`tabladatos-tipo-${tipo}`"
+              :data-testid="`${testidPrefijo}-tipo-${tipo}`"
             >
               {{ tipo }}
             </SelectItem>
@@ -214,7 +295,10 @@ defineExpose({ estado });
       <div class="relative ml-auto">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" data-testid="tabladatos-boton-columnas">
+            <Button
+              variant="outline"
+              :data-testid="`${testidPrefijo}-boton-columnas`"
+            >
               Columnas
               <ChevronDownIcon data-icon="inline-end" />
             </Button>
@@ -239,7 +323,7 @@ defineExpose({ estado });
 
     <!-- la tabla -->
     <div class="rounded-md border">
-      <Table>
+      <Table :data-testid="testidTabla">
         <TableHeader>
           <TableRow>
             <TableHead
@@ -290,18 +374,23 @@ defineExpose({ estado });
         </TableHeader>
         <TableBody>
           <TableEmpty v-if="!filasPagina.length" :colspan="columnasVisibles.length">
-            Sin resultados.
+            {{ textoVacio }}
           </TableEmpty>
-          <TableRow v-for="fila in filasPagina" :key="fila">
+          <TableRow
+            v-for="(fila, indice) in filasPagina"
+            :key="claveDe(fila, indice)"
+            :data-testid="testidFila && testidFila(fila)"
+          >
             <TableCell
               v-for="columna in columnasVisibles"
               :key="columna.clave"
               :class="[
                 columna.alineacion === 'derecha' ? 'text-right' : '',
                 columna.mono ? 'font-mono' : '',
+                columna.clase ? columna.clase(fila) : '',
               ]"
             >
-              {{ celda(fila[columna.clave]) }}
+              {{ celda(valorDe(fila, columna)) }}
             </TableCell>
           </TableRow>
         </TableBody>
