@@ -366,7 +366,7 @@ onMounted(() => {
       <CardContent class="flex flex-col gap-3">
         <template v-if="excel.cargado">
           <Tabs v-model="pestana">
-            <div class="overflow-x-auto" data-testid="definicion-pestanas">
+            <div class="overflow-x-auto pb-1" data-testid="definicion-pestanas">
               <TabsList class="w-max min-w-full">
                 <TabsTrigger
                   v-for="item in pestanas"
@@ -383,7 +383,7 @@ onMounted(() => {
           </Tabs>
 
           <Tabs v-if="pestana === 'dispositivos'" v-model="tipoDispositivo">
-            <div class="overflow-x-auto" data-testid="definicion-subpestanas-dispositivos">
+            <div class="overflow-x-auto pb-1" data-testid="definicion-subpestanas-dispositivos">
               <TabsList class="w-max min-w-full">
                 <TabsTrigger
                   v-for="tipo in tiposDispositivo"
@@ -399,7 +399,7 @@ onMounted(() => {
           </Tabs>
 
           <Tabs v-if="pestana === 'procesos'" v-model="subdominioProceso">
-            <div class="overflow-x-auto" data-testid="definicion-subpestanas-procesos">
+            <div class="overflow-x-auto pb-1" data-testid="definicion-subpestanas-procesos">
               <TabsList class="w-max min-w-full">
                 <TabsTrigger
                   v-for="sub in subdominiosProceso"
@@ -415,7 +415,7 @@ onMounted(() => {
           </Tabs>
 
           <!-- el filtro de la tabla -->
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3 py-4">
             <Input
               v-model="filtro"
               type="text"
@@ -430,7 +430,7 @@ onMounted(() => {
             data-testid="definicion-tabla"
           >
             <Table data-testid="definicion-tabla-datos">
-              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableHeader class="sticky top-0 bg-muted">
                 <TableRow>
                   <TableHead
                     v-for="columna in tablaActiva.columnas"
@@ -457,6 +457,10 @@ onMounted(() => {
                 </TableEmpty>
               </TableBody>
             </Table>
+          </div>
+          <div class="flex items-center py-2 text-sm text-muted-foreground">
+            {{ filasFiltradas.length }} de {{ tablaActiva.filas.length }}
+            fila{{ filasFiltradas.length === 1 ? "" : "s" }}
           </div>
         </template>
 

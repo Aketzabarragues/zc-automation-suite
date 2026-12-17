@@ -246,7 +246,7 @@ onMounted(() => {
           :key="tarjeta.name"
           class="rounded-lg border border-border p-3"
         >
-          <div class="text-xs uppercase tracking-widest text-muted-foreground">
+          <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             {{ dispositivos.etiquetaNMax[tarjeta.name] || tarjeta.name }}
           </div>
           <div class="text-xl font-bold">
@@ -271,7 +271,7 @@ onMounted(() => {
 
       <!-- las pestañas por tipo y la tabla del diff -->
       <Tabs v-if="dispositivos.hayPrevision" v-model="tipoActivo">
-        <div class="overflow-x-auto" data-testid="dispositivos-pestanas">
+        <div class="overflow-x-auto pb-1" data-testid="dispositivos-pestanas">
           <TabsList class="w-max min-w-full">
             <TabsTrigger
               v-for="pestana in dispositivos.pestanas"
@@ -293,7 +293,7 @@ onMounted(() => {
           :value="pestana.hw_type"
         >
           <!-- el filtro de la tabla: los refs son compartidos entre pestanas -->
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3 py-4">
             <Input
               v-model="filtro"
               type="text"
@@ -304,7 +304,7 @@ onMounted(() => {
             <ToggleGroup
               type="single"
               variant="outline"
-              size="sm"
+              size="default"
               :model-value="estadoFiltro"
               data-testid="dispositivos-estados"
               @update:model-value="cambiarEstado"
@@ -317,7 +317,7 @@ onMounted(() => {
 
           <div class="min-h-56 overflow-auto rounded-lg border border-border">
             <Table data-testid="dispositivos-tabla">
-              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableHeader class="sticky top-0 bg-muted">
                 <TableRow>
                   <TableHead class="w-14 text-muted-foreground">#</TableHead>
                   <TableHead class="text-muted-foreground">Actual (TIA)</TableHead>
@@ -357,6 +357,10 @@ onMounted(() => {
                 </TableEmpty>
               </TableBody>
             </Table>
+          </div>
+          <div class="flex items-center py-2 text-sm text-muted-foreground">
+            {{ filasFiltradas.length }} de {{ filas.length }}
+            fila{{ filasFiltradas.length === 1 ? "" : "s" }}
           </div>
         </TabsContent>
       </Tabs>

@@ -439,7 +439,7 @@ async function confirmar() {
         :data-testid="'proc-sync-nmax-' + tarjeta.kind"
         class="rounded-lg border border-border p-3"
       >
-        <div class="text-xs uppercase tracking-widest text-muted-foreground">
+        <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {{ procesos.etiquetaNMax(tarjeta) }}
         </div>
         <div class="text-xl font-bold">
@@ -465,7 +465,7 @@ async function confirmar() {
 
     <!-- ── las pestanas de los arrays ─────────────────────────────── -->
     <Tabs v-if="hayPrevision" v-model="pestanaActiva">
-      <div class="overflow-x-auto" data-testid="procesos-pestanas">
+      <div class="overflow-x-auto pb-1" data-testid="procesos-pestanas">
         <TabsList class="w-max min-w-full">
           <TabsTrigger v-for="array in ARRAYS" :key="array" :value="array">
             {{ array === "PReal" ? "Parámetros reales" : array === "PInt" ? "Parámetros Enteros" : "Alarmas" }}
@@ -477,7 +477,7 @@ async function confirmar() {
       </div>
 
       <!-- el filtro de la tabla -->
-      <div class="flex flex-wrap items-center gap-3 py-3">
+      <div class="flex flex-wrap items-center gap-3 py-4">
         <Input
           v-model="filtro"
           type="text"
@@ -488,7 +488,7 @@ async function confirmar() {
         <ToggleGroup
           type="single"
           variant="outline"
-          size="sm"
+          size="default"
           :model-value="estadoFiltro"
           data-testid="procesos-estados"
           @update:model-value="cambiarEstado"
@@ -502,7 +502,7 @@ async function confirmar() {
       <!-- ── la tabla del diff ──────────────────────────────────────── -->
       <div class="min-h-56 overflow-auto rounded-lg border border-border">
         <Table data-testid="procesos-tabla">
-          <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+          <TableHeader class="sticky top-0 bg-muted">
             <TableRow>
               <TableHead class="w-14 text-muted-foreground">#</TableHead>
               <TableHead class="text-muted-foreground">Actual (TIA)</TableHead>
@@ -531,6 +531,10 @@ async function confirmar() {
             </TableEmpty>
           </TableBody>
         </Table>
+      </div>
+      <div class="flex items-center py-2 text-sm text-muted-foreground">
+        {{ filasFiltradas.length }} de {{ filas.length }}
+        fila{{ filasFiltradas.length === 1 ? "" : "s" }}
       </div>
     </Tabs>
 

@@ -106,6 +106,12 @@ const filasNMax = computed(() => {
   ];
 });
 
+/** Las filas de dependencias: las OK de la prevision mas las que faltan. */
+const filasDependencias = computed(() => [
+  ...((crear.prevision && crear.prevision.dependencias_ok) || []).map((d) => ({ dep: d, falta: false })),
+  ...(crear.dependenciasFaltantes || []).map((d) => ({ dep: d, falta: true })),
+]);
+
 /** `true` si se puede generar la prevision. */
 const puedeGenerar = computed(
   () =>
@@ -460,7 +466,7 @@ onMounted(() => {
       <CardContent>
         <div class="min-h-56 overflow-auto rounded-lg border border-border" data-testid="crear-tabla-nmax">
           <Table>
-            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+            <TableHeader class="sticky top-0 bg-muted">
               <TableRow>
                 <TableHead class="text-muted-foreground">DATO</TableHead>
                 <TableHead class="text-muted-foreground">PLANTILLA</TableHead>
@@ -484,6 +490,9 @@ onMounted(() => {
               </TableRow>
             </TableBody>
           </Table>
+        </div>
+        <div class="flex items-center py-2 text-sm text-muted-foreground">
+          {{ filasNMax.length }} fila{{ filasNMax.length === 1 ? "" : "s" }}
         </div>
       </CardContent>
     </Card>
@@ -560,7 +569,7 @@ onMounted(() => {
         <CardContent>
           <div class="min-h-56 overflow-auto rounded-lg border border-border">
             <Table>
-              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableHeader class="sticky top-0 bg-muted">
                 <TableRow>
                   <TableHead class="text-muted-foreground">BLOQUE ORIGINAL</TableHead>
                   <TableHead class="text-muted-foreground">BLOQUE NUEVO</TableHead>
@@ -591,6 +600,10 @@ onMounted(() => {
               </TableBody>
             </Table>
           </div>
+          <div class="flex items-center py-2 text-sm text-muted-foreground">
+            {{ crear.bloquesPrevistos.length }}
+            fila{{ crear.bloquesPrevistos.length === 1 ? "" : "s" }}
+          </div>
         </CardContent>
       </Card>
 
@@ -609,20 +622,14 @@ onMounted(() => {
         <CardContent>
           <div class="min-h-56 overflow-auto rounded-lg border border-border">
             <Table>
-              <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+              <TableHeader class="sticky top-0 bg-muted">
                 <TableRow>
                   <TableHead class="text-muted-foreground">DEPENDENCIA PLC</TableHead>
                   <TableHead class="text-muted-foreground">ESTADO</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow
-                  v-for="dep in [
-                    ...(crear.prevision ? crear.prevision.dependencias_ok || [] : []).map((d) => ({ dep: d, falta: false })),
-                    ...(crear.dependenciasFaltantes || []).map((d) => ({ dep: d, falta: true })),
-                  ]"
-                  :key="dep.dep"
-                >
+                <TableRow v-for="dep in filasDependencias" :key="dep.dep">
                   <TableCell class="align-top font-mono whitespace-nowrap">{{ dep.dep }}</TableCell>
                   <TableCell
                     class="align-top font-mono font-bold whitespace-nowrap"
@@ -639,6 +646,10 @@ onMounted(() => {
                 </TableEmpty>
               </TableBody>
             </Table>
+          </div>
+          <div class="flex items-center py-2 text-sm text-muted-foreground">
+            {{ filasDependencias.length }}
+            fila{{ filasDependencias.length === 1 ? "" : "s" }}
           </div>
         </CardContent>
       </Card>

@@ -218,7 +218,7 @@ onMounted(() => {
             :key="tarjeta.name"
             class="rounded-lg border border-border p-3"
           >
-            <div class="text-xs uppercase tracking-widest text-muted-foreground">
+            <div class="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {{ entidades.etiquetaNMax[tarjeta.name] || tarjeta.name }}
             </div>
             <div class="text-xl font-bold">
@@ -242,7 +242,7 @@ onMounted(() => {
         </div>
 
         <!-- el filtro de la tabla -->
-        <div v-if="entidades.hayPrevision" class="flex flex-wrap items-center gap-3">
+        <div v-if="entidades.hayPrevision" class="flex flex-wrap items-center gap-3 py-4">
           <Input
             v-model="filtro"
             type="text"
@@ -253,7 +253,7 @@ onMounted(() => {
           <ToggleGroup
             type="single"
             variant="outline"
-            size="sm"
+            size="default"
             :model-value="estadoFiltro"
             data-testid="entidades-estados"
             @update:model-value="cambiarEstado"
@@ -267,7 +267,7 @@ onMounted(() => {
         <!-- la tabla del diff -->
         <div class="min-h-56 overflow-auto rounded-lg border border-border">
           <Table v-if="entidades.hayPrevision" data-testid="entidades-tabla">
-            <TableHeader class="sticky top-0 bg-muted text-xs uppercase">
+            <TableHeader class="sticky top-0 bg-muted">
               <TableRow>
                 <TableHead class="w-14 text-muted-foreground">#</TableHead>
                 <TableHead class="text-muted-foreground">Tag Actual (TIA)</TableHead>
@@ -338,6 +338,13 @@ onMounted(() => {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
+        </div>
+        <div
+          v-if="entidades.hayPrevision"
+          class="flex items-center py-2 text-sm text-muted-foreground"
+        >
+          {{ filasFiltradas.length }} de {{ entidades.filas.length }}
+          fila{{ filasFiltradas.length === 1 ? "" : "s" }}
         </div>
 
         <!-- el estado de las transacciones del ultimo sync -->
