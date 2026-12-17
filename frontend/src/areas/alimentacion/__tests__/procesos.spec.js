@@ -986,4 +986,37 @@ describe("Procesos", () => {
       expect(wrapper.find('[data-testid="procesos-contenido"]').exists()).toBe(true);
     });
   });
+
+  it("el filtro de texto y de estado deja solo los slots que coinciden", async () => {
+    const { wrapper } = montarConPrevision();
+    await flushPromises();
+    await abrirComentarios(wrapper);
+
+    const tabla = () => wrapper.find('[data-testid="procesos-tabla"]');
+
+    // Sin coincidencias, la tabla avisa y no enseña ninguna fila.
+    await wrapper.find('[data-testid="procesos-filtro"]').setValue("zzz");
+    await flushPromises();
+    expect(tabla().text()).toContain("Sin resultados con el filtro actual.");
+    expect(tabla().text()).not.toContain("Parametro");
+
+    // Al limpiar el campo vuelven las filas.
+    await wrapper.find('[data-testid="procesos-filtro"]').setValue("");
+    await flushPromises();
+    expect(filas(wrapper).map((fila) => fila[0])).toEqual(["1", "2", "3"]);
+
+    // El toggle de estado deja solo las filas de ese estado: en la pestana
+    // ALM hay una fila a eliminar (el slot 3) y las otras dos no.
+    await wrapper.findAll('[data-testid="procesos-pestanas"] button')[2].trigger("mousedown");
+    await flushPromises();
+    const opcion = (texto) =>
+      wrapper
+        .find('[data-testid="procesos-estados"]')
+        .findAll("button")
+        .find((boton) => boton.text() === texto);
+    await opcion("Eliminar").trigger("click");
+    await flushPromises();
+    expect(filas(wrapper).map((fila) => fila[0])).toEqual(["3"]);
+    expect(tabla().text()).toContain("ELIMINAR");
+  });
 });

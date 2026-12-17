@@ -29,6 +29,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -40,6 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ARRAYS, PROC_STATUS, useProcesosStore } from "../stores/procesos.js";
 import DialogoConfirmacion from "../../../nucleo/componentes/DialogoConfirmacion.vue";
 import { useExcelStore } from "../stores/excel.js";
@@ -151,6 +153,38 @@ const nombresTiaConEstado = computed(() => {
 
 /** Las filas del array de la pestana activa. */
 const filas = computed(() => procesos.filasDe(pestanaActiva.value));
+
+/** Opciones del filtro de estado; "" es Todos. */
+const ESTADOS_FILTRO = [
+  { valor: "", label: "Todos" },
+  { valor: "agregar", label: "Agregar" },
+  { valor: "renombrar", label: "Renombrar" },
+  { valor: "eliminar", label: "Eliminar" },
+  { valor: "sin_cambios", label: "Sin cambios" },
+];
+
+/** Texto del filtro por slot o valor. */
+const filtro = ref("");
+
+/** Estado elegido en el filtro ("" = todos). */
+const estadoFiltro = ref("");
+
+/** Cambia el estado del filtro: reka emite undefined al pulsar la opcion activa. */
+function cambiarEstado(valor) {
+  estadoFiltro.value = valor ?? "";
+}
+
+/** Las filas visibles tras el filtro de texto y de estado. */
+const filasFiltradas = computed(() => {
+  const texto = filtro.value.trim().toLowerCase();
+  return filas.value.filter((fila) => {
+    if (estadoFiltro.value && fila.action !== estadoFiltro.value) return false;
+    if (!texto) return true;
+    return Object.values(fila).some((valor) =>
+      String(valor ?? "").toLowerCase().includes(texto),
+    );
+  });
+});
 
 /**
  * El numero de cambios de una pestana (renombrar + agregar + eliminar), del
@@ -442,6 +476,29 @@ async function confirmar() {
         </TabsList>
       </div>
 
+      <!-- el filtro de la tabla -->
+      <div class="flex flex-wrap items-center gap-3 py-3">
+        <Input
+          v-model="filtro"
+          type="text"
+          placeholder="Filtrar por slot o valor…"
+          class="w-64"
+          data-testid="procesos-filtro"
+        />
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          :model-value="estadoFiltro"
+          data-testid="procesos-estados"
+          @update:model-value="cambiarEstado"
+        >
+          <ToggleGroupItem v-for="opcion in ESTADOS_FILTRO" :key="opcion.valor" :value="opcion.valor">
+            {{ opcion.label }}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+
       <!-- ── la tabla del diff ──────────────────────────────────────── -->
       <div class="min-h-56 overflow-auto rounded-lg border border-border">
         <Table data-testid="procesos-tabla">
@@ -455,7 +512,7 @@ async function confirmar() {
           </TableHeader>
           <TableBody>
             <TableRow
-              v-for="fila in filas"
+              v-for="fila in filasFiltradas"
               :key="pestanaActiva + '-' + fila.slot"
               :data-testid="'proc-sync-row-' + pestanaActiva + '-' + fila.slot"
             >
@@ -469,8 +526,8 @@ async function confirmar() {
                 {{ estadoDe(fila).label }}
               </TableCell>
             </TableRow>
-            <TableEmpty v-if="filas.length === 0" :colspan="4">
-              No hay slots en este array.
+            <TableEmpty v-if="filasFiltradas.length === 0" :colspan="4">
+              {{ filtro || estadoFiltro ? "Sin resultados con el filtro actual." : "No hay slots en este array." }}
             </TableEmpty>
           </TableBody>
         </Table>
