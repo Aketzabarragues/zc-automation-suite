@@ -404,7 +404,7 @@ describe("Procesos", () => {
     expect(filas[2].classes()).toContain("text-destructive-texto");
   });
 
-  it("las pestanas muestran los tres arrays con su badge de cambios", async () => {
+  it("las pestanas muestran los tres arrays sin contador de cambios", async () => {
     const { wrapper } = montarConPrevision();
     await flushPromises();
     await abrirComentarios(wrapper);
@@ -412,10 +412,12 @@ describe("Procesos", () => {
     const pestanas = wrapper.findAll('[data-testid="procesos-pestanas"] button');
     expect(pestanas.length).toBe(3);
     expect(pestanas[0].text()).toContain("Parámetros reales");
-    expect(pestanas[0].text()).toContain("2"); // renombrar + agregar
     expect(pestanas[1].text()).toContain("Parámetros Enteros");
     expect(pestanas[2].text()).toContain("Alarmas");
-    expect(pestanas[2].text()).toContain("2"); // renombrar + eliminar
+    // El contador de cambios se quito: no existe en el resto de la app.
+    for (const pestana of pestanas) {
+      expect(pestana.find('[data-slot="badge"]').exists()).toBe(false);
+    }
   });
 
   it("la tabla se ordena por slot y pinta el estado de cada fila", async () => {

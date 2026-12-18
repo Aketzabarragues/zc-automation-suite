@@ -20,7 +20,6 @@ import {
   TriangleAlertIcon,
 } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -190,14 +189,6 @@ function mensajeVacio(estado) {
   return estado.filtro || estado.estadoFiltro
     ? "Sin resultados con el filtro actual."
     : "No hay slots en este array.";
-}
-
-/**
- * El numero de cambios de una pestana (renombrar + agregar + eliminar), del
- * `summary` que calcula el backend. `sin_cambios` no cuenta.
- */
-function cambiosDe(array) {
-  return procesos.cambiosDe(array);
 }
 
 /**
@@ -475,9 +466,6 @@ async function confirmar() {
         <TabsList class="w-max min-w-full">
           <TabsTrigger v-for="array in ARRAYS" :key="array" :value="array">
             {{ array === "PReal" ? "Parámetros reales" : array === "PInt" ? "Parámetros Enteros" : "Alarmas" }}
-            <Badge v-if="cambiosDe(array) > 0" class="ml-1">
-              {{ cambiosDe(array) }}
-            </Badge>
           </TabsTrigger>
         </TabsList>
       </div>
