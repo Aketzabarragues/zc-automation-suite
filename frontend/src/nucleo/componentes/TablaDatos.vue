@@ -92,7 +92,9 @@ const props = defineProps({
 
 /** Valor interno de "todos los tipos": el Select de reka no admite "". */
 const TODOS = "todos";
-const TAMANOS = [10, 20, 30, 40, 50];
+const TAMANOS = [50, 100];
+/** Tamano de pagina especial: 0 muestra todas las filas y no pagina. */
+const TAMANO_TODAS = 0;
 
 const estado = ref({
   filtro: "",
@@ -101,7 +103,7 @@ const estado = ref({
   orden: props.columnas[0]?.clave ?? "",
   direccion: "asc",
   pagina: 0,
-  tamano: 10,
+  tamano: 50,
   ocultas: new Set(),
 });
 
@@ -155,12 +157,15 @@ const filasFiltradas = computed(() => {
 });
 
 const totalPaginas = computed(() =>
-  Math.max(1, Math.ceil(filasFiltradas.value.length / estado.value.tamano)),
+  estado.value.tamano === TAMANO_TODAS
+    ? 1
+    : Math.max(1, Math.ceil(filasFiltradas.value.length / estado.value.tamano)),
 );
 const paginaActual = computed(() =>
   Math.min(estado.value.pagina, totalPaginas.value - 1),
 );
 const filasPagina = computed(() => {
+  if (estado.value.tamano === TAMANO_TODAS) return filasFiltradas.value;
   const inicio = paginaActual.value * estado.value.tamano;
   return filasFiltradas.value.slice(inicio, inicio + estado.value.tamano);
 });
@@ -422,14 +427,24 @@ defineExpose({ estado });
               >
                 {{ tamano }}
               </SelectItem>
+              <SelectItem
+                :value="String(TAMANO_TODAS)"
+                data-testid="tabladatos-tamano-todas"
+              >
+                Todas
+              </SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>
       </div>
-      <div class="flex w-24 items-center justify-center text-sm font-medium">
+      <div
+        v-if="estado.tamano !== TAMANO_TODAS"
+        class="flex w-24 items-center justify-center text-sm font-medium"
+      >
         Página {{ paginaActual + 1 }} de {{ totalPaginas }}
       </div>
       <Pagination
+        v-if="estado.tamano !== TAMANO_TODAS"
         :page="paginaActual + 1"
         :items-per-page="estado.tamano"
         :total="filasFiltradas.length"

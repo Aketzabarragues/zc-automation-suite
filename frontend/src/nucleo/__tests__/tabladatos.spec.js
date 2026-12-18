@@ -41,6 +41,14 @@ const COLUMNAS = [
   { clave: "ruta", titulo: "Ruta", mono: true },
 ];
 
+/** Mas filas de las que caben en una pagina: para probar la paginacion. */
+const FILAS_120 = Array.from({ length: 120 }, (_, i) => ({
+  nombre: `FB${i}`,
+  tipo: "FB",
+  numero: i,
+  ruta: "",
+}));
+
 function montar(props = {}) {
   return mount(TablaDatos, {
     props: {
@@ -83,7 +91,8 @@ function clickEn(nodo) {
 describe("TablaDatos", () => {
   it("filtra por texto, subcadena y sin distinguir mayusculas", async () => {
     const wrapper = montar();
-    expect(filasCuerpo(wrapper)).toHaveLength(10);
+    // 28 filas, tamano por defecto 50: caben todas en una pagina.
+    expect(filasCuerpo(wrapper)).toHaveLength(28);
 
     await wrapper.find('[data-testid="tabladatos-filtro"]').setValue("db2001");
     await flushPromises();
@@ -103,9 +112,9 @@ describe("TablaDatos", () => {
     clickEn(opcion);
     await flushPromises();
 
-    // 18 filas DB, paginadas de 10 en 10: la pagina 1 muestra 10.
+    // 18 filas DB: caben todas en la pagina de 50.
     const filas = filasCuerpo(wrapper);
-    expect(filas).toHaveLength(10);
+    expect(filas).toHaveLength(18);
     for (const fila of filas) {
       // La segunda celda es la columna "tipo": todas DB.
       expect(fila.findAll('[data-slot="table-cell"]')[1].text()).toBe("DB");
@@ -166,7 +175,7 @@ describe("TablaDatos", () => {
   });
 
   it("pagina con los cuatro botones, los numeros de pagina y el contador", async () => {
-    const wrapper = montar();
+    const wrapper = montar({ filas: FILAS_120 });
     expect(wrapper.text()).toContain("Página 1 de 3");
 
     // El primitivo pinta un boton por pagina: 1, 2 y 3; la activa lleva aria-current.
@@ -195,7 +204,7 @@ describe("TablaDatos", () => {
     await wrapper.find('[data-testid="tabladatos-pagina-ultima"]').trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("Página 3 de 3");
-    expect(filasCuerpo(wrapper)).toHaveLength(8); // 28 filas, tamano 10
+    expect(filasCuerpo(wrapper)).toHaveLength(20); // 120 filas, tamano 50
 
     // En la ultima, ultima y siguiente quedan deshabilitadas y el click no mueve.
     expect(
@@ -216,7 +225,7 @@ describe("TablaDatos", () => {
   });
 
   it("salta a una pagina concreta pulsando su numero", async () => {
-    const wrapper = montar();
+    const wrapper = montar({ filas: FILAS_120 });
     const primera = filasCuerpo(wrapper)[0].text();
 
     await wrapper.findAll('[data-slot="pagination-item"]')[1].trigger("click");
@@ -226,23 +235,40 @@ describe("TablaDatos", () => {
     expect(filasCuerpo(wrapper)[0].text()).not.toBe(primera);
   });
 
-  it("cambia el tamano de pagina", async () => {
-    const wrapper = montar();
-    expect(filasCuerpo(wrapper)).toHaveLength(10);
+  it("muestra 50 filas por defecto y cambia a 100 desde el selector", async () => {
+    const wrapper = montar({ filas: FILAS_120 });
+    expect(filasCuerpo(wrapper)).toHaveLength(50);
 
     await abrirSelect(wrapper, "tabladatos-tamano-trigger");
-    const opcion = document.querySelector('[data-testid="tabladatos-tamano-20"]');
+    const opcion = document.querySelector('[data-testid="tabladatos-tamano-100"]');
     expect(opcion).not.toBeNull();
     clickEn(opcion);
     await flushPromises();
 
-    expect(filasCuerpo(wrapper)).toHaveLength(20);
+    expect(filasCuerpo(wrapper)).toHaveLength(100);
     expect(wrapper.text()).toContain("Página 1 de 2");
 
     // El paginador se recalcula con el nuevo tamano: 2 paginas.
     expect(
       wrapper.findAll('[data-slot="pagination-item"]').map((numero) => numero.text()),
     ).toEqual(["1", "2"]);
+  });
+
+  it("con Todas salen todas las filas y la paginacion no aplica", async () => {
+    const wrapper = montar({ filas: FILAS_120 });
+
+    await abrirSelect(wrapper, "tabladatos-tamano-trigger");
+    const opcion = document.querySelector('[data-testid="tabladatos-tamano-todas"]');
+    expect(opcion).not.toBeNull();
+    clickEn(opcion);
+    await flushPromises();
+
+    expect(filasCuerpo(wrapper)).toHaveLength(120);
+    expect(wrapper.text()).toContain("120 de 120 filas");
+
+    // Sin paginacion: ni el contador de pagina ni el paginador.
+    expect(wrapper.text()).not.toContain("Página 1 de");
+    expect(wrapper.find('[data-slot="pagination"]').exists()).toBe(false);
   });
 
   it("sale Sin resultados. cuando el filtro no deja filas", async () => {
@@ -441,7 +467,8 @@ describe("TablaDatos: props nuevas", () => {
   it("testidFila pinta un data-testid en cada fila", () => {
     const wrapper = montar({ testidFila: (fila) => `fila-${fila.numero}` });
     const filas = filasCuerpo(wrapper);
-    expect(filas).toHaveLength(10);
+    // 28 filas, tamano por defecto 50: caben todas.
+    expect(filas).toHaveLength(28);
 
     // El orden es por nombre asc: la fila se busca por su texto, no por indice.
     const db1 = filas.find((fila) => primeraCelda(fila) === "DB1_SYS");
