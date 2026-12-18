@@ -326,8 +326,9 @@ defineExpose({ estado });
       </div>
     </div>
 
-    <!-- la tabla -->
-    <div class="rounded-md border">
+    <!-- la tabla: el scroll horizontal vive aqui, no en el primitivo
+         (con el scroll en el primitivo se rompe el thead sticky) -->
+    <div class="overflow-x-auto rounded-md border">
       <Table :data-testid="testidTabla">
         <TableHeader>
           <TableRow>

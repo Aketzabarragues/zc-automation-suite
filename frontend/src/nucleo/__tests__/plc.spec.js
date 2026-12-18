@@ -51,22 +51,17 @@ describe("VistaPlc", () => {
 
     const wrapper = mount(VistaPlc, { global: { plugins: [pinia] } });
 
-    // La unica barra de scroll vertical es la del `main` de App.vue: la tabla
+    // La unica barra de scroll VERTICAL es la del `main` de App.vue: la tabla
     // crece con la tarjeta y la vista no scrollea sola. Se miran las clases,
     // no el estilo calculado: en el test no hay CSS compilado y
-    // `getComputedStyle` daria siempre `visible`. `overflow-hidden` no cuenta
-    // (recorta, no scrollea) y lo pone el propio primitivo `Card`.
+    // `getComputedStyle` daria siempre `visible`. El scroll HORIZONTAL de la
+    // tabla (overflow-x-*) si se permite: lo necesita una tabla con muchas
+    // columnas. `overflow-hidden` no cuenta (recorta, no scrollea) y lo pone
+    // el propio primitivo `Card`.
+    const SCROLL_VERTICAL = /^(overflow-(auto|scroll)|overflow-y-(auto|scroll)|max-h-)/;
     const conScroll = wrapper
       .findAll('[data-testid="vista-plc"] *')
-      .filter((el) =>
-        el
-          .classes()
-          .some(
-            (clase) =>
-              /^(overflow-y-|max-h-)/.test(clase) ||
-              (/^overflow-/.test(clase) && !clase.startsWith("overflow-hidden")),
-          ),
-      );
+      .filter((el) => el.classes().some((clase) => SCROLL_VERTICAL.test(clase)));
     expect(conScroll.map((el) => el.classes().join(" "))).toEqual([]);
   });
 
