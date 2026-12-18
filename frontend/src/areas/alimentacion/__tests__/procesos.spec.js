@@ -1005,16 +1005,18 @@ describe("Procesos", () => {
     await flushPromises();
     expect(filas(wrapper).map((fila) => fila[0])).toEqual(["1", "2", "3"]);
 
-    // El toggle de estado deja solo las filas de ese estado: en la pestana
-    // ALM hay una fila a eliminar (el slot 3) y las otras dos no.
+    // El select de estado deja solo las filas de ese estado: en la pestana
+    // ALM hay una fila a eliminar (el slot 3) y las otras dos no. Se abre
+    // con tecla y la opcion vive teleportada en el document.
     await wrapper.findAll('[data-testid="procesos-pestanas"] button')[2].trigger("mousedown");
     await flushPromises();
-    const opcion = (texto) =>
-      wrapper
-        .find('[data-testid="procesos-estados"]')
-        .findAll("button")
-        .find((boton) => boton.text() === texto);
-    await opcion("Eliminar").trigger("click");
+    await wrapper
+      .find('[data-testid="procesos-estados"]')
+      .trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    document
+      .querySelector('[data-testid="procesos-estado-eliminar"]')
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await flushPromises();
     expect(filas(wrapper).map((fila) => fila[0])).toEqual(["3"]);
     expect(tabla().text()).toContain("ELIMINAR");

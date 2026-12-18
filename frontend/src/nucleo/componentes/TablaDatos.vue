@@ -57,10 +57,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui/toggle-group";
 
 const props = defineProps({
   /** { clave, titulo, alineacion? ("derecha"), mono?, valor?, clase? } */
@@ -74,7 +70,7 @@ const props = defineProps({
   /** Si llega, el contenedor que genera Table lleva ese data-testid. */
   testidTabla: { type: String, required: false, default: null },
   /** Filtro por estado { clave, opciones: [{ valor, label }] };
-   * sin el, no se pinta el ToggleGroup. "" en una opcion es Todos. */
+   * sin el, no se pinta el Select. "" en una opcion es Todos. */
   estados: { type: Object, required: false, default: null },
   /** Si llega, el filtro de texto solo busca en esos campos de la fila. */
   camposFiltro: { type: Array, required: false, default: null },
@@ -203,9 +199,9 @@ function cambiarTipo(valor) {
   estado.value.pagina = 0;
 }
 
-/** Cambia el filtro por estado: reka emite undefined al pulsar la opcion activa. */
+/** Cambia el filtro por estado: el "todos" del Select vuelve a "" interno. */
 function cambiarEstado(valor) {
-  estado.value.estadoFiltro = valor ?? "";
+  estado.value.estadoFiltro = valor === TODOS ? "" : valor;
   estado.value.pagina = 0;
 }
 
@@ -248,24 +244,28 @@ defineExpose({ estado });
         :data-testid="`${testidPrefijo}-filtro`"
         @update:model-value="cambiarFiltro"
       />
-      <ToggleGroup
+      <Select
         v-if="estados"
-        type="single"
-        variant="outline"
-        size="default"
-        :model-value="estado.estadoFiltro"
+        :model-value="estado.estadoFiltro || TODOS"
         class="ml-2 shrink-0"
-        :data-testid="`${testidPrefijo}-estados`"
         @update:model-value="cambiarEstado"
       >
-        <ToggleGroupItem
-          v-for="opcion in estados.opciones"
-          :key="opcion.valor"
-          :value="opcion.valor"
-        >
-          {{ opcion.label }}
-        </ToggleGroupItem>
-      </ToggleGroup>
+        <SelectTrigger class="w-40" :data-testid="`${testidPrefijo}-estados`">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectItem
+              v-for="opcion in estados.opciones"
+              :key="opcion.valor || TODOS"
+              :value="opcion.valor || TODOS"
+              :data-testid="`${testidPrefijo}-estado-${opcion.valor || 'todos'}`"
+            >
+              {{ opcion.label }}
+            </SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
       <Select
         v-if="tipos"
         :model-value="estado.tipo || TODOS"

@@ -547,13 +547,15 @@ describe("Entidades", () => {
     await flushPromises();
     expect(tabla().text()).toContain("ENT_004");
 
-    // El toggle de estado deja solo las filas de ese estado.
-    const opcion = (texto) =>
-      wrapper
-        .find('[data-testid="entidades-estados"]')
-        .findAll("button")
-        .find((boton) => boton.text() === texto);
-    await opcion("Eliminar").trigger("click");
+    // El select de estado deja solo las filas de ese estado: se abre con
+    // tecla y la opcion vive teleportada en el document.
+    await wrapper
+      .find('[data-testid="entidades-estados"]')
+      .trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    document
+      .querySelector('[data-testid="entidades-estado-eliminar"]')
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await flushPromises();
     expect(tabla().text()).toContain("ENT_050");
     expect(tabla().text()).not.toContain("ENT_004");

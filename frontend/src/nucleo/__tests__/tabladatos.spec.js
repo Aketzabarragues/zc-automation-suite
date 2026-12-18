@@ -334,7 +334,7 @@ describe("TablaDatos: props nuevas", () => {
     expect(estadoSegunda.classes()).toContain("font-mono");
   });
 
-  it("pinta el ToggleGroup de estados y filtra las filas por la opcion elegida", async () => {
+  it("pinta el Select de estados y filtra las filas por la opcion elegida", async () => {
     const filas = [
       { nombre: "uno", estado: "agregar" },
       { nombre: "dos", estado: "eliminar" },
@@ -354,13 +354,18 @@ describe("TablaDatos: props nuevas", () => {
       },
     });
 
-    const grupo = wrapper.find('[data-testid="tabladatos-estados"]');
-    expect(grupo.exists()).toBe(true);
+    const trigger = wrapper.find('[data-testid="tabladatos-estados"]');
+    expect(trigger.exists()).toBe(true);
     expect(filasCuerpo(wrapper)).toHaveLength(3);
 
-    const opcion = (texto) =>
-      grupo.findAll("button").find((boton) => boton.text() === texto);
-    await opcion("Eliminar").trigger("click");
+    // La opcion elegida vive teleportada en el body: se abre con tecla.
+    await trigger.trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    const opcion = document.querySelector(
+      '[data-testid="tabladatos-estado-eliminar"]',
+    );
+    expect(opcion).not.toBeNull();
+    clickEn(opcion);
     await flushPromises();
 
     const visibles = filasCuerpo(wrapper);
@@ -515,8 +520,11 @@ describe("TablaDatos: props nuevas", () => {
     // El filtro por estado tambien cambia el mensaje.
     await conFuncion.find('[data-testid="tabladatos-filtro"]').setValue("");
     await flushPromises();
-    const grupo = conFuncion.find('[data-testid="tabladatos-estados"]');
-    await grupo.findAll("button")[1].trigger("click");
+    await conFuncion
+      .find('[data-testid="tabladatos-estados"]')
+      .trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    clickEn(document.querySelector('[data-testid="tabladatos-estado-OB"]'));
     await flushPromises();
     expect(conFuncion.text()).toContain("Sin resultados con el filtro actual.");
   });

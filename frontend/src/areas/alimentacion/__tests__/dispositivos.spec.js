@@ -567,13 +567,15 @@ describe("Dispositivos", () => {
     await flushPromises();
     expect(numeros(wrapper)).toEqual(["1", "2", "3", "9"]);
 
-    // El toggle de estado deja solo las filas de ese estado.
-    const opcion = (texto) =>
-      wrapper
-        .find('[data-testid="dispositivos-estados"]')
-        .findAll("button")
-        .find((boton) => boton.text() === texto);
-    await opcion("Eliminar").trigger("click");
+    // El select de estado deja solo las filas de ese estado: se abre con
+    // tecla y la opcion vive teleportada en el document.
+    await wrapper
+      .find('[data-testid="dispositivos-estados"]')
+      .trigger("keydown", { key: "ArrowDown" });
+    await flushPromises();
+    document
+      .querySelector('[data-testid="dispositivos-estado-eliminar"]')
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await flushPromises();
     expect(numeros(wrapper)).toEqual(["3"]);
     expect(tabla().text()).toContain("ELIMINAR");
