@@ -973,7 +973,13 @@ def test_la_desconexion_se_publica_una_sola_vez(
     esperar_job: Callable[..., Any],
     eventos_de: Callable[..., Any],
 ) -> None:
-    """Al perder el portal, el evento tia sale una vez, no dos."""
+    """Al perder el portal, la transicion a desconectado se anuncia una vez.
+
+    El frontend solo vacia los PLCs cuando ``conectado`` pasa de True
+    a False. Despues puede llegar otro evento ``tia`` con la misma
+    conexion (el que limpia ``trabajo_actual`` al cerrar el trabajo):
+    en el frontend es idempotente.
+    """
     servicio, ts, eventos = entorno
     job_id = servicio.lanzar(tia.conectar)
     esperar_job(eventos, job_id)
@@ -990,9 +996,76 @@ def test_la_desconexion_se_publica_una_sola_vez(
     esperar_job(eventos, job_id)
 
     estados = eventos_de(eventos, "tia")
-    indice_vivo = max(i for i, e in enumerate(estados) if e["conectado"] is True)
-    desconexiones = [e for e in estados[indice_vivo:] if e["conectado"] is False]
-    assert len(desconexiones) == 1
+    transiciones = [
+        i
+        for i, estado in enumerate(estados)
+        if i > 0 and estados[i - 1]["conectado"] and not estado["conectado"]
+    ]
+    assert len(transiciones) == 1
+
+
+def test_al_terminar_un_trabajo_se_difunde_la_limpieza_de_trabajo_actual(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    eventos_de: Callable[..., Any],
+) -> None:
+    """Al terminar un trabajo sin cambio de conexion se difunde la limpieza.
+
+    El frontend es el unico escritor de ``trabajo_actual`` y solo lo
+    limpia con el evento ``tia``: si la publicacion se suprime, el
+    campo queda colgado y los botones de conectar y desconectar se
+    quedan apagados para siempre.
+    """
+    servicio, _ts, eventos = entorno
+
+    job_id = servicio.lanzar(lambda job: {})
+    esperar_job(eventos, job_id)
+
+    # El evento ``job`` sale antes que la limpieza de ``tia``: se espera.
+    limite = time.monotonic() + 5.0
+    while time.monotonic() < limite:
+        estados = eventos_de(eventos, "tia")
+        if estados and estados[-1]["trabajo_actual"] is None:
+            break
+        time.sleep(0.005)
+    else:
+        pytest.fail("Al terminar el trabajo no se publico tia sin trabajo_actual.")
+
+
+def test_el_evento_tia_de_un_trabajo_en_curso_lleva_su_job_id(
+    entorno: Any,
+    esperar_job: Callable[..., Any],
+    eventos_de: Callable[..., Any],
+) -> None:
+    """Durante un trabajo en ejecucion, el evento ``tia`` lleva su ``job_id``.
+
+    El frontend apaga los botones de conexion con ``trabajo_actual``:
+    la publicacion del inicio no puede suprimirse aunque la conexion
+    no haya cambiado desde el trabajo anterior.
+    """
+    servicio, _ts, eventos = entorno
+
+    # Un trabajo previo fija la firma publicada: el segundo empieza sin
+    # cambio de conexion y tampoco debe quedar suprimido.
+    job_id = servicio.lanzar(lambda job: {})
+    esperar_job(eventos, job_id)
+
+    en_curso = threading.Event()
+    continuar = threading.Event()
+
+    def trabajo_lento(job: Any) -> dict[str, Any]:
+        en_curso.set()
+        continuar.wait(5.0)
+        return {}
+
+    job_id = servicio.lanzar(trabajo_lento)
+    assert en_curso.wait(5.0)
+
+    estados = eventos_de(eventos, "tia")
+    assert any(e["trabajo_actual"] == job_id for e in estados)
+
+    continuar.set()
+    esperar_job(eventos, job_id)
 
 
 def test_conectar_usa_etiquetas_legibles(

@@ -231,7 +231,7 @@ class ServicioTIA:
         self._portal: Any = None
         self._modo_portal: str | None = None
         self._ultimo_error: str | None = None
-        self._conexion_publicada: tuple[bool, str | None] | None = None
+        self._conexion_publicada: tuple[bool, str | None, str | None] | None = None
         self._version_tia: str = ""
 
     # ── ciclo de vida del hilo ───────────────────────────────────────────
@@ -509,12 +509,20 @@ class ServicioTIA:
     def _publicar_conexion(self) -> None:
         """Publica el estado de la conexion, solo si ha cambiado.
 
-        Lo que se compara es la conexion (si esta vivo y cual es el ultimo
-        error), no el trabajo en curso. Sin esto, una desconexion se
-        anuncia dos veces: una al detectarla y otra al cerrar el trabajo.
+        La firma incluye el trabajo en curso: el frontend es el unico
+        escritor de ``trabajo_actual`` y solo lo limpia con este evento,
+        asi que la transicion ``job_id -> None`` debe difundirse al
+        terminar el trabajo. Sin ella, el campo queda colgado y los
+        botones de conectar y desconectar se quedan apagados.
+
+        La desconexion se anuncia una sola vez como transicion: el
+        frontend solo vacia los PLCs cuando ``conectado`` pasa de True
+        a False. Un segundo evento con la misma conexion (p.ej. el que
+        limpia ``trabajo_actual`` al cerrar el trabajo) es idempotente
+        en el frontend.
         """
         estado = self.estado()
-        firma = (estado["conectado"], estado["ultimo_error"])
+        firma = (estado["conectado"], estado["ultimo_error"], estado["trabajo_actual"])
         if firma == self._conexion_publicada:
             return
         self._conexion_publicada = firma
