@@ -260,7 +260,7 @@ onMounted(() => {
           <Input
             ref="inputFichero"
             type="file"
-            accept=".xlsx"
+            accept=".xlsx,.xlsm"
             data-testid="definicion-fichero"
             class="flex-1 text-xs text-foreground file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-muted file:text-foreground"
             :disabled="excel.subiendo"
