@@ -224,6 +224,16 @@ Los tres ficheros **siguen en el historial**, en el rango `d39a4151..8a03217b`
 6. **Medicion DOM de `CrearProceso.vue`**: no se pudo hacer; la vista
    necesita prevision del backend y en esta maquina no hay TIA.
 
+### Aviso: `sync.bat` es destructivo
+
+`sync.bat` hace `git reset --hard` y `git clean -fd` (lineas 53-54) y
+resetea cada rama local a su estado en `origin` (linea 79, `git branch -f`).
+Mientras `integracion/puro-en-main` **no este publicada**, ejecutar ese
+script desde la rama borra el trabajo local de la integracion sin dejar
+rastro. Publicar la rama o no usar `sync.bat` hasta entonces. Los tres
+`.bat` (`run_app.bat`, `run_build.bat`, `sync.bat`) se conservan tal cual:
+son utiles para el operario en Windows.
+
 ## Siguiente paso inmediato
 
 La rama `integracion/puro-en-main` tiene el arbol de
