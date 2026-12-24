@@ -2,17 +2,21 @@
 
 ## Objetivo actual
 
-La integracion de `feature/ui-shadcn-puro` en `main` esta **cerrada en la
-rama `integracion/puro-en-main`**: un unico merge con estrategia `ours`
-de `origin/main` sobre `b96c302e`, que deja el arbol de la rama intacto y
-mete los 38 commits de `main` en el historial.
+La integracion de `feature/ui-shadcn-puro` en `main` esta **cerrada**:
+`main` esta en `31626ec1`, con el arbol de la rama y el historial de
+`origin/main` (38 commits de la fase de tokens). Se hizo con un unico
+merge de estrategia `ours` de `origin/main` sobre `b96c302e`, que deja el
+arbol intacto y mete esos commits en el historial, y despues un push a
+`main` por avance rapido (`8a03217b..31626ec1`). El CI quedo en verde y
+las dos ramas de fase se borraron, local y remota.
 
 La fase de shadcn-vue y tokens de color de `main` queda **cerrada y
 fusionada**: tokens de color como unica fuente, los 13 primitivos de
 `frontend/src/components/ui/` instalados y mapeados a tokens, los
 controles migrables migrados y los dos guards (tokens y controles) verdes.
-El repositorio vuelve a tener una sola rama de trabajo, con `main` y
-`feature/ui-shadcn-puro` ya sin commits exclusivos.
+El repositorio vuelve a tener **una sola rama, `main`**. Queda el tag
+`archive/ui-shadcn-tokens` en `a059a334` como marca de la fase de
+tokens.
 
 La migracion a la Variante A del demo (`frontend/demo/vistas/*.html`) de las
 siete vistas del area de alimentacion esta **cerrada**: commits `bdd9094d`
@@ -228,18 +232,24 @@ Los tres ficheros **siguen en el historial**, en el rango `d39a4151..8a03217b`
 
 `sync.bat` hace `git reset --hard` y `git clean -fd` (lineas 53-54) y
 resetea cada rama local a su estado en `origin` (linea 79, `git branch -f`).
-Mientras `integracion/puro-en-main` **no este publicada**, ejecutar ese
-script desde la rama borra el trabajo local de la integracion sin dejar
-rastro. Publicar la rama o no usar `sync.bat` hasta entonces. Los tres
-`.bat` (`run_app.bat`, `run_build.bat`, `sync.bat`) se conservan tal cual:
-son utiles para el operario en Windows.
+Con el repositorio ya en una sola rama y `main` publicado, no hay rama
+local que perder, pero el script **sigue borrando los cambios sin
+commitear de la sesion**. Commitear antes de ejecutarlo. Los tres `.bat`
+(`run_app.bat`, `run_build.bat`, `sync.bat`) se conservan tal cual: son
+utiles para el operario en Windows.
 
 ## Siguiente paso inmediato
 
-La rama `integracion/puro-en-main` tiene el arbol de
-`feature/ui-shadcn-puro` y el historial de `main`. Queda decidir si se
-fusiona en `main` y con que estrategia, y revisar la auditoria del
-backend que quedo pendiente de aplicar (8 hallazgos de severidad alta,
-ver `/root/proyectos/_informes/00_resumen_auditoria.md`). La integracion
-**no se ha pusheado**: no hay push ni merge a `main` sin orden del
-operario.
+La integracion esta **cerrada**: `main` esta en `31626ec1` con el arbol de
+`feature/ui-shadcn-puro` y el historial de `main`, el CI esta en verde y
+las dos ramas de fase se han borrado (local y remota). Queda el tag
+`archive/ui-shadcn-tokens` en `a059a334`.
+
+Lo siguiente es la auditoria del backend que quedo pendiente de aplicar
+(8 hallazgos de severidad alta, ver
+`/root/proyectos/_informes/00_resumen_auditoria.md`). Los mas baratos son
+el #1 (`nucleo/tia/transaccion.py`: el commit captura `Exception` y el
+resto de la transaccion captura `BaseException`, con lo que una
+excepcion en el commit deja la transaccion de TIA abierta) y el #7
+(`tia_ops/compilar.py`: un resultado de compilacion ilegible se reporta
+como limpio). Ninguno tiene test que lo cubra.
